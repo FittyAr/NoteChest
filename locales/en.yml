@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Welcome
+    start: Get started
+    existing: Your database
     storage: Storage
     security: Sign-in
     protection: Card protection
@@ -148,6 +150,33 @@ wizard:
     language: "Language"
     title: Welcome to NoteChest
     body: "Your digital card file for notes, ideas and anything you want to keep. Let's set it up in a few steps."
+  start:
+    new: New collection
+    new_desc: Start with an empty collection and create your account.
+    existing: I already have a NoteChest database
+    existing_desc: "Use the notes and accounts from another computer or an earlier installation (notechest.db, or cardfile.db from Cardfile)."
+  existing:
+    intro: "Choose your notechest.db file (cardfile.db if it comes from Cardfile) or the data folder that contains it. It is checked before anything is changed."
+    choose_file: Choose file…
+    choose_folder: Choose folder…
+    prompt_file: Choose your NoteChest database
+    prompt_folder: Choose your NoteChest data folder
+    found: "NoteChest database found · cards: %{count}"
+    copy: Copy it to this computer
+    copy_desc: "Recommended. NoteChest works on its own copy in this computer's data folder; the original file is not changed."
+    keep: Keep using it where it is
+    keep_desc: "NoteChest opens the database in its current folder, like a data folder moved in Settings. That folder must be available every time NoteChest starts."
+    keep_needs_folder: "To keep using it where it is, choose its data folder or its notechest.db file."
+    keep_unavailable: "This copy of NoteChest has its own data folder (portable mode or --data-dir), so the database is copied into it."
+    synced: "That folder is synced by %{service}. Using the same database from two computers can damage it or create conflicting copies: copying it to this computer is safer."
+    other_system: "That folder is on a drive of another operating system. Keeping the database there only works while that drive is connected and NoteChest is closed on the other system: copying it is safer."
+    after: Then sign in with an account of that database.
+    error:
+      none: Choose your NoteChest database first.
+      not_found: "No NoteChest database (notechest.db or cardfile.db) was found in that folder."
+      invalid: "This file is not a NoteChest database, is damaged, or was made by a newer version of NoteChest (%{error})."
+      not_set_up: "This database was never set up, so it has no accounts to sign in with. Start a new collection instead."
+      target_exists: "NoteChest already has a collection in %{path}; it was not replaced."
   storage:
     standard: Standard
     standard_desc: "Data is stored in your user profile:"

@@ -168,6 +168,90 @@ pub fn validate_backup(path: &Path) -> DbResult<()> {
     validate(&mut conn)
 }
 
+#[derive(QueryableByName)]
+struct CountRow {
+    #[diesel(sql_type = diesel::sql_types::BigInt)]
+    value: i64,
+}
+
+/// What an existing NoteChest database holds, as shown before it is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CollectionInfo {
+    /// The first-run wizard was completed for it (it has accounts to sign in with).
+    pub initialized: bool,
+    /// Cards outside the recycle bin.
+    pub cards: i64,
+}
+
+/// Validate a NoteChest (or Cardfile) database chosen by the user, like a restore
+/// source, and read what it holds without changing it or applying migrations.
+pub fn inspect_collection(path: &Path) -> DbResult<CollectionInfo> {
+    validate_backup(path)?;
+    let mut conn = SqliteConnection::establish(&path.to_string_lossy())?;
+    conn.batch_execute("PRAGMA query_only = ON; PRAGMA busy_timeout = 5000;")?;
+    let settings = diesel::sql_query("SELECT value FROM app_settings WHERE key = 'app'")
+        .load::<TextRow>(&mut conn)?;
+    let initialized = match settings.first() {
+        Some(row) => {
+            notechest_core::AppSettings::from_json(&row.value)
+                .map_err(|e| DbError::Corrupt(format!("app settings: {e}")))?
+                .initialized
+        }
+        None => false,
+    };
+    let cards = diesel::sql_query("SELECT COUNT(*) AS value FROM cards WHERE deleted_at IS NULL")
+        .get_result::<CountRow>(&mut conn)?
+        .value;
+    Ok(CollectionInfo { initialized, cards })
+}
+
+/// Copy the database at `source` to `target` (a `notechest.db` path that must not
+/// exist yet), for a new installation that starts from an existing collection.
+///
+/// Like a restore: the source is validated and copied with `VACUUM INTO` (which also
+/// takes in a write-ahead log that was not checkpointed), never modified, and the
+/// copy is validated and synced in a temporary file before it is renamed into
+/// place. Migrations are not applied here: [`Database::open`] applies them as for
+/// any older collection, with its pre-migration backup.
+pub fn import_collection(source: &Path, target: &Path) -> DbResult<()> {
+    validate_backup(source)?;
+    let parent = target
+        .parent()
+        .ok_or_else(|| DbError::Corrupt("database has no parent".into()))?;
+    if target.exists() || has_collection(parent) {
+        return Err(DbError::Corrupt(
+            "the data folder already holds a collection".into(),
+        ));
+    }
+    fs::create_dir_all(parent)?;
+    let partial = parent.join(format!(".notechest-import-{}.db", uuid::Uuid::now_v7()));
+    let result = (|| {
+        {
+            let mut selected = SqliteConnection::establish(&source.to_string_lossy())?;
+            selected.batch_execute("PRAGMA busy_timeout = 5000;")?;
+            let quoted = partial.to_string_lossy().replace('\'', "''");
+            selected.batch_execute(&format!("VACUUM INTO '{quoted}';"))?;
+        }
+        validate_backup(&partial)?;
+        OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(&partial)?
+            .sync_all()?;
+        if target.exists() {
+            return Err(DbError::Corrupt(
+                "the data folder already holds a collection".into(),
+            ));
+        }
+        fs::rename(&partial, target)?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_file(&partial);
+    }
+    result
+}
+
 pub(crate) fn snapshot(conn: &mut SqliteConnection, dir: &Path, prefix: &str) -> DbResult<PathBuf> {
     fs::create_dir_all(dir)?;
     let name = format!(

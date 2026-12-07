@@ -17,7 +17,7 @@ alcance debe reflejarse aquí primero.
 | 4 | Funcionalidades | Todas: etiquetas/categorías, imágenes embebidas, adjuntos, exportación (Markdown, HTML, PDF, JSON), favoritos/fijadas, orden manual, historial de versiones. |
 | 5 | Búsqueda | Texto completo (título + contenido) con resaltado; alcance configurable (solo título / título + contenido / incluir etiquetas). |
 | 6 | Papelera | Se mantiene (borrado lógico, restaurar, vaciar). |
-| 7 | Importación | No se importa Flet, `.crd` ni backups JSON. Se admite restaurar una copia SQLite completa de NoteChest, validada y con respaldo previo obligatorio; no se combinan colecciones. |
+| 7 | Importación | No se importa Flet, `.crd` ni backups JSON. Se admite restaurar una copia SQLite completa de NoteChest, validada y con respaldo previo obligatorio; no se combinan colecciones. El asistente de primer arranque también puede empezar desde una base existente (ver «Asistente con una base existente»). |
 | 8 | Temas | Se portan los 9 temas actuales, se crean nuevos y se soportan temas JSON externos. |
 | 9 | Idiomas | Se desarrolla **solo en inglés**, con infraestructura i18n completa desde el día 1 (ningún string de UI hardcodeado). La traducción se hará al final. |
 | 10 | Modo portable | Se mantiene. |
@@ -657,3 +657,31 @@ ni registrar el compilador en el equipo del mantenedor.
   `notechest.fitty.ar` (el dominio viejo ya no resuelve; el metainfo de Linux apunta al repo en
   GitHub porque la validación de AppStream descarga las URL). Pendiente: renombrar la carpeta
   local del repositorio.
+
+### Asistente con una base existente (2026-12-06)
+
+- Si no hay base de datos, el asistente pregunta primero **Colección nueva** o **Ya tengo una
+  base de datos de NoteChest** (p. ej. instalar en Linux después de usar NoteChest en Windows).
+  Antes, una instalación nueva siempre creaba una colección vacía.
+- Para la segunda opción se elige el archivo (`notechest.db`, o el `cardfile.db` anterior al
+  cambio de nombre, o cualquier copia de respaldo) o su carpeta de datos; también se acepta la
+  carpeta que contiene `data/` (estructura de Windows `FittyAr\NoteChest\data`). Se valida como
+  el origen de una restauración (`inspect_collection`: integridad, historial de migraciones
+  conocido, tablas; se rechazan archivos ajenos, dañados o de versiones futuras) y debe estar
+  configurada (con cuentas). La pantalla muestra la ruta y la cantidad de tarjetas.
+- Dos formas de usarla:
+  - **Copiarla a este equipo** (predeterminada): copia validada con `VACUUM INTO` a la carpeta
+    de datos elegida (estándar o portable, se pregunta después), sin tocar el original ni
+    reemplazar una colección existente. Solo se copia la base: temas, atajos y respaldos quedan
+    en el origen.
+  - **Seguir usándola donde está**: el mismo puntero `data-location.txt` de *Mover…*; se escribe
+    solo después de abrirla bien. Disponible solo en instalaciones estándar (el modo portable y
+    `--data-dir` tienen prioridad sobre el puntero) y cuando el archivo es el que la carpeta abre
+    (`notechest.db`, o `cardfile.db` sin un `notechest.db` al lado, que se adopta con el nombre
+    nuevo).
+- Avisos: carpeta sincronizada (los mismos servicios que el aviso de inicio) o unidad de otro
+  sistema operativo (NTFS/FAT/exFAT montada en Linux, recurso `\\wsl$` en Windows); recomiendan
+  copiar.
+- Al abrirla se aplican las migraciones pendientes como siempre (con respaldo previo). Después
+  se omiten los pasos de cuenta, protección y tema y se va al inicio de sesión normal con los
+  usuarios existentes.

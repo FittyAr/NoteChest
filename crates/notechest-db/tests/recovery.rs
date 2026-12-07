@@ -389,3 +389,126 @@ fn restores_supported_older_schema_without_migrating_the_selected_source() {
     assert!(restored.app_settings().is_ok());
     assert_eq!(fs::read(source).unwrap(), bytes);
 }
+
+#[test]
+fn inspecting_an_existing_collection_reports_it_without_changing_it() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("cardfile.db");
+    {
+        let db = Database::open(&path, None).unwrap();
+        let user = db.create_user("alice", "Alice", None, true).unwrap();
+        let actor = Actor::user(user.id);
+        let mut ids = Vec::new();
+        for title in ["Kept", "Binned"] {
+            let card = db
+                .create_card(
+                    &actor,
+                    NewCard {
+                        title: title.into(),
+                        content: "{}".into(),
+                        plain_text: title.into(),
+                        lock_mode: LockMode::None,
+                    },
+                )
+                .unwrap();
+            ids.push(card.id);
+        }
+        db.delete_card(&actor, ids[1]).unwrap();
+        let mut app = db.app_settings().unwrap();
+        app.initialized = true;
+        db.save_app_settings(&app).unwrap();
+    }
+    let bytes = fs::read(&path).unwrap();
+    let info = notechest_db::inspect_collection(&path).unwrap();
+    assert!(info.initialized);
+    assert_eq!(info.cards, 1);
+    assert_eq!(fs::read(&path).unwrap(), bytes, "never modified");
+
+    let blank = dir.path().join("blank.db");
+    drop(Database::open(&blank, None).unwrap());
+    assert!(
+        !notechest_db::inspect_collection(&blank)
+            .unwrap()
+            .initialized
+    );
+}
+
+#[test]
+fn inspecting_rejects_files_that_are_not_collections() {
+    let dir = tempfile::tempdir().unwrap();
+    let text = dir.path().join("notes.txt");
+    fs::write(&text, b"not a database").unwrap();
+    assert!(notechest_db::inspect_collection(&text).is_err());
+    let foreign = dir.path().join("other.db");
+    {
+        let mut conn = SqliteConnection::establish(&foreign.to_string_lossy()).unwrap();
+        conn.batch_execute("CREATE TABLE things (id INTEGER PRIMARY KEY);")
+            .unwrap();
+    }
+    assert!(notechest_db::inspect_collection(&foreign).is_err());
+    assert!(notechest_db::inspect_collection(&dir.path().join("missing.db")).is_err());
+}
+
+#[test]
+fn importing_copies_an_older_collection_that_opens_migrated_and_keeps_the_source() {
+    use diesel_migrations::{EmbeddedMigrations, MigrationHarness, embed_migrations};
+    const TEST_MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations");
+    let source_dir = tempfile::tempdir().unwrap();
+    let source = source_dir.path().join("cardfile.db");
+    {
+        let selected = Database::open(&source, None).unwrap();
+        selected.create_user("older", "Older", None, true).unwrap();
+    }
+    {
+        let mut conn = SqliteConnection::establish(&source.to_string_lossy()).unwrap();
+        conn.revert_last_migration(TEST_MIGRATIONS).unwrap();
+        conn.revert_last_migration(TEST_MIGRATIONS).unwrap();
+    }
+    let bytes = fs::read(&source).unwrap();
+    let data = tempfile::tempdir().unwrap();
+    let target = data
+        .path()
+        .join("FittyAr")
+        .join("NoteChest")
+        .join("notechest.db");
+    notechest_db::import_collection(&source, &target).unwrap();
+    assert_eq!(
+        fs::read(&source).unwrap(),
+        bytes,
+        "the source is not touched"
+    );
+    assert!(
+        !names(target.parent().unwrap())
+            .iter()
+            .any(|n| n.starts_with(".notechest-import-")),
+        "no temporary copy is left"
+    );
+    let backups = data.path().join("backups");
+    let db = Database::open(&target, Some(&backups)).unwrap();
+    assert_eq!(db.list_users().unwrap()[0].username, "older");
+    assert!(db.app_settings().is_ok());
+    // Opening migrated it, with the usual pre-migration copy.
+    assert_eq!(names(&backups).len(), 1);
+}
+
+#[test]
+fn importing_never_replaces_an_existing_collection() {
+    let dir = tempfile::tempdir().unwrap();
+    let source = dir.path().join("source.db");
+    drop(Database::open(&source, None).unwrap());
+    let data = dir.path().join("data");
+    fs::create_dir(&data).unwrap();
+    fs::write(data.join("cardfile.db"), b"older collection").unwrap();
+    assert!(notechest_db::import_collection(&source, &data.join("notechest.db")).is_err());
+    assert_eq!(
+        fs::read(data.join("cardfile.db")).unwrap(),
+        b"older collection"
+    );
+    assert!(!data.join("notechest.db").exists());
+    // An invalid source is rejected before anything is written.
+    let empty = dir.path().join("empty");
+    let junk = dir.path().join("junk.db");
+    fs::write(&junk, b"junk").unwrap();
+    assert!(notechest_db::import_collection(&junk, &empty.join("notechest.db")).is_err());
+    assert!(!empty.exists());
+}

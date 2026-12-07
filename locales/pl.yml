@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Witamy
+    start: "Na start"
+    existing: "Twoja baza danych"
     storage: Przechowywanie
     security: Logowanie
     protection: Ochrona kart
@@ -148,6 +150,33 @@ wizard:
     language: "Język"
     title: Witamy w NoteChest
     body: "Twoja cyfrowa kartoteka na notatki, pomysły i wszystko, co chcesz zachować. Skonfigurujmy ją w kilku krokach."
+  start:
+    new: "Nowa kolekcja"
+    new_desc: "Zacznij od pustej kolekcji i utwórz konto."
+    existing: "Mam już bazę danych NoteChest"
+    existing_desc: "Użyj notatek i kont z innego komputera lub wcześniejszej instalacji (notechest.db albo cardfile.db z Cardfile)."
+  existing:
+    intro: "Wybierz plik notechest.db (cardfile.db, jeśli pochodzi z Cardfile) lub folder danych, w którym się znajduje. Zostanie sprawdzony, zanim cokolwiek się zmieni."
+    choose_file: "Wybierz plik…"
+    choose_folder: "Wybierz folder…"
+    prompt_file: "Wybierz bazę danych NoteChest"
+    prompt_folder: "Wybierz folder danych NoteChest"
+    found: "Znaleziono bazę danych NoteChest · karty: %{count}"
+    copy: "Skopiuj na ten komputer"
+    copy_desc: "Zalecane. NoteChest pracuje na własnej kopii w folderze danych tego komputera; oryginalny plik nie jest zmieniany."
+    keep: "Używaj jej tam, gdzie jest"
+    keep_desc: "NoteChest otwiera bazę danych w jej obecnym folderze, tak jak folder danych przeniesiony w Ustawieniach. Ten folder musi być dostępny przy każdym uruchomieniu NoteChest."
+    keep_needs_folder: "Aby używać jej tam, gdzie jest, wybierz jej folder danych lub plik notechest.db."
+    keep_unavailable: "Ta kopia NoteChest ma własny folder danych (tryb przenośny lub --data-dir), więc baza danych zostanie do niego skopiowana."
+    synced: "Ten folder jest synchronizowany przez %{service}. Używanie tej samej bazy danych z dwóch komputerów może ją uszkodzić lub utworzyć kopie w konflikcie: bezpieczniej jest skopiować ją na ten komputer."
+    other_system: "Ten folder znajduje się na dysku innego systemu operacyjnego. Pozostawienie tam bazy danych działa tylko wtedy, gdy dysk jest podłączony, a NoteChest jest zamknięty w drugim systemie: bezpieczniej jest ją skopiować."
+    after: "Następnie zaloguj się kontem z tej bazy danych."
+    error:
+      none: "Najpierw wybierz bazę danych NoteChest."
+      not_found: "W tym folderze nie znaleziono bazy danych NoteChest (notechest.db ani cardfile.db)."
+      invalid: "Ten plik nie jest bazą danych NoteChest, jest uszkodzony lub został utworzony przez nowszą wersję NoteChest (%{error})."
+      not_set_up: "Ta baza danych nigdy nie została skonfigurowana, więc nie ma kont do logowania. Zamiast tego utwórz nową kolekcję."
+      target_exists: "NoteChest ma już kolekcję w %{path}; nie została zastąpiona."
   storage:
     standard: Standardowy
     standard_desc: "Dane są przechowywane w profilu użytkownika:"

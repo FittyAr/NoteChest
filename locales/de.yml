@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Willkommen
+    start: "Los geht’s"
+    existing: "Deine Datenbank"
     storage: Speicher
     security: Anmeldung
     protection: Kartenschutz
@@ -148,6 +150,33 @@ wizard:
     language: "Sprache"
     title: Willkommen bei NoteChest
     body: "Ihre digitale Kartei für Notizen, Ideen und alles, was Sie aufbewahren möchten. Richten wir sie in wenigen Schritten ein."
+  start:
+    new: "Neue Sammlung"
+    new_desc: "Mit einer leeren Sammlung beginnen und dein Konto anlegen."
+    existing: "Ich habe schon eine NoteChest-Datenbank"
+    existing_desc: "Die Notizen und Konten von einem anderen Computer oder einer früheren Installation verwenden (notechest.db oder cardfile.db aus Cardfile)."
+  existing:
+    intro: "Wähle deine Datei notechest.db (cardfile.db, wenn sie aus Cardfile stammt) oder den Datenordner, der sie enthält. Sie wird geprüft, bevor etwas geändert wird."
+    choose_file: "Datei wählen…"
+    choose_folder: "Ordner wählen…"
+    prompt_file: "Wähle deine NoteChest-Datenbank"
+    prompt_folder: "Wähle deinen NoteChest-Datenordner"
+    found: "NoteChest-Datenbank gefunden · Karten: %{count}"
+    copy: "Auf diesen Computer kopieren"
+    copy_desc: "Empfohlen. NoteChest arbeitet mit einer eigenen Kopie im Datenordner dieses Computers; die Originaldatei wird nicht verändert."
+    keep: "Am aktuellen Ort weiterverwenden"
+    keep_desc: "NoteChest öffnet die Datenbank in ihrem jetzigen Ordner, wie einen in den Einstellungen verschobenen Datenordner. Dieser Ordner muss bei jedem Start von NoteChest verfügbar sein."
+    keep_needs_folder: "Um sie am aktuellen Ort weiterzuverwenden, wähle ihren Datenordner oder ihre Datei notechest.db."
+    keep_unavailable: "Diese NoteChest-Kopie hat einen eigenen Datenordner (portabler Modus oder --data-dir), daher wird die Datenbank dorthin kopiert."
+    synced: "Dieser Ordner wird von %{service} synchronisiert. Dieselbe Datenbank von zwei Computern aus zu verwenden, kann sie beschädigen oder Konfliktkopien erzeugen: Sie auf diesen Computer zu kopieren, ist sicherer."
+    other_system: "Dieser Ordner liegt auf einem Laufwerk eines anderen Betriebssystems. Die Datenbank dort zu lassen, funktioniert nur, solange das Laufwerk verbunden und NoteChest auf dem anderen System geschlossen ist: Sie zu kopieren, ist sicherer."
+    after: "Melde dich danach mit einem Konto dieser Datenbank an."
+    error:
+      none: "Wähle zuerst deine NoteChest-Datenbank."
+      not_found: "In diesem Ordner wurde keine NoteChest-Datenbank (notechest.db oder cardfile.db) gefunden."
+      invalid: "Diese Datei ist keine NoteChest-Datenbank, ist beschädigt oder stammt von einer neueren NoteChest-Version (%{error})."
+      not_set_up: "Diese Datenbank wurde nie eingerichtet und hat daher keine Konten zum Anmelden. Lege stattdessen eine neue Sammlung an."
+      target_exists: "NoteChest hat bereits eine Sammlung in %{path}; sie wurde nicht ersetzt."
   storage:
     standard: Standard
     standard_desc: "Die Daten werden in Ihrem Benutzerprofil gespeichert:"

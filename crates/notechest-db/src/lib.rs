@@ -30,7 +30,8 @@ use parking_lot::Mutex;
 pub use cards::ContentUpdate;
 pub use error::{DbError, DbResult};
 pub use recovery::{
-    BackupKind, DATABASE_FILE, LEGACY_DATABASE_FILE, has_collection, validate_backup,
+    BackupKind, CollectionInfo, DATABASE_FILE, LEGACY_DATABASE_FILE, has_collection,
+    import_collection, inspect_collection, validate_backup,
 };
 pub use reorder::CardMove;
 pub use search::fts_query;

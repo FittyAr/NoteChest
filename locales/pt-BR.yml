@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Boas-vindas
+    start: "Começar"
+    existing: "Seu banco de dados"
     storage: Armazenamento
     security: Login
     protection: Proteção dos cartões
@@ -148,6 +150,33 @@ wizard:
     language: "Idioma"
     title: Boas-vindas ao NoteChest
     body: "Seu fichário digital para notas, ideias e tudo o que você quiser guardar. Vamos configurá-lo em poucos passos."
+  start:
+    new: "Nova coleção"
+    new_desc: "Comece com uma coleção vazia e crie sua conta."
+    existing: "Já tenho um banco de dados do NoteChest"
+    existing_desc: "Use as notas e contas de outro computador ou de uma instalação anterior (notechest.db, ou cardfile.db do Cardfile)."
+  existing:
+    intro: "Escolha seu arquivo notechest.db (cardfile.db se vier do Cardfile) ou a pasta de dados que o contém. Ele é verificado antes de qualquer alteração."
+    choose_file: "Escolher arquivo…"
+    choose_folder: "Escolher pasta…"
+    prompt_file: "Escolha seu banco de dados do NoteChest"
+    prompt_folder: "Escolha sua pasta de dados do NoteChest"
+    found: "Banco de dados do NoteChest encontrado · cartões: %{count}"
+    copy: "Copiar para este computador"
+    copy_desc: "Recomendado. O NoteChest trabalha com sua própria cópia na pasta de dados deste computador; o arquivo original não é alterado."
+    keep: "Continuar usando onde está"
+    keep_desc: "O NoteChest abre o banco de dados na pasta atual, como uma pasta de dados movida nas Configurações. Essa pasta precisa estar disponível sempre que o NoteChest iniciar."
+    keep_needs_folder: "Para continuar usando onde está, escolha a pasta de dados ou o arquivo notechest.db."
+    keep_unavailable: "Esta cópia do NoteChest tem sua própria pasta de dados (modo portátil ou --data-dir), então o banco de dados é copiado para ela."
+    synced: "Essa pasta é sincronizada pelo %{service}. Usar o mesmo banco de dados em dois computadores pode danificá-lo ou criar cópias em conflito: copiá-lo para este computador é mais seguro."
+    other_system: "Essa pasta está em uma unidade de outro sistema operacional. Manter o banco de dados ali só funciona enquanto essa unidade estiver conectada e o NoteChest estiver fechado no outro sistema: copiá-lo é mais seguro."
+    after: "Depois, entre com uma conta desse banco de dados."
+    error:
+      none: "Primeiro escolha seu banco de dados do NoteChest."
+      not_found: "Nenhum banco de dados do NoteChest (notechest.db ou cardfile.db) foi encontrado nessa pasta."
+      invalid: "Este arquivo não é um banco de dados do NoteChest, está danificado ou foi criado por uma versão mais nova do NoteChest (%{error})."
+      not_set_up: "Este banco de dados nunca foi configurado, então não tem contas para entrar. Crie uma nova coleção em vez disso."
+      target_exists: "O NoteChest já tem uma coleção em %{path}; ela não foi substituída."
   storage:
     standard: Padrão
     standard_desc: "Os dados são armazenados no seu perfil de usuário:"

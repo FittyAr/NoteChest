@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Selamat datang
+    start: "Memulai"
+    existing: "Basis data Anda"
     storage: Penyimpanan
     security: Masuk
     protection: Perlindungan kartu
@@ -148,6 +150,33 @@ wizard:
     language: "Bahasa"
     title: Selamat datang di NoteChest
     body: "Kotak kartu digital Anda untuk catatan, ide, dan apa pun yang ingin Anda simpan. Mari atur dalam beberapa langkah."
+  start:
+    new: "Koleksi baru"
+    new_desc: "Mulai dengan koleksi kosong dan buat akun Anda."
+    existing: "Saya sudah punya basis data NoteChest"
+    existing_desc: "Gunakan catatan dan akun dari komputer lain atau instalasi sebelumnya (notechest.db, atau cardfile.db dari Cardfile)."
+  existing:
+    intro: "Pilih berkas notechest.db Anda (cardfile.db jika berasal dari Cardfile) atau folder data yang memuatnya. Berkas diperiksa sebelum ada yang diubah."
+    choose_file: "Pilih berkas…"
+    choose_folder: "Pilih folder…"
+    prompt_file: "Pilih basis data NoteChest Anda"
+    prompt_folder: "Pilih folder data NoteChest Anda"
+    found: "Basis data NoteChest ditemukan · kartu: %{count}"
+    copy: "Salin ke komputer ini"
+    copy_desc: "Disarankan. NoteChest bekerja dengan salinannya sendiri di folder data komputer ini; berkas asli tidak diubah."
+    keep: "Tetap gunakan di tempatnya"
+    keep_desc: "NoteChest membuka basis data di foldernya saat ini, seperti folder data yang dipindahkan dari Pengaturan. Folder itu harus tersedia setiap kali NoteChest dimulai."
+    keep_needs_folder: "Untuk tetap menggunakannya di tempatnya, pilih folder datanya atau berkas notechest.db-nya."
+    keep_unavailable: "Salinan NoteChest ini memiliki folder data sendiri (mode portabel atau --data-dir), jadi basis data disalin ke sana."
+    synced: "Folder itu disinkronkan oleh %{service}. Menggunakan basis data yang sama dari dua komputer dapat merusaknya atau membuat salinan yang bentrok: menyalinnya ke komputer ini lebih aman."
+    other_system: "Folder itu ada di drive sistem operasi lain. Membiarkan basis data di sana hanya berfungsi selama drive itu terhubung dan NoteChest ditutup di sistem lain: menyalinnya lebih aman."
+    after: "Lalu masuk dengan akun dari basis data itu."
+    error:
+      none: "Pilih basis data NoteChest Anda terlebih dahulu."
+      not_found: "Tidak ditemukan basis data NoteChest (notechest.db atau cardfile.db) di folder itu."
+      invalid: "Berkas ini bukan basis data NoteChest, rusak, atau dibuat oleh versi NoteChest yang lebih baru (%{error})."
+      not_set_up: "Basis data ini belum pernah disiapkan, jadi tidak ada akun untuk masuk. Buat koleksi baru saja."
+      target_exists: "NoteChest sudah memiliki koleksi di %{path}; koleksi itu tidak diganti."
   storage:
     standard: Standar
     standard_desc: "Data disimpan di profil pengguna Anda:"

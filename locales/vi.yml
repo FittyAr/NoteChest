@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Chào mừng
+    start: "Bắt đầu"
+    existing: "Cơ sở dữ liệu của bạn"
     storage: Lưu trữ
     security: Đăng nhập
     protection: Bảo vệ thẻ
@@ -148,6 +150,33 @@ wizard:
     language: "Ngôn ngữ"
     title: Chào mừng đến với NoteChest
     body: "Hộp thẻ kỹ thuật số của bạn cho ghi chú, ý tưởng và mọi thứ bạn muốn lưu giữ. Hãy thiết lập chỉ trong vài bước."
+  start:
+    new: "Bộ sưu tập mới"
+    new_desc: "Bắt đầu với một bộ sưu tập trống và tạo tài khoản của bạn."
+    existing: "Tôi đã có cơ sở dữ liệu NoteChest"
+    existing_desc: "Dùng ghi chú và tài khoản từ máy tính khác hoặc từ lần cài đặt trước (notechest.db, hoặc cardfile.db từ Cardfile)."
+  existing:
+    intro: "Chọn tệp notechest.db của bạn (cardfile.db nếu nó từ Cardfile) hoặc thư mục dữ liệu chứa nó. Tệp được kiểm tra trước khi có bất kỳ thay đổi nào."
+    choose_file: "Chọn tệp…"
+    choose_folder: "Chọn thư mục…"
+    prompt_file: "Chọn cơ sở dữ liệu NoteChest của bạn"
+    prompt_folder: "Chọn thư mục dữ liệu NoteChest của bạn"
+    found: "Đã tìm thấy cơ sở dữ liệu NoteChest · thẻ: %{count}"
+    copy: "Sao chép vào máy tính này"
+    copy_desc: "Khuyên dùng. NoteChest làm việc trên bản sao riêng trong thư mục dữ liệu của máy tính này; tệp gốc không bị thay đổi."
+    keep: "Tiếp tục dùng tại chỗ"
+    keep_desc: "NoteChest mở cơ sở dữ liệu trong thư mục hiện tại của nó, giống như thư mục dữ liệu đã được di chuyển trong Cài đặt. Thư mục đó phải sẵn có mỗi khi NoteChest khởi động."
+    keep_needs_folder: "Để tiếp tục dùng tại chỗ, hãy chọn thư mục dữ liệu hoặc tệp notechest.db của nó."
+    keep_unavailable: "Bản NoteChest này có thư mục dữ liệu riêng (chế độ di động hoặc --data-dir), nên cơ sở dữ liệu được sao chép vào đó."
+    synced: "Thư mục đó được đồng bộ bởi %{service}. Dùng cùng một cơ sở dữ liệu từ hai máy tính có thể làm hỏng nó hoặc tạo bản sao xung đột: sao chép vào máy tính này an toàn hơn."
+    other_system: "Thư mục đó nằm trên ổ đĩa của hệ điều hành khác. Để cơ sở dữ liệu ở đó chỉ hoạt động khi ổ đĩa được kết nối và NoteChest đã đóng trên hệ thống kia: sao chép an toàn hơn."
+    after: "Sau đó, đăng nhập bằng một tài khoản của cơ sở dữ liệu đó."
+    error:
+      none: "Hãy chọn cơ sở dữ liệu NoteChest của bạn trước."
+      not_found: "Không tìm thấy cơ sở dữ liệu NoteChest (notechest.db hoặc cardfile.db) trong thư mục đó."
+      invalid: "Tệp này không phải cơ sở dữ liệu NoteChest, bị hỏng hoặc được tạo bởi phiên bản NoteChest mới hơn (%{error})."
+      not_set_up: "Cơ sở dữ liệu này chưa từng được thiết lập nên không có tài khoản để đăng nhập. Hãy tạo bộ sưu tập mới thay vào đó."
+      target_exists: "NoteChest đã có một bộ sưu tập trong %{path}; nó không bị thay thế."
   storage:
     standard: Tiêu chuẩn
     standard_desc: "Dữ liệu được lưu trong hồ sơ người dùng của bạn:"

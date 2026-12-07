@@ -8,6 +8,7 @@ mod chat;
 mod data_operations;
 mod dialogs;
 mod dictionaries;
+mod existing_db;
 mod export;
 mod history;
 mod keymap;

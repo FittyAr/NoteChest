@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Bienvenida
+    start: "Comenzar"
+    existing: "Tu base de datos"
     storage: Almacenamiento
     security: Inicio de sesión
     protection: Protección de fichas
@@ -148,6 +150,33 @@ wizard:
     language: "Idioma"
     title: Te damos la bienvenida a NoteChest
     body: "Tu fichero digital para notas, ideas y todo lo que quieras guardar. Vamos a configurarlo en unos pocos pasos."
+  start:
+    new: "Colección nueva"
+    new_desc: "Empezar con una colección vacía y crear tu cuenta."
+    existing: "Ya tengo una base de datos de NoteChest"
+    existing_desc: "Usar las notas y cuentas de otra computadora o de una instalación anterior (notechest.db, o cardfile.db de Cardfile)."
+  existing:
+    intro: "Elige tu archivo notechest.db (cardfile.db si viene de Cardfile) o la carpeta de datos que lo contiene. Se comprueba antes de cambiar nada."
+    choose_file: "Elegir archivo…"
+    choose_folder: "Elegir carpeta…"
+    prompt_file: "Elige tu base de datos de NoteChest"
+    prompt_folder: "Elige tu carpeta de datos de NoteChest"
+    found: "Base de datos de NoteChest encontrada · tarjetas: %{count}"
+    copy: "Copiarla a esta computadora"
+    copy_desc: "Recomendado. NoteChest trabaja con su propia copia en la carpeta de datos de esta computadora; el archivo original no se modifica."
+    keep: "Seguir usándola donde está"
+    keep_desc: "NoteChest abre la base de datos en su carpeta actual, como una carpeta de datos movida desde Configuración. Esa carpeta debe estar disponible cada vez que se inicie NoteChest."
+    keep_needs_folder: "Para seguir usándola donde está, elige su carpeta de datos o su archivo notechest.db."
+    keep_unavailable: "Esta copia de NoteChest tiene su propia carpeta de datos (modo portable o --data-dir), así que la base de datos se copia en ella."
+    synced: "Esa carpeta está sincronizada por %{service}. Usar la misma base de datos desde dos computadoras puede dañarla o crear copias en conflicto: es más seguro copiarla a esta computadora."
+    other_system: "Esa carpeta está en una unidad de otro sistema operativo. Dejar la base de datos ahí solo funciona mientras esa unidad esté conectada y NoteChest esté cerrado en el otro sistema: es más seguro copiarla."
+    after: "Después, inicia sesión con una cuenta de esa base de datos."
+    error:
+      none: "Primero elige tu base de datos de NoteChest."
+      not_found: "No se encontró ninguna base de datos de NoteChest (notechest.db ni cardfile.db) en esa carpeta."
+      invalid: "Este archivo no es una base de datos de NoteChest, está dañado o lo creó una versión más nueva de NoteChest (%{error})."
+      not_set_up: "Esta base de datos nunca se configuró, así que no tiene cuentas con las que iniciar sesión. Crea una colección nueva en su lugar."
+      target_exists: "NoteChest ya tiene una colección en %{path}; no se reemplazó."
   storage:
     standard: Estándar
     standard_desc: "Los datos se guardan en tu perfil de usuario:"

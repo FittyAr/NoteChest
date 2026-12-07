@@ -1,4 +1,5 @@
-//! First-run wizard: storage location, sign-in mode, card protection and theme.
+//! First-run wizard: a new collection (storage location, sign-in mode, card
+//! protection and theme) or one the user already has (see [`crate::existing_db`]).
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::checkbox::Checkbox;
@@ -8,12 +9,14 @@ use gpui_kit::component::{ActiveTheme as _, Disableable as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
-    div, img, px,
+    ParentElement as _, PathPromptOptions, Render, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, img, px,
 };
 use notechest_core::{AppSettings, AuthMode, LockMode, NewCard, UserSettings};
 use notechest_db::Database;
-use notechest_i18n::t;
+use notechest_i18n::{t, t_args};
+
+use crate::existing_db::{Found, UseMode};
 
 use crate::lock_picker::{PROTECTIONS, lock_choices, lock_description, lock_label};
 use crate::paths::DataPaths;
@@ -54,6 +57,10 @@ enum Location {
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 enum Step {
     Welcome,
+    /// A new collection, or one the user already has.
+    Start,
+    /// Choose the existing collection and how to use it.
+    Existing,
     Storage,
     Security,
     Protection,
@@ -62,8 +69,22 @@ enum Step {
 }
 
 pub struct Wizard {
-    steps: Vec<Step>,
+    /// No collection exists yet: offer to start from one the user already has.
+    ask_start: bool,
+    /// Ask where to keep the data (see [`DataPaths::storage_preselected`]).
+    ask_storage: bool,
     step: usize,
+    /// "I already have a NoteChest database" was chosen.
+    existing: bool,
+    /// The validated collection chosen in the [`Step::Existing`] step.
+    found: Option<Found>,
+    use_mode: UseMode,
+    /// The collection can be kept where it is: only a standard installation follows
+    /// the moved-folder pointer (portable mode and `--data-dir` take precedence).
+    keep_available: bool,
+    /// The chosen file is being checked (in the background).
+    checking: bool,
+    _pick_task: Option<gpui_kit::Task<()>>,
     portable: bool,
     auth: AuthMode,
     allow_registration: bool,
@@ -105,19 +126,10 @@ impl Wizard {
         LocalPreferences::change(cx, |_| {});
     }
 
-    /// `ask_storage` is false when a database already exists.
-    pub fn new(ask_storage: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let ask_storage = ask_storage && !DataPaths::storage_preselected();
-        let mut steps = vec![Step::Welcome];
-        if ask_storage {
-            steps.push(Step::Storage);
-        }
-        steps.extend([
-            Step::Security,
-            Step::Protection,
-            Step::Appearance,
-            Step::Finish,
-        ]);
+    /// `no_database` is false when a database already exists (set up again because it
+    /// has no accounts): then neither the storage nor an existing collection is asked.
+    pub fn new(no_database: bool, window: &mut Window, cx: &mut Context<Self>) -> Self {
+        let ask_storage = no_database && !DataPaths::storage_preselected();
         let input =
             |placeholder: String, masked: bool, window: &mut Window, cx: &mut Context<Self>| {
                 cx.new(|cx| {
@@ -142,10 +154,19 @@ impl Wizard {
                 });
             })
         });
+        let paths = &AppState::get(cx).paths;
+        let keep_available = paths.origin == crate::paths::DataOrigin::Standard;
         Self {
-            steps,
+            ask_start: no_database,
+            ask_storage,
             step: 0,
-            portable: AppState::get(cx).paths.portable,
+            existing: false,
+            found: None,
+            use_mode: UseMode::Copy,
+            keep_available,
+            checking: false,
+            _pick_task: None,
+            portable: paths.portable,
             auth: AuthMode::NoPassword,
             allow_registration: false,
             lock_modes: LockMode::ALL[1..].to_vec(),
@@ -211,12 +232,30 @@ impl Wizard {
         window.refresh();
     }
 
+    /// The steps for the choices made so far. Choices only change steps after the
+    /// one where they are made, so the current index stays valid.
+    fn steps(&self) -> Vec<Step> {
+        wizard_steps(
+            self.ask_start,
+            self.ask_storage,
+            self.existing,
+            self.use_mode,
+        )
+    }
+
     fn current(&self) -> Step {
-        self.steps[self.step]
+        let steps = self.steps();
+        steps[self.step.min(steps.len() - 1)]
     }
 
     fn validate(&mut self, cx: &mut Context<Self>) -> bool {
         self.error = None;
+        if self.current() == Step::Existing && self.found.is_none() {
+            if !self.checking {
+                self.error = Some(t("wizard.existing.error.none").into());
+            }
+            return false;
+        }
         if self.current() == Step::Security {
             let pw = self.password.read(cx).value().to_string();
             let confirm = self.confirm.read(cx).value().to_string();
@@ -240,8 +279,10 @@ impl Wizard {
             cx.notify();
             return;
         }
-        if self.step + 1 < self.steps.len() {
+        if self.step + 1 < self.steps().len() {
             self.step += 1;
+        } else if self.existing {
+            self.finish_existing(cx);
         } else {
             self.finish(window, cx);
         }
@@ -260,7 +301,7 @@ impl Wizard {
         }
         self.busy = true;
         let current = AppState::get(cx).paths.clone();
-        let (want_portable, asked) = (self.portable, self.steps.contains(&Step::Storage));
+        let (want_portable, asked) = (self.portable, self.steps().contains(&Step::Storage));
         let app = AppSettings {
             initialized: true,
             auth_mode: self.auth,
@@ -291,16 +332,7 @@ impl Wizard {
             let (paths, db) = match existing_db {
                 Some(db) => (current, db),
                 None => {
-                    // The storage choice wins over how this run started (`--portable`,
-                    // a `portable.flag` next to the executable).
-                    let paths = if !asked || want_portable == current.portable {
-                        current
-                    } else if want_portable {
-                        DataPaths::make_portable()
-                            .map_err(|e| anyhow::anyhow!("{}: {e}", t("wizard.error.portable")))?
-                    } else {
-                        DataPaths::make_standard()
-                    };
+                    let paths = chosen_paths(current, asked, want_portable)?;
                     let existed = paths.has_database();
                     let db = Database::open(&paths.db(), Some(&paths.backups()))?;
                     if existed {
@@ -367,6 +399,103 @@ impl Wizard {
                 config,
             ))
         });
+        self.complete(task, cx);
+    }
+
+    /// Use the collection chosen in the [`Step::Existing`] step, then sign in to it.
+    fn finish_existing(&mut self, cx: &mut Context<Self>) {
+        let Some(found) = self.found.clone() else {
+            return;
+        };
+        if self.busy {
+            return;
+        }
+        self.busy = true;
+        let current = AppState::get(cx).paths.clone();
+        let (want_portable, asked) = (self.portable, self.steps().contains(&Step::Storage));
+        let mode = if self.keep_available {
+            self.use_mode
+        } else {
+            UseMode::Copy
+        };
+        let task = cx.background_spawn(async move {
+            let (paths, db, app) = match (mode, found.folder) {
+                (UseMode::Keep, Some(folder)) => {
+                    let (paths, db, app) = crate::existing_db::open_in_place(&folder)?;
+                    // Only once it opened: a pointer to a folder without a usable
+                    // collection would stop the next start with an error.
+                    DataPaths::set_location(&paths.root)?;
+                    tracing::info!(path = %paths.root.display(), "using an existing collection where it is");
+                    (paths, db, app)
+                }
+                _ => {
+                    let paths = chosen_paths(current, asked, want_portable)?;
+                    let (db, app) = crate::existing_db::copy_into(&found.file, &paths)?;
+                    tracing::info!(path = %paths.root.display(), "copied an existing collection");
+                    (paths, db, app)
+                }
+            };
+            let config = crate::local_config::LocalConfig::load(&paths.root);
+            anyhow::Ok(Location::Existing(paths, db, app, config))
+        });
+        self.complete(task, cx);
+    }
+
+    /// Ask for the existing collection: a database file, or a data folder.
+    fn pick_existing(&mut self, folder: bool, cx: &mut Context<Self>) {
+        if self.checking || self.busy {
+            return;
+        }
+        let rx = cx.prompt_for_paths(PathPromptOptions {
+            files: !folder,
+            directories: folder,
+            multiple: false,
+            prompt: Some(
+                t(if folder {
+                    "wizard.existing.prompt_folder"
+                } else {
+                    "wizard.existing.prompt_file"
+                })
+                .into(),
+            ),
+        });
+        self._pick_task = Some(cx.spawn(async move |this, cx| {
+            let Ok(Ok(Some(paths))) = rx.await else {
+                return;
+            };
+            let Some(picked) = paths.into_iter().next() else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                this.checking = true;
+                this.error = None;
+                cx.notify();
+            });
+            let result = cx
+                .background_spawn(async move { crate::existing_db::locate(&picked) })
+                .await;
+            let _ = this.update(cx, |this, cx| {
+                this.checking = false;
+                match result {
+                    Ok(found) => {
+                        if found.folder.is_none() {
+                            this.use_mode = UseMode::Copy;
+                        }
+                        this.found = Some(found);
+                    }
+                    Err(rejected) => {
+                        tracing::warn!("existing collection rejected: {rejected:?}");
+                        this.found = None;
+                        this.error = Some(rejected.message().into());
+                    }
+                }
+                cx.notify();
+            });
+        }));
+    }
+
+    /// Apply the result of [`Self::finish`] or [`Self::finish_existing`].
+    fn complete(&mut self, task: gpui_kit::Task<anyhow::Result<Location>>, cx: &mut Context<Self>) {
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
@@ -437,6 +566,8 @@ impl Wizard {
         let _ = window;
         match self.current() {
             Step::Welcome => self.render_welcome(cx),
+            Step::Start => self.render_start(cx),
+            Step::Existing => self.render_existing(cx),
             Step::Storage => self.render_storage(cx),
             Step::Security => self.render_security(cx),
             Step::Protection => self.render_protection(cx),
@@ -502,6 +633,117 @@ impl Wizard {
                         menu
                     }),
             )
+    }
+
+    fn render_start(&self, cx: &Context<Self>) -> gpui_kit::AnyElement {
+        v_flex()
+            .gap(px(10.))
+            .child(Self::option_card(
+                "start-new",
+                t("wizard.start.new"),
+                t("wizard.start.new_desc"),
+                !self.existing,
+                cx,
+                |this, _| this.existing = false,
+            ))
+            .child(Self::option_card(
+                "start-existing",
+                t("wizard.start.existing"),
+                t("wizard.start.existing_desc"),
+                self.existing,
+                cx,
+                |this, _| this.existing = true,
+            ))
+            .into_any_element()
+    }
+
+    fn render_existing(&self, cx: &Context<Self>) -> gpui_kit::AnyElement {
+        let th = cx.theme();
+        let pickers = h_flex()
+            .gap(px(8.))
+            .child(
+                Button::new("existing-file")
+                    .outline()
+                    .label(t("wizard.existing.choose_file"))
+                    .loading(self.checking)
+                    .disabled(self.checking || self.busy)
+                    .on_click(cx.listener(|this, _, _, cx| this.pick_existing(false, cx))),
+            )
+            .child(
+                Button::new("existing-folder")
+                    .outline()
+                    .label(t("wizard.existing.choose_folder"))
+                    .disabled(self.checking || self.busy)
+                    .on_click(cx.listener(|this, _, _, cx| this.pick_existing(true, cx))),
+            );
+        let mut col = v_flex()
+            .gap(px(10.))
+            .child(hint(t("wizard.existing.intro"), cx))
+            .child(pickers);
+        let Some(found) = &self.found else {
+            return col.into_any_element();
+        };
+        col = col.child(
+            v_flex()
+                .p(px(10.))
+                .rounded(px(8.))
+                .bg(th.muted)
+                .child(
+                    div()
+                        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                        .child(t_args(
+                            "wizard.existing.found",
+                            &[("count", &found.info.cards.to_string())],
+                        )),
+                )
+                .child(
+                    div()
+                        .text_size(px(13.))
+                        .text_color(th.muted_foreground)
+                        .child(found.file.display().to_string()),
+                ),
+        );
+        let can_keep = self.keep_available && found.folder.is_some();
+        col = col.child(Self::option_card(
+            "existing-copy",
+            t("wizard.existing.copy"),
+            t("wizard.existing.copy_desc"),
+            !can_keep || self.use_mode == UseMode::Copy,
+            cx,
+            |this, _| this.use_mode = UseMode::Copy,
+        ));
+        if can_keep {
+            col = col.child(Self::option_card(
+                "existing-keep",
+                t("wizard.existing.keep"),
+                t("wizard.existing.keep_desc"),
+                self.use_mode == UseMode::Keep,
+                cx,
+                |this, _| this.use_mode = UseMode::Keep,
+            ));
+        } else if !self.keep_available {
+            col = col.child(hint(t("wizard.existing.keep_unavailable"), cx));
+        } else {
+            col = col.child(hint(t("wizard.existing.keep_needs_folder"), cx));
+        }
+        let mut warnings = Vec::new();
+        if let Some(service) = found.sync_service {
+            warnings.push(t_args("wizard.existing.synced", &[("service", service)]));
+        }
+        if found.other_system {
+            warnings.push(t("wizard.existing.other_system"));
+        }
+        for warning in warnings {
+            col = col.child(
+                div()
+                    .text_size(px(13.))
+                    .text_color(th.warning)
+                    .whitespace_normal()
+                    .child(warning),
+            );
+        }
+        col.child(hint(t("wizard.existing.after"), cx))
+            .into_any_element()
     }
 
     fn render_storage(&self, cx: &Context<Self>) -> gpui_kit::AnyElement {
@@ -722,11 +964,55 @@ impl Wizard {
 fn step_title(step: Step) -> String {
     t(match step {
         Step::Welcome => "wizard.step.welcome",
+        Step::Start => "wizard.step.start",
+        Step::Existing => "wizard.step.existing",
         Step::Storage => "wizard.step.storage",
         Step::Security => "wizard.step.security",
         Step::Protection => "wizard.step.protection",
         Step::Appearance => "wizard.step.appearance",
         Step::Finish => "wizard.step.finish",
+    })
+}
+
+/// The wizard's steps: `ask_start` when no collection exists yet, `ask_storage` when
+/// the storage location is not preselected, `existing` when the user already has a
+/// collection. An existing collection skips the account and preference steps (it
+/// has its own), and asks the storage location only when it is copied.
+fn wizard_steps(ask_start: bool, ask_storage: bool, existing: bool, mode: UseMode) -> Vec<Step> {
+    let mut steps = vec![Step::Welcome];
+    if ask_start {
+        steps.push(Step::Start);
+    }
+    if ask_start && existing {
+        steps.push(Step::Existing);
+        if ask_storage && mode == UseMode::Copy {
+            steps.push(Step::Storage);
+        }
+        return steps;
+    }
+    if ask_storage {
+        steps.push(Step::Storage);
+    }
+    steps.extend([
+        Step::Security,
+        Step::Protection,
+        Step::Appearance,
+        Step::Finish,
+    ]);
+    steps
+}
+
+/// The data folder for a new or copied collection. The storage choice (`asked`,
+/// `want_portable`) wins over how this run started (`--portable`, a `portable.flag`
+/// next to the executable). Blocking (file system).
+fn chosen_paths(current: DataPaths, asked: bool, want_portable: bool) -> anyhow::Result<DataPaths> {
+    Ok(if !asked || want_portable == current.portable {
+        current
+    } else if want_portable {
+        DataPaths::make_portable()
+            .map_err(|e| anyhow::anyhow!("{}: {e}", t("wizard.error.portable")))?
+    } else {
+        DataPaths::make_standard()
     })
 }
 
@@ -742,11 +1028,12 @@ fn whoami_name() -> String {
 impl Render for Wizard {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let step = self.current();
-        let last = self.step + 1 == self.steps.len();
+        let steps = self.steps();
+        let last = self.step + 1 == steps.len();
         let body = self.render_step(window, cx);
         let th = cx.theme();
         let mut dots = h_flex().gap(px(6.));
-        for (i, _) in self.steps.iter().enumerate() {
+        for (i, _) in steps.iter().enumerate() {
             dots = dots.child(div().size(px(8.)).rounded_full().bg(if i <= self.step {
                 th.primary
             } else {
@@ -803,11 +1090,78 @@ impl Render for Wizard {
                                     })
                                     .primary()
                                     .loading(self.busy)
+                                    .disabled(self.checking)
                                     .on_click(
                                         cx.listener(|this, _, window, cx| this.next(window, cx)),
                                     ),
                             ),
                     ),
             )
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_new_collection_walks_through_every_setup_step() {
+        let steps = wizard_steps(true, true, false, UseMode::Copy);
+        assert_eq!(
+            steps,
+            [
+                Step::Welcome,
+                Step::Start,
+                Step::Storage,
+                Step::Security,
+                Step::Protection,
+                Step::Appearance,
+                Step::Finish
+            ]
+        );
+    }
+
+    #[test]
+    fn an_existing_collection_skips_the_account_steps() {
+        assert_eq!(
+            wizard_steps(true, true, true, UseMode::Copy),
+            [Step::Welcome, Step::Start, Step::Existing, Step::Storage]
+        );
+        // Kept where it is: the storage location does not apply.
+        assert_eq!(
+            wizard_steps(true, true, true, UseMode::Keep),
+            [Step::Welcome, Step::Start, Step::Existing]
+        );
+        assert_eq!(
+            wizard_steps(true, false, true, UseMode::Copy),
+            [Step::Welcome, Step::Start, Step::Existing]
+        );
+    }
+
+    #[test]
+    fn a_database_without_accounts_is_set_up_again_without_asking() {
+        // `ask_start` is false when the database exists; `existing` cannot apply.
+        let steps = wizard_steps(false, false, true, UseMode::Copy);
+        assert!(!steps.contains(&Step::Start));
+        assert!(!steps.contains(&Step::Existing));
+        assert!(steps.contains(&Step::Security));
+    }
+
+    #[test]
+    fn choices_only_change_the_steps_after_them() {
+        for (storage, mode) in [
+            (true, UseMode::Copy),
+            (true, UseMode::Keep),
+            (false, UseMode::Copy),
+        ] {
+            let new = wizard_steps(true, storage, false, mode);
+            let existing = wizard_steps(true, storage, true, mode);
+            let start = new.iter().position(|s| *s == Step::Start).unwrap();
+            assert_eq!(new[..=start], existing[..=start]);
+        }
+        let copy = wizard_steps(true, true, true, UseMode::Copy);
+        let keep = wizard_steps(true, true, true, UseMode::Keep);
+        let at = copy.iter().position(|s| *s == Step::Existing).unwrap();
+        assert_eq!(copy[..=at], keep[..=at]);
     }
 }

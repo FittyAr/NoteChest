@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: 欢迎
+    start: "开始"
+    existing: "你的数据库"
     storage: 存储
     security: 登录
     protection: 卡片保护
@@ -148,6 +150,33 @@ wizard:
     language: "语言"
     title: 欢迎使用 NoteChest
     body: "您的数字卡片盒，用来保存笔记、想法和一切您想留存的内容。只需几步即可完成设置。"
+  start:
+    new: "新建收藏"
+    new_desc: "从空的收藏开始并创建你的账户。"
+    existing: "我已经有 NoteChest 数据库"
+    existing_desc: "使用另一台电脑或之前安装中的笔记和账户（notechest.db，或 Cardfile 的 cardfile.db）。"
+  existing:
+    intro: "选择你的 notechest.db 文件（来自 Cardfile 则为 cardfile.db）或包含它的数据文件夹。在做任何更改之前会先检查它。"
+    choose_file: "选择文件…"
+    choose_folder: "选择文件夹…"
+    prompt_file: "选择你的 NoteChest 数据库"
+    prompt_folder: "选择你的 NoteChest 数据文件夹"
+    found: "已找到 NoteChest 数据库 · 卡片：%{count}"
+    copy: "复制到这台电脑"
+    copy_desc: "推荐。NoteChest 使用这台电脑数据文件夹中的独立副本，原始文件不会被更改。"
+    keep: "继续在原位置使用"
+    keep_desc: "NoteChest 会在数据库当前所在的文件夹中打开它，就像在设置中移动过的数据文件夹一样。每次启动 NoteChest 时，该文件夹都必须可用。"
+    keep_needs_folder: "要继续在原位置使用，请选择它的数据文件夹或 notechest.db 文件。"
+    keep_unavailable: "此 NoteChest 副本有自己的数据文件夹（便携模式或 --data-dir），因此数据库会被复制到那里。"
+    synced: "该文件夹由 %{service} 同步。从两台电脑使用同一个数据库可能会损坏它或产生冲突副本：复制到这台电脑更安全。"
+    other_system: "该文件夹位于另一个操作系统的驱动器上。只有在该驱动器已连接且另一个系统中的 NoteChest 已关闭时，才能把数据库留在那里使用：复制更安全。"
+    after: "然后使用该数据库中的账户登录。"
+    error:
+      none: "请先选择你的 NoteChest 数据库。"
+      not_found: "在该文件夹中未找到 NoteChest 数据库（notechest.db 或 cardfile.db）。"
+      invalid: "此文件不是 NoteChest 数据库、已损坏，或由更新版本的 NoteChest 创建（%{error}）。"
+      not_set_up: "此数据库从未完成设置，因此没有可登录的账户。请改为新建收藏。"
+      target_exists: "NoteChest 在 %{path} 中已有收藏；未将其替换。"
   storage:
     standard: 标准
     standard_desc: "数据存储在您的用户配置文件中："

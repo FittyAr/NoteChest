@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Hoş geldiniz
+    start: "Başlarken"
+    existing: "Veritabanınız"
     storage: Depolama
     security: Oturum açma
     protection: Kart koruması
@@ -148,6 +150,33 @@ wizard:
     language: "Dil"
     title: NoteChest'a hoş geldiniz
     body: "Notlarınız, fikirleriniz ve saklamak istediğiniz her şey için dijital kart dosyanız. Birkaç adımda kuralım."
+  start:
+    new: "Yeni koleksiyon"
+    new_desc: "Boş bir koleksiyonla başlayın ve hesabınızı oluşturun."
+    existing: "Zaten bir NoteChest veritabanım var"
+    existing_desc: "Başka bir bilgisayardaki ya da önceki bir kurulumdaki notları ve hesapları kullanın (notechest.db veya Cardfile'dan cardfile.db)."
+  existing:
+    intro: "notechest.db dosyanızı (Cardfile'dan geliyorsa cardfile.db) ya da onu içeren veri klasörünü seçin. Hiçbir şey değiştirilmeden önce denetlenir."
+    choose_file: "Dosya seç…"
+    choose_folder: "Klasör seç…"
+    prompt_file: "NoteChest veritabanınızı seçin"
+    prompt_folder: "NoteChest veri klasörünüzü seçin"
+    found: "NoteChest veritabanı bulundu · kart: %{count}"
+    copy: "Bu bilgisayara kopyala"
+    copy_desc: "Önerilir. NoteChest, bu bilgisayarın veri klasöründeki kendi kopyasıyla çalışır; özgün dosya değiştirilmez."
+    keep: "Bulunduğu yerde kullanmaya devam et"
+    keep_desc: "NoteChest veritabanını, Ayarlar'dan taşınmış bir veri klasörü gibi, şu anki klasöründe açar. Bu klasör NoteChest her başladığında erişilebilir olmalıdır."
+    keep_needs_folder: "Bulunduğu yerde kullanmaya devam etmek için veri klasörünü ya da notechest.db dosyasını seçin."
+    keep_unavailable: "Bu NoteChest kopyasının kendi veri klasörü var (taşınabilir mod veya --data-dir), bu yüzden veritabanı oraya kopyalanır."
+    synced: "Bu klasör %{service} tarafından eşitleniyor. Aynı veritabanını iki bilgisayardan kullanmak ona zarar verebilir veya çakışan kopyalar oluşturabilir: bu bilgisayara kopyalamak daha güvenlidir."
+    other_system: "Bu klasör başka bir işletim sisteminin sürücüsünde. Veritabanını orada bırakmak yalnızca o sürücü bağlıyken ve NoteChest diğer sistemde kapalıyken çalışır: kopyalamak daha güvenlidir."
+    after: "Ardından o veritabanındaki bir hesapla oturum açın."
+    error:
+      none: "Önce NoteChest veritabanınızı seçin."
+      not_found: "Bu klasörde NoteChest veritabanı (notechest.db veya cardfile.db) bulunamadı."
+      invalid: "Bu dosya bir NoteChest veritabanı değil, hasarlı ya da NoteChest'in daha yeni bir sürümüyle oluşturulmuş (%{error})."
+      not_set_up: "Bu veritabanı hiç kurulmamış, bu yüzden oturum açılacak hesabı yok. Bunun yerine yeni bir koleksiyon oluşturun."
+      target_exists: "NoteChest'in %{path} içinde zaten bir koleksiyonu var; değiştirilmedi."
   storage:
     standard: Standart
     standard_desc: "Veriler kullanıcı profilinizde saklanır:"

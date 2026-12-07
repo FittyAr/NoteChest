@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: Welkom
+    start: "Aan de slag"
+    existing: "Je database"
     storage: Opslag
     security: Inloggen
     protection: Kaartbeveiliging
@@ -148,6 +150,33 @@ wizard:
     language: "Taal"
     title: Welkom bij NoteChest
     body: "Je digitale kaartenbak voor notities, ideeën en alles wat je wilt bewaren. We stellen het in een paar stappen in."
+  start:
+    new: "Nieuwe verzameling"
+    new_desc: "Begin met een lege verzameling en maak je account aan."
+    existing: "Ik heb al een NoteChest-database"
+    existing_desc: "Gebruik de notities en accounts van een andere computer of een eerdere installatie (notechest.db, of cardfile.db van Cardfile)."
+  existing:
+    intro: "Kies je bestand notechest.db (cardfile.db als het van Cardfile komt) of de gegevensmap waarin het staat. Het wordt gecontroleerd voordat er iets verandert."
+    choose_file: "Bestand kiezen…"
+    choose_folder: "Map kiezen…"
+    prompt_file: "Kies je NoteChest-database"
+    prompt_folder: "Kies je NoteChest-gegevensmap"
+    found: "NoteChest-database gevonden · kaarten: %{count}"
+    copy: "Naar deze computer kopiëren"
+    copy_desc: "Aanbevolen. NoteChest werkt met een eigen kopie in de gegevensmap van deze computer; het oorspronkelijke bestand wordt niet gewijzigd."
+    keep: "Op de huidige plek blijven gebruiken"
+    keep_desc: "NoteChest opent de database in de huidige map, zoals een gegevensmap die via Instellingen is verplaatst. Die map moet beschikbaar zijn telkens wanneer NoteChest start."
+    keep_needs_folder: "Kies de gegevensmap of het bestand notechest.db om de database op de huidige plek te blijven gebruiken."
+    keep_unavailable: "Deze kopie van NoteChest heeft een eigen gegevensmap (draagbare modus of --data-dir), dus de database wordt daarheen gekopieerd."
+    synced: "Die map wordt gesynchroniseerd door %{service}. Dezelfde database vanaf twee computers gebruiken kan hem beschadigen of conflicterende kopieën maken: kopiëren naar deze computer is veiliger."
+    other_system: "Die map staat op een schijf van een ander besturingssysteem. De database daar laten werkt alleen zolang die schijf verbonden is en NoteChest op het andere systeem gesloten is: kopiëren is veiliger."
+    after: "Meld je daarna aan met een account van die database."
+    error:
+      none: "Kies eerst je NoteChest-database."
+      not_found: "Er is geen NoteChest-database (notechest.db of cardfile.db) gevonden in die map."
+      invalid: "Dit bestand is geen NoteChest-database, is beschadigd of is gemaakt door een nieuwere versie van NoteChest (%{error})."
+      not_set_up: "Deze database is nooit ingesteld en heeft dus geen accounts om mee aan te melden. Maak in plaats daarvan een nieuwe verzameling."
+      target_exists: "NoteChest heeft al een verzameling in %{path}; die is niet vervangen."
   storage:
     standard: Standaard
     standard_desc: "Gegevens worden opgeslagen in je gebruikersprofiel:"

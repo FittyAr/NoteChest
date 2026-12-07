@@ -139,6 +139,8 @@ lock:
 wizard:
   step:
     welcome: ようこそ
+    start: "はじめに"
+    existing: "お使いのデータベース"
     storage: 保存場所
     security: サインイン
     protection: カードの保護
@@ -148,6 +150,33 @@ wizard:
     language: "言語"
     title: NoteChest へようこそ
     body: "メモやアイデア、残しておきたいことをまとめるデジタルカードファイルです。数ステップで設定しましょう。"
+  start:
+    new: "新しいコレクション"
+    new_desc: "空のコレクションから始めて、アカウントを作成します。"
+    existing: "NoteChest のデータベースをすでに持っている"
+    existing_desc: "別のパソコンや以前のインストールのメモとアカウントを使います (notechest.db、または Cardfile の cardfile.db)。"
+  existing:
+    intro: "notechest.db ファイル (Cardfile のものなら cardfile.db) か、それを含むデータフォルダーを選んでください。何かを変更する前に確認されます。"
+    choose_file: "ファイルを選択…"
+    choose_folder: "フォルダーを選択…"
+    prompt_file: "NoteChest のデータベースを選択"
+    prompt_folder: "NoteChest のデータフォルダーを選択"
+    found: "NoteChest のデータベースが見つかりました · カード: %{count}"
+    copy: "このパソコンにコピーする"
+    copy_desc: "おすすめ。NoteChest はこのパソコンのデータフォルダーにある専用のコピーで動作し、元のファイルは変更されません。"
+    keep: "今の場所のまま使う"
+    keep_desc: "NoteChest は、設定で移動したデータフォルダーと同じように、現在のフォルダーにあるデータベースを開きます。NoteChest を起動するたびに、そのフォルダーが利用できる必要があります。"
+    keep_needs_folder: "今の場所のまま使うには、そのデータフォルダーか notechest.db ファイルを選んでください。"
+    keep_unavailable: "この NoteChest には専用のデータフォルダー (ポータブルモードまたは --data-dir) があるため、データベースはそこにコピーされます。"
+    synced: "そのフォルダーは %{service} で同期されています。同じデータベースを 2 台のパソコンから使うと、破損したり競合するコピーができたりすることがあります。このパソコンにコピーするほうが安全です。"
+    other_system: "そのフォルダーは別の OS のドライブにあります。データベースをそこに置いたまま使えるのは、そのドライブが接続されていて、もう一方の OS で NoteChest が閉じているときだけです。コピーするほうが安全です。"
+    after: "次に、そのデータベースのアカウントでサインインします。"
+    error:
+      none: "先に NoteChest のデータベースを選んでください。"
+      not_found: "そのフォルダーに NoteChest のデータベース (notechest.db または cardfile.db) が見つかりませんでした。"
+      invalid: "このファイルは NoteChest のデータベースではないか、破損しているか、新しいバージョンの NoteChest で作成されています (%{error})。"
+      not_set_up: "このデータベースは一度も設定されていないため、サインインできるアカウントがありません。代わりに新しいコレクションを作成してください。"
+      target_exists: "NoteChest には %{path} にすでにコレクションがあります。置き換えられませんでした。"
   storage:
     standard: 標準
     standard_desc: "データはユーザープロファイルに保存されます:"
