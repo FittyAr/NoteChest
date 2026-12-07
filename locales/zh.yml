@@ -390,6 +390,7 @@ settings:
     ai_services: "AI 服务"
     ai_assistant: "助手"
     mcp: "AI 应用（MCP）"
+    diagnostics: "诊断"
   general:
     theme: 主题
     language: 语言
@@ -471,6 +472,20 @@ settings:
     privacy: "隐私与安全"
     ai: "AI"
     data: "数据"
+
+telemetry:
+  ask_title: "帮助改进 NoteChest？"
+  ask_body: "NoteChest 可以向开发者发送匿名报告，用于发现错误并决定接下来的工作。除非你在这里勾选，否则不会发送任何内容。"
+  crash_reports: "发送崩溃和错误报告"
+  usage_stats: "发送匿名每日 ping"
+  what_title: "发送哪些内容"
+  what_crash: "崩溃和错误报告：去除了引号内文本、路径、名称、电子邮件地址和数字的错误消息，发生问题的源文件和行号，NoteChest 版本，系统（Windows 或 Linux），处理器类型，以及 NoteChest 的安装方式。"
+  what_usage: "每日 ping，每天最多一次：NoteChest 版本、系统、处理器类型、安装方式和界面语言；在 Linux 上还包括发行版、其版本和桌面环境。其中没有任何标识符，因此无法把 ping 与你或彼此关联起来。"
+  never: "绝不发送：你的卡片、标题、标签、附件、文件名、文件夹、用户名、密码、AI 消息或密钥、设置或日志文件。"
+  change_later: "你可以随时在 设置 → 诊断 中更改。"
+  settings_intro: "两者默认关闭，除非你开启。报告发送到 NoteChest 开发者自己的服务器（atalaya.fitty.ar），并在 30 天后删除。"
+  dont_send: "不发送"
+  policy: "隐私政策"
 
 share:
   button: "共享…"

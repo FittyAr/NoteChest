@@ -41,7 +41,7 @@ alcance debe reflejarse aquí primero.
 | 29 | Store / winget | Cuenta de Partner Center existente. ID winget: `FittyAr.NoteChest`. |
 | 30 | Linux | Primero `.deb`, `.rpm`, AppImage; luego Flathub y AUR. |
 | 31 | Actualizaciones | Aviso in-app de nueva versión (sin auto-instalar). Deshabilitado en builds de Store/winget/repos. |
-| 32 | Telemetría | Ninguna. |
+| 32 | Telemetría | **Opcional y desactivada por defecto** (2026-12-06; antes: ninguna). Crate `notechest-telemetry` → servidor propio **Atalaya** (`atalaya.fitty.ar`, proyecto `notechest`, retención 30 días). Dos permisos independientes que se preguntan una vez tras iniciar sesión (casillas sin marcar; cerrar el diálogo = no enviar) y se cambian en Configuración → Diagnóstico: **(1) informes de fallos y errores** (panics y `error!` del código propio, como sobres de Sentry: mensaje depurado — sin texto entre comillas, rutas, URLs, correos, ids, números largos, usuario ni carpeta personal —, archivo y línea, versión, SO, arquitectura, canal de instalación); **(2) ping diario anónimo** (OTLP/JSON: versión, SO, arquitectura, canal, idioma; en Linux distro, versión, sesión y escritorio), sin ningún identificador. Nunca: contenido, títulos, etiquetas, nombres de archivo, rutas, usuarios, IA, ajustes, logs, host ni ids de instalación/usuario. Los builds de desarrollo no envían salvo `NOTECHEST_TELEMETRY_DSN`. |
 | 33 | Bloqueo por usuario | Cada usuario tiene su **contraseña de bloqueo** (por defecto, la de inicio de sesión; puede ser distinta) y un par de claves X25519. Cada tarjeta cifrada tiene una **clave aleatoria propia**, envuelta para cada usuario con acceso (formato v2). Cambiar la contraseña solo re-sella la clave secreta del usuario. Las tarjetas v1 se migran al desbloquearlas o al cambiar la contraseña. |
 | 34 | Compartir | El dueño comparte una tarjeta con otros usuarios como **ver** o **editar** (modo multiusuario). Sección "Compartidas conmigo". Solo el dueño borra, protege, etiqueta o vuelve a compartir. Las cifradas se comparten envolviendo su clave para el destinatario. |
 | 35 | Usuario IA y auditoría | Existe una cuenta `notechest-ai` (tipo `ai`, sin login). Todo cambio guarda `updated_by`, el autor de cada revisión y una entrada en `activity` (actor, en nombre de quién, vía qué API key o "chat"). La IA ve exactamente lo que ve el usuario que le dio acceso. |
@@ -153,6 +153,7 @@ NoteChest/
 │  ├─ notechest-ai/            # cliente LLM bloqueante: presets, formatos de API, tool calling
 │  ├─ notechest-mcp/           # servidor MCP Streamable HTTP (tiny_http), herramientas vía trait
 │  ├─ notechest-agent/         # herramientas de la IA sobre la DB (compartidas por MCP y chat)
+│  ├─ notechest-telemetry/     # informes de fallos y ping diario opcionales (Atalaya), sin GPUI
 │  └─ notechest-updater/       # chequeo de versión + verificación minisign
 ├─ assets/                    # iconos, logos, temas JSON, keymaps, fuentes, diccionarios
 ├─ locales/en.yml
@@ -291,6 +292,9 @@ Se valida con un **spike temprano** (Fase 1) antes de construir el resto de la U
   `data/notechest.db` junto a él (carpeta copiada o sincronizada, p. ej. en OneDrive), todo va en `./data`.
 - Archivos: `notechest.db` (incluye toda la configuración: global en `app_settings`, preferencias en
   cada usuario), `keymap.json`, `themes/`, `logs/`, `backups/`. No hay `settings.toml`.
+- `telemetry.json`: permisos de diagnóstico del equipo (no por usuario: se leen antes de iniciar
+  sesión) y el día del último ping; `telemetry/pending/`: informes de fallos a enviar (JSON legible,
+  máx. 20). Sin permiso no se escribe ningún informe y los pendientes se borran.
 
 ---
 

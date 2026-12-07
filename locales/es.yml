@@ -390,6 +390,7 @@ settings:
     ai_services: "Servicios de IA"
     ai_assistant: "Asistente"
     mcp: "Apps de IA (MCP)"
+    diagnostics: "Diagnóstico"
   general:
     theme: Tema
     language: Idioma
@@ -471,6 +472,20 @@ settings:
     privacy: "Privacidad y seguridad"
     ai: "IA"
     data: "Datos"
+
+telemetry:
+  ask_title: "¿Ayudar a mejorar NoteChest?"
+  ask_body: "NoteChest puede enviar informes anónimos a su desarrollador para encontrar errores y decidir en qué trabajar. No se envía nada si no lo marcas aquí."
+  crash_reports: "Enviar informes de fallos y errores"
+  usage_stats: "Enviar un ping diario anónimo"
+  what_title: "Qué se envía"
+  what_crash: "Informes de fallos y errores: el mensaje de error sin texto entre comillas, rutas, nombres, correos ni números, el archivo de código y la línea donde ocurrió, la versión de NoteChest, el sistema (Windows o Linux), el tipo de procesador y cómo se instaló NoteChest."
+  what_usage: "Ping diario, como mucho una vez por día: la versión de NoteChest, el sistema, el tipo de procesador, cómo se instaló NoteChest y el idioma de la interfaz; en Linux también la distribución, su versión y el escritorio. No lleva ningún identificador, así que los pings no se pueden vincular contigo ni entre sí."
+  never: "Nunca se envía: tus tarjetas, títulos, etiquetas, adjuntos, nombres de archivos, carpetas, nombres de usuario, contraseñas, mensajes o claves de IA, la configuración ni los archivos de registro."
+  change_later: "Puedes cambiarlo cuando quieras en Ajustes → Diagnóstico."
+  settings_intro: "Ambos están desactivados salvo que los actives. Los informes van al servidor propio del desarrollador de NoteChest (atalaya.fitty.ar) y se borran a los 30 días."
+  dont_send: "No enviar"
+  policy: "Política de privacidad"
 
 share:
   button: "Compartir…"

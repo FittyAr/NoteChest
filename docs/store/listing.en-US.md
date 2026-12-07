@@ -8,7 +8,7 @@ NoteChest
 
 ## Description
 
-NoteChest is a private, fast notes app that works like a modern card file. Write on cards, organize them with tags, find anything in an instant and stay in control of your data: everything is stored on your computer, with no account and no telemetry.
+NoteChest is a private, fast notes app that works like a modern card file. Write on cards, organize them with tags, find anything in an instant and stay in control of your data: everything is stored on your computer, with no account and no telemetry unless you turn it on.
 
 WRITE LIKE IN A WORD PROCESSOR
 • Headings, lists, checklists, tables, code blocks, colors, images and attachments. There is no Markdown to learn.
@@ -45,7 +45,7 @@ First stable release. Cardfile is now NoteChest, with a new identity and a Micro
 - Export to Markdown, HTML, PDF and JSON
 - 21 languages, right-to-left scripts and spell checking
 - Optional AI assistant with your own cloud or local AI; every AI change can be undone
-- Free, open source, works offline, no account and no telemetry
+- Free, open source, works offline, no account, telemetry only if you opt in
 
 ## Search terms (7 at most)
 
@@ -95,4 +95,4 @@ Restricted capabilities. runFullTrust: NoteChest is a Win32 desktop application 
 
 Live generative AI (policy 11.16). The assistant is optional and hidden until the user connects their own AI service with their own API key. It is disclosed in the description. It asks for confirmation before changing or deleting cards, never sends encrypted cards, and users report inappropriate answers with the Report button in the assistant panel (it opens a blank issue form: nothing is sent automatically). To try it you need your own API key; the rest of the app needs no network.
 
-The update check is disabled in the Store package: the Store updates the app. Privacy policy: https://github.com/FittyAr/NoteChest/blob/main/docs/PRIVACY.md
+The update check is disabled in the Store package: the Store updates the app. Diagnostics are opt-in: on first use the app asks (both options unchecked) whether to send crash reports and an anonymous daily ping to the developer's server; closing the dialog sends nothing. Privacy policy: https://github.com/FittyAr/NoteChest/blob/main/docs/PRIVACY.md

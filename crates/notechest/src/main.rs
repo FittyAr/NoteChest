@@ -11,6 +11,7 @@ use std::path::PathBuf;
 
 use notechest_ui::DataPaths;
 use tracing_subscriber::EnvFilter;
+use tracing_subscriber::prelude::*;
 
 #[derive(Debug, Default, PartialEq, Eq)]
 struct Args {
@@ -63,9 +64,18 @@ fn parse_args(raw: impl IntoIterator<Item = OsString>) -> Result<Cli, String> {
 fn init_logging(paths: &DataPaths) -> Option<tracing_appender::non_blocking::WorkerGuard> {
     let filter = EnvFilter::try_from_env("NOTECHEST_LOG")
         .unwrap_or_else(|_| EnvFilter::new("info,wgpu=warn,naga=warn"));
+    // Errors from NoteChest's own code become error reports, only if the user
+    // allows it (see `notechest_telemetry`); the log filter does not apply to them.
+    let telemetry = notechest_telemetry::layer();
+    let stderr = |filter: EnvFilter| {
+        tracing_subscriber::registry()
+            .with(tracing_subscriber::fmt::layer().with_filter(filter))
+            .with(telemetry)
+            .init();
+    };
     let dir = paths.logs();
     if std::fs::create_dir_all(&dir).is_err() {
-        tracing_subscriber::fmt().with_env_filter(filter).init();
+        stderr(filter);
         return None;
     }
     let appender = match tracing_appender::rolling::Builder::new()
@@ -78,16 +88,20 @@ fn init_logging(paths: &DataPaths) -> Option<tracing_appender::non_blocking::Wor
         Ok(a) => a,
         Err(e) => {
             // Without a log file, still log to stderr instead of nowhere.
-            tracing_subscriber::fmt().with_env_filter(filter).init();
+            stderr(filter);
             tracing::warn!("cannot create the log file in {}: {e}", dir.display());
             return None;
         }
     };
     let (writer, guard) = tracing_appender::non_blocking(appender);
-    tracing_subscriber::fmt()
-        .with_env_filter(filter)
-        .with_writer(writer)
-        .with_ansi(false)
+    tracing_subscriber::registry()
+        .with(
+            tracing_subscriber::fmt::layer()
+                .with_writer(writer)
+                .with_ansi(false)
+                .with_filter(filter),
+        )
+        .with(telemetry)
         .init();
     Some(guard)
 }
@@ -109,16 +123,20 @@ fn main() {
         }
     };
     let paths = DataPaths::resolve(args.data_dir, args.portable);
+    notechest_telemetry::init(&paths.root);
     let _guard = init_logging(&paths);
     // Log panics with a backtrace (always captured: a panic is rare and the log is
-    // often the only report we get), then let the default hook print as usual.
+    // often the only report we get), save a crash report if the user allows it, then
+    // let the default hook print as usual.
     let default_hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         let backtrace = std::backtrace::Backtrace::force_capture();
         tracing::error!(
+            target: notechest_telemetry::PANIC_TARGET,
             "panic: {info}
-{backtrace}"
+        {backtrace}"
         );
+        notechest_telemetry::record_panic(info);
         default_hook(info);
     }));
     tracing::info!(version = env!("CARGO_PKG_VERSION"), data = %paths.root.display(), portable = paths.portable, "starting NoteChest");

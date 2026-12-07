@@ -8,7 +8,7 @@ NoteChest
 
 ## Descripción
 
-NoteChest es una app de notas privada y rápida que funciona como un fichero moderno. Escribí en fichas, organizalas con etiquetas, encontrá lo que sea al instante y mantené el control de tus datos: todo se guarda en tu computadora, sin cuenta y sin telemetría.
+NoteChest es una app de notas privada y rápida que funciona como un fichero moderno. Escribí en fichas, organizalas con etiquetas, encontrá lo que sea al instante y mantené el control de tus datos: todo se guarda en tu computadora, sin cuenta y sin telemetría salvo que la actives.
 
 ESCRIBÍ COMO EN UN PROCESADOR DE TEXTO
 • Títulos, listas, listas de tareas, tablas, bloques de código, colores, imágenes y adjuntos. No hay que aprender Markdown.
@@ -45,7 +45,7 @@ Primera versión estable. Cardfile ahora es NoteChest, con identidad nueva y paq
 - Exportación a Markdown, HTML, PDF y JSON
 - 21 idiomas, escrituras de derecha a izquierda y corrector ortográfico
 - Asistente de IA opcional con tu propia IA en la nube o local; todo cambio de la IA se puede deshacer
-- Gratis, de código abierto, funciona sin conexión, sin cuenta y sin telemetría
+- Gratis, de código abierto, funciona sin conexión, sin cuenta, telemetría solo si la activás
 
 ## Términos de búsqueda (7 como máximo)
 

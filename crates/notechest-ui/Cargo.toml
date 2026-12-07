@@ -27,6 +27,7 @@ notechest-doc.workspace = true
 notechest-editor.workspace = true
 notechest-i18n.workspace = true
 notechest-mcp.workspace = true
+notechest-telemetry.workspace = true
 notechest-media.workspace = true
 notechest-updater.workspace = true
 directories.workspace = true

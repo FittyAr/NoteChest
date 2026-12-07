@@ -390,6 +390,7 @@ settings:
     ai_services: "KI-Dienste"
     ai_assistant: "Assistent"
     mcp: "KI-Apps (MCP)"
+    diagnostics: "Diagnose"
   general:
     theme: Design
     language: Sprache
@@ -471,6 +472,20 @@ settings:
     privacy: "Datenschutz und Sicherheit"
     ai: "KI"
     data: "Daten"
+
+telemetry:
+  ask_title: "NoteChest verbessern helfen?"
+  ask_body: "NoteChest kann anonyme Berichte an den Entwickler senden, um Fehler zu finden und Prioritäten zu setzen. Es wird nichts gesendet, solange Sie es hier nicht ankreuzen."
+  crash_reports: "Absturz- und Fehlerberichte senden"
+  usage_stats: "Einen anonymen täglichen Ping senden"
+  what_title: "Was gesendet wird"
+  what_crash: "Absturz- und Fehlerberichte: die Fehlermeldung ohne Text in Anführungszeichen, Pfade, Namen, E-Mail-Adressen und Zahlen, die Quelldatei und Zeile, in der es passiert ist, die NoteChest-Version, das System (Windows oder Linux), der Prozessortyp und wie NoteChest installiert wurde."
+  what_usage: "Täglicher Ping, höchstens einmal am Tag: die NoteChest-Version, das System, der Prozessortyp, die Installationsart und die Sprache der Oberfläche; unter Linux außerdem Distribution, deren Version und die Desktopumgebung. Er enthält keine Kennung, daher lassen sich Pings weder Ihnen noch einander zuordnen."
+  never: "Nie gesendet: Ihre Karten, Titel, Tags, Anhänge, Datei- und Ordnernamen, Benutzernamen, Passwörter, KI-Nachrichten oder -Schlüssel, Einstellungen oder Protokolldateien."
+  change_later: "Sie können das jederzeit unter Einstellungen → Diagnose ändern."
+  settings_intro: "Beides ist aus, bis Sie es einschalten. Berichte gehen an den eigenen Server des NoteChest-Entwicklers (atalaya.fitty.ar) und werden nach 30 Tagen gelöscht."
+  dont_send: "Nicht senden"
+  policy: "Datenschutzerklärung"
 
 share:
   button: "Teilen…"

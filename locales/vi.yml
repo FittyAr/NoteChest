@@ -390,6 +390,7 @@ settings:
     ai_services: "Dịch vụ AI"
     ai_assistant: "Trợ lý"
     mcp: "Ứng dụng AI (MCP)"
+    diagnostics: "Chẩn đoán"
   general:
     theme: Giao diện
     language: Ngôn ngữ
@@ -471,6 +472,20 @@ settings:
     privacy: "Quyền riêng tư và bảo mật"
     ai: "AI"
     data: "Dữ liệu"
+
+telemetry:
+  ask_title: "Giúp cải thiện NoteChest?"
+  ask_body: "NoteChest có thể gửi báo cáo ẩn danh cho nhà phát triển để tìm lỗi và quyết định việc cần làm tiếp. Không có gì được gửi trừ khi bạn đánh dấu ở đây."
+  crash_reports: "Gửi báo cáo sự cố và lỗi"
+  usage_stats: "Gửi một ping ẩn danh hằng ngày"
+  what_title: "Những gì được gửi"
+  what_crash: "Báo cáo sự cố và lỗi: thông báo lỗi đã bỏ văn bản trong ngoặc kép, đường dẫn, tên, địa chỉ email và số, tệp mã nguồn và dòng xảy ra lỗi, phiên bản NoteChest, hệ điều hành (Windows hoặc Linux), loại bộ xử lý và cách cài đặt NoteChest."
+  what_usage: "Ping hằng ngày, tối đa một lần mỗi ngày: phiên bản NoteChest, hệ điều hành, loại bộ xử lý, cách cài đặt và ngôn ngữ giao diện; trên Linux còn có bản phân phối, phiên bản của nó và môi trường desktop. Không có bất kỳ mã định danh nào, nên không thể liên kết các ping với bạn hay với nhau."
+  never: "Không bao giờ gửi: thẻ, tiêu đề, nhãn, tệp đính kèm, tên tệp, thư mục, tên người dùng, mật khẩu, tin nhắn hoặc khóa AI, cài đặt hay tệp nhật ký của bạn."
+  change_later: "Bạn có thể thay đổi bất cứ lúc nào trong Cài đặt → Chẩn đoán."
+  settings_intro: "Cả hai đều tắt trừ khi bạn bật. Báo cáo được gửi đến máy chủ riêng của nhà phát triển NoteChest (atalaya.fitty.ar) và bị xóa sau 30 ngày."
+  dont_send: "Không gửi"
+  policy: "Chính sách quyền riêng tư"
 
 share:
   button: "Chia sẻ…"

@@ -24,6 +24,7 @@ mod share;
 mod spell;
 mod state;
 mod tags;
+mod telemetry;
 mod themes;
 mod updater;
 mod welcome;

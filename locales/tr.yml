@@ -390,6 +390,7 @@ settings:
     ai_services: "Yapay zekâ hizmetleri"
     ai_assistant: "Asistan"
     mcp: "Yapay zekâ uygulamaları (MCP)"
+    diagnostics: "Tanılama"
   general:
     theme: Tema
     language: Dil
@@ -471,6 +472,20 @@ settings:
     privacy: "Gizlilik ve güvenlik"
     ai: "Yapay zekâ"
     data: "Veriler"
+
+telemetry:
+  ask_title: "NoteChest'i geliştirmeye yardım etmek ister misiniz?"
+  ask_body: "NoteChest, hataları bulmak ve neyin üzerinde çalışılacağına karar vermek için geliştiricisine anonim raporlar gönderebilir. Burada işaretlemediğiniz sürece hiçbir şey gönderilmez."
+  crash_reports: "Çökme ve hata raporlarını gönder"
+  usage_stats: "Anonim günlük ping gönder"
+  what_title: "Neler gönderilir"
+  what_crash: "Çökme ve hata raporları: tırnak içindeki metinler, yollar, adlar, e-posta adresleri ve sayılar çıkarılmış hata mesajı, hatanın olduğu kaynak dosya ve satır, NoteChest sürümü, sistem (Windows veya Linux), işlemci türü ve NoteChest'in nasıl kurulduğu."
+  what_usage: "Günlük ping, günde en fazla bir kez: NoteChest sürümü, sistem, işlemci türü, kurulum şekli ve arayüz dili; Linux'ta ayrıca dağıtım, sürümü ve masaüstü. Hiçbir tanımlayıcı içermez, bu yüzden pingler size veya birbirine bağlanamaz."
+  never: "Asla gönderilmez: kartlarınız, başlıklar, etiketler, ekler, dosya ve klasör adları, kullanıcı adları, parolalar, yapay zekâ mesajları veya anahtarları, ayarlar ya da günlük dosyaları."
+  change_later: "Bunu istediğiniz zaman Ayarlar → Tanılama bölümünden değiştirebilirsiniz."
+  settings_intro: "İkisi de siz açmadıkça kapalıdır. Raporlar NoteChest geliştiricisinin kendi sunucusuna (atalaya.fitty.ar) gider ve 30 gün sonra silinir."
+  dont_send: "Gönderme"
+  policy: "Gizlilik politikası"
 
 share:
   button: "Paylaş…"

@@ -390,6 +390,7 @@ settings:
     ai_services: "Servizi di IA"
     ai_assistant: "Assistente"
     mcp: "App di IA (MCP)"
+    diagnostics: "Diagnostica"
   general:
     theme: Tema
     language: Lingua
@@ -471,6 +472,20 @@ settings:
     privacy: "Privacy e sicurezza"
     ai: "IA"
     data: "Dati"
+
+telemetry:
+  ask_title: "Aiutare a migliorare NoteChest?"
+  ask_body: "NoteChest può inviare rapporti anonimi al suo sviluppatore per trovare errori e decidere le priorità. Non viene inviato nulla se non lo selezioni qui."
+  crash_reports: "Invia rapporti di arresti anomali ed errori"
+  usage_stats: "Invia un ping giornaliero anonimo"
+  what_title: "Cosa viene inviato"
+  what_crash: "Rapporti di arresti anomali ed errori: il messaggio di errore senza testo tra virgolette, percorsi, nomi, indirizzi e-mail e numeri, il file sorgente e la riga in cui è successo, la versione di NoteChest, il sistema (Windows o Linux), il tipo di processore e come è stato installato NoteChest."
+  what_usage: "Ping giornaliero, al massimo una volta al giorno: la versione di NoteChest, il sistema, il tipo di processore, come è stato installato e la lingua dell'interfaccia; su Linux anche la distribuzione, la sua versione e il desktop. Non contiene alcun identificatore, quindi i ping non possono essere collegati a te né tra loro."
+  never: "Mai inviato: le tue schede, titoli, tag, allegati, nomi di file, cartelle, nomi utente, password, messaggi o chiavi IA, impostazioni o file di log."
+  change_later: "Puoi cambiarlo in qualsiasi momento in Impostazioni → Diagnostica."
+  settings_intro: "Entrambi sono disattivati finché non li attivi. I rapporti vanno al server dello sviluppatore di NoteChest (atalaya.fitty.ar) e vengono eliminati dopo 30 giorni."
+  dont_send: "Non inviare"
+  policy: "Informativa sulla privacy"
 
 share:
   button: "Condividi…"

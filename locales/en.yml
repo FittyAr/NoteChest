@@ -390,6 +390,7 @@ settings:
     ai_services: "AI services"
     ai_assistant: "Assistant"
     mcp: "AI apps (MCP)"
+    diagnostics: "Diagnostics"
   general:
     theme: Theme
     language: Language
@@ -471,6 +472,20 @@ settings:
     privacy: "Privacy and security"
     ai: "AI"
     data: "Data"
+
+telemetry:
+  ask_title: "Help improve NoteChest?"
+  ask_body: "NoteChest can send anonymous reports to its developer to find bugs and decide what to work on next. Nothing is sent unless you check it here."
+  crash_reports: "Send crash and error reports"
+  usage_stats: "Send an anonymous daily ping"
+  what_title: "What is sent"
+  what_crash: "Crash and error reports: the error message with any quoted text, paths, names, e-mail addresses and numbers removed, the source file and line where it happened, the NoteChest version, the system (Windows or Linux), the processor type and how NoteChest was installed."
+  what_usage: "Daily ping, at most once a day: the NoteChest version, the system, the processor type, how NoteChest was installed and the interface language; on Linux also the distribution, its version and the desktop. It carries no identifier, so pings cannot be linked to you or to each other."
+  never: "Never sent: your cards, titles, tags, attachments, file names, folders, user names, passwords, AI messages or keys, settings, or log files."
+  change_later: "You can change this at any time in Settings → Diagnostics."
+  settings_intro: "Both are off unless you turn them on. Reports go to the NoteChest developer's own server (atalaya.fitty.ar) and are deleted after 30 days."
+  dont_send: "Don't send"
+  policy: "Privacy policy"
 
 share:
   button: "Share…"

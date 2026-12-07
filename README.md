@@ -35,7 +35,8 @@ the [Zed](https://zed.dev) editor.
   files between cards.
 - Chinese, Japanese, Korean and right-to-left scripts (Hebrew, Arabic, Persian).
 - 21 interface languages.
-- No telemetry.
+- No telemetry unless you opt in: crash reports and an anonymous daily ping, both off by
+  default and never with your notes ([what is sent](docs/PRIVACY.md#diagnostics-optional)).
 
 > **About translations:** every translation other than English was made with AI. We apologize
 > for any mistakes and we are grateful for reports so we can fix them: please

@@ -42,6 +42,7 @@ and their data came from that name, so some old names are kept **on purpose**:
 | `notechest-ai` | Blocking LLM client (provider presets, tool calling, agent loop). No GPUI. | — |
 | `notechest-agent` | AI tools over the database (used by the MCP server and the chat). | core, db, doc |
 | `notechest-mcp` | Embedded MCP server (Streamable HTTP on 127.0.0.1); tools come from the app via a trait. | — |
+| `notechest-telemetry` | Opt-in crash/error reports and anonymous daily ping to Atalaya; message scrubbing. No GPUI. | — |
 | `notechest-ui` | GPUI application views. | everything above |
 | `notechest` | Binary: CLI args, logging, data dir, wiring. | ui |
 
@@ -90,6 +91,10 @@ libvulkan-dev libfontconfig-dev libfreetype-dev libx11-xcb-dev libssl-dev libaso
 - Sync-ready data: UUIDv7 primary keys, `created_at`/`updated_at`/`deleted_at`, `rev`. Never hard
   delete outside the "empty recycle bin" path.
 - Secrets (`Zeroizing`) never get logged or serialized.
+- Telemetry is opt-in and lives only in `notechest-telemetry`. Never add a field to a report or
+  ping without updating `docs/PRIVACY.md`, the `telemetry.*` texts and PLAN decision 32. `error!`
+  messages from `notechest*` crates can become reports (scrubbed): log codes and kinds, not
+  user data, and keep values in `{e:?}`/quoted form so the scrubber can hide them.
 - Public items in library crates get doc comments. Keep comments for the *why*.
 
 ### Tests

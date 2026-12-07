@@ -390,6 +390,7 @@ settings:
     ai_services: "AI-diensten"
     ai_assistant: "Assistent"
     mcp: "AI-apps (MCP)"
+    diagnostics: "Diagnostiek"
   general:
     theme: Thema
     language: Taal
@@ -471,6 +472,20 @@ settings:
     privacy: "Privacy en beveiliging"
     ai: "AI"
     data: "Gegevens"
+
+telemetry:
+  ask_title: "NoteChest helpen verbeteren?"
+  ask_body: "NoteChest kan anonieme rapporten naar de ontwikkelaar sturen om fouten te vinden en te bepalen waaraan gewerkt wordt. Er wordt niets verstuurd tenzij je het hier aanvinkt."
+  crash_reports: "Crash- en foutrapporten versturen"
+  usage_stats: "Een anonieme dagelijkse ping versturen"
+  what_title: "Wat wordt verstuurd"
+  what_crash: "Crash- en foutrapporten: de foutmelding zonder tekst tussen aanhalingstekens, paden, namen, e-mailadressen en getallen, het bronbestand en de regel waar het gebeurde, de NoteChest-versie, het systeem (Windows of Linux), het processortype en hoe NoteChest is geïnstalleerd."
+  what_usage: "Dagelijkse ping, hooguit één keer per dag: de NoteChest-versie, het systeem, het processortype, hoe NoteChest is geïnstalleerd en de taal van de interface; op Linux ook de distributie, de versie ervan en de desktop. Er zit geen enkele identificatie in, dus pings kunnen niet aan jou of aan elkaar gekoppeld worden."
+  never: "Nooit verstuurd: je kaarten, titels, labels, bijlagen, bestandsnamen, mappen, gebruikersnamen, wachtwoorden, AI-berichten of -sleutels, instellingen of logbestanden."
+  change_later: "Je kunt dit altijd wijzigen in Instellingen → Diagnostiek."
+  settings_intro: "Beide staan uit tenzij je ze aanzet. Rapporten gaan naar de eigen server van de NoteChest-ontwikkelaar (atalaya.fitty.ar) en worden na 30 dagen verwijderd."
+  dont_send: "Niet versturen"
+  policy: "Privacybeleid"
 
 share:
   button: "Delen…"

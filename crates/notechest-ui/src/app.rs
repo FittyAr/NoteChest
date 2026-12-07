@@ -230,6 +230,7 @@ impl NoteChestApp {
         if !UPDATE_CHECKED.swap(true, std::sync::atomic::Ordering::Relaxed) {
             crate::updater::check_on_startup(window, cx);
         }
+        crate::telemetry::on_sign_in(window, cx);
         cx.notify();
     }
 

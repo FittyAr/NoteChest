@@ -390,6 +390,7 @@ settings:
     ai_services: "Layanan AI"
     ai_assistant: "Asisten"
     mcp: "Aplikasi AI (MCP)"
+    diagnostics: "Diagnostik"
   general:
     theme: Tema
     language: Bahasa
@@ -471,6 +472,20 @@ settings:
     privacy: "Privasi dan keamanan"
     ai: "AI"
     data: "Data"
+
+telemetry:
+  ask_title: "Bantu tingkatkan NoteChest?"
+  ask_body: "NoteChest dapat mengirim laporan anonim ke pengembangnya untuk menemukan bug dan menentukan apa yang dikerjakan berikutnya. Tidak ada yang dikirim kecuali Anda mencentangnya di sini."
+  crash_reports: "Kirim laporan crash dan galat"
+  usage_stats: "Kirim ping harian anonim"
+  what_title: "Apa yang dikirim"
+  what_crash: "Laporan crash dan galat: pesan galat tanpa teks dalam tanda kutip, jalur, nama, alamat email, dan angka, file sumber dan baris tempat terjadinya, versi NoteChest, sistem (Windows atau Linux), jenis prosesor, dan cara NoteChest dipasang."
+  what_usage: "Ping harian, paling banyak sekali sehari: versi NoteChest, sistem, jenis prosesor, cara NoteChest dipasang, dan bahasa antarmuka; di Linux juga distribusi, versinya, dan desktop. Tidak ada pengenal apa pun, jadi ping tidak dapat dikaitkan dengan Anda atau satu sama lain."
+  never: "Tidak pernah dikirim: kartu, judul, tag, lampiran, nama file, folder, nama pengguna, kata sandi, pesan atau kunci AI, pengaturan, maupun file log Anda."
+  change_later: "Anda dapat mengubahnya kapan saja di Pengaturan → Diagnostik."
+  settings_intro: "Keduanya nonaktif kecuali Anda mengaktifkannya. Laporan dikirim ke server milik pengembang NoteChest (atalaya.fitty.ar) dan dihapus setelah 30 hari."
+  dont_send: "Jangan kirim"
+  policy: "Kebijakan privasi"
 
 share:
   button: "Bagikan…"

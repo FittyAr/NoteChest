@@ -18,6 +18,7 @@ workspace = true
 
 [dependencies]
 notechest-ui.workspace = true
+notechest-telemetry.workspace = true
 tracing.workspace = true
 tracing-appender.workspace = true
 tracing-subscriber.workspace = true

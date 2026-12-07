@@ -42,6 +42,22 @@ fn kind() -> &'static InstallKind {
     KIND.get_or_init(InstallKind::detect)
 }
 
+/// A short name for how NoteChest was installed, for diagnostics. Blocking: it may
+/// detect the install kind (background executor only).
+pub(crate) fn channel_name() -> &'static str {
+    match kind() {
+        InstallKind::Store => "store",
+        InstallKind::PackageManager => "package",
+        InstallKind::Flatpak => "flatpak",
+        InstallKind::Snap => "snap",
+        InstallKind::AppImage { .. } => "appimage",
+        InstallKind::InnoSetup { .. } => "installer",
+        InstallKind::Portable { .. } => "portable",
+        InstallKind::Standalone { .. } => "standalone",
+        InstallKind::ReadOnly { .. } | InstallKind::Unknown => "other",
+    }
+}
+
 /// Detect the install kind in the background at startup, so views can ask
 /// [`enabled`] without touching the file system.
 pub fn detect_kind(cx: &App) {

@@ -25,6 +25,7 @@ notechest-editor = { path = "crates/notechest-editor" }
 notechest-i18n = { path = "crates/notechest-i18n" }
 notechest-media = { path = "crates/notechest-media" }
 notechest-mcp = { path = "crates/notechest-mcp" }
+notechest-telemetry = { path = "crates/notechest-telemetry" }
 notechest-ui = { path = "crates/notechest-ui" }
 notechest-updater = { path = "crates/notechest-updater" }
 

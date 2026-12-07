@@ -36,7 +36,8 @@ framework de UI del editor [Zed](https://zed.dev).
   sistema. Arrastrá imágenes y archivos entre tarjetas.
 - Chino, japonés, coreano y escrituras de derecha a izquierda (hebreo, árabe, persa).
 - Interfaz en 21 idiomas.
-- Sin telemetría.
+- Sin telemetría salvo que la actives: informes de fallos y un ping diario anónimo, ambos
+  desactivados por defecto y nunca con tus notas ([qué se envía](docs/PRIVACY.md#diagnóstico-opcional)).
 
 > **Sobre las traducciones:** todas las traducciones distintas del inglés fueron hechas con IA.
 > Pedimos disculpas por los errores que puedan tener y agradecemos los reportes para corregirlos:

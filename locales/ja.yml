@@ -390,6 +390,7 @@ settings:
     ai_services: "AI サービス"
     ai_assistant: "アシスタント"
     mcp: "AI アプリ（MCP）"
+    diagnostics: "診断"
   general:
     theme: テーマ
     language: 言語
@@ -471,6 +472,20 @@ settings:
     privacy: "プライバシーとセキュリティ"
     ai: "AI"
     data: "データ"
+
+telemetry:
+  ask_title: "NoteChest の改善に協力しますか？"
+  ask_body: "NoteChest は不具合の発見や開発の優先度の判断のために、開発者へ匿名のレポートを送信できます。ここでチェックしない限り、何も送信されません。"
+  crash_reports: "クラッシュとエラーのレポートを送信"
+  usage_stats: "匿名の日次 ping を送信"
+  what_title: "送信される内容"
+  what_crash: "クラッシュとエラーのレポート: 引用符で囲まれたテキスト、パス、名前、メールアドレス、数値を取り除いたエラーメッセージ、発生したソースファイルと行、NoteChest のバージョン、システム（Windows または Linux）、プロセッサの種類、NoteChest のインストール方法。"
+  what_usage: "日次 ping（1 日 1 回まで）: NoteChest のバージョン、システム、プロセッサの種類、インストール方法、表示言語。Linux ではディストリビューションとそのバージョン、デスクトップも含みます。識別子は一切含まれないため、ping をあなたや他の ping と結び付けることはできません。"
+  never: "送信されないもの: カード、タイトル、タグ、添付ファイル、ファイル名、フォルダー、ユーザー名、パスワード、AI のメッセージやキー、設定、ログファイル。"
+  change_later: "設定 → 診断 でいつでも変更できます。"
+  settings_intro: "どちらもオンにしない限りオフです。レポートは NoteChest 開発者自身のサーバー（atalaya.fitty.ar）に送られ、30 日後に削除されます。"
+  dont_send: "送信しない"
+  policy: "プライバシーポリシー"
 
 share:
   button: "共有…"

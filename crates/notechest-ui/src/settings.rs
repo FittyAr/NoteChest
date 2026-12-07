@@ -177,6 +177,7 @@ enum Tab_ {
     General,
     Editor,
     Security,
+    Diagnostics,
     Users,
     AiServices,
     AiAssistant,
@@ -1522,6 +1523,13 @@ impl Render for SettingsView {
                 vec![(Tab_::Data, IconName::Inbox, t("settings.tab.data"))],
             ),
         ];
+        if notechest_telemetry::available() {
+            groups[1].1.push((
+                Tab_::Diagnostics,
+                IconName::Info,
+                t("settings.tab.diagnostics"),
+            ));
+        }
         if multi_admin {
             groups[1]
                 .1
@@ -1580,6 +1588,7 @@ impl Render for SettingsView {
             Tab_::General => self.general(cx),
             Tab_::Editor => self.editor(cx),
             Tab_::Security => self.security(cx),
+            Tab_::Diagnostics => crate::telemetry::settings_section(cx),
             Tab_::Users => self.users(cx),
             Tab_::AiServices | Tab_::AiAssistant | Tab_::Mcp => self.ai.clone().into_any_element(),
             Tab_::Data => self.data(cx),

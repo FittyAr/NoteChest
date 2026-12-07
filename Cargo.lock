@@ -4805,6 +4805,7 @@ dependencies = [
 name = "notechest"
 version = "2.0.0"
 dependencies = [
+ "notechest-telemetry",
  "notechest-ui",
  "tracing",
  "tracing-appender",
@@ -4950,6 +4951,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "notechest-telemetry"
+version = "2.0.0"
+dependencies = [
+ "parking_lot 0.13.0",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "tracing-subscriber",
+ "ureq",
+ "uuid",
+]
+
+[[package]]
 name = "notechest-ui"
 version = "2.0.0"
 dependencies = [
@@ -4969,6 +4984,7 @@ dependencies = [
  "notechest-i18n",
  "notechest-mcp",
  "notechest-media",
+ "notechest-telemetry",
  "notechest-updater",
  "open",
  "parking_lot 0.13.0",
