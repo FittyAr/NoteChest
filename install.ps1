@@ -150,18 +150,43 @@ function Get-Text([string]$url) {
     return [string]$response.Content
 }
 
-# The release to install: -Version, or the newest non-draft release
-# (pre-releases included unless -Stable). GitHub lists newest first.
+# -1, 0 or 1 comparing two release tags (vMAJOR.MINOR.PATCH[-PRE]) by SemVer
+# rules: 2.0.0-beta.7 < 2.0.0, beta.10 > beta.9.
+function Compare-Tag([string]$a, [string]$b) {
+    $pa = $a.TrimStart('v').Split('-', 2)
+    $pb = $b.TrimStart('v').Split('-', 2)
+    $core = ([version]$pa[0]).CompareTo([version]$pb[0])
+    if ($core -ne 0) { return [math]::Sign($core) }
+    $ra = if ($pa.Count -gt 1) { $pa[1] } else { '' }
+    $rb = if ($pb.Count -gt 1) { $pb[1] } else { '' }
+    if ($ra -eq $rb) { return 0 }
+    if ($ra -eq '') { return 1 }
+    if ($rb -eq '') { return -1 }
+    $xa = $ra.Split('.'); $xb = $rb.Split('.')
+    for ($i = 0; $i -lt [math]::Min($xa.Count, $xb.Count); $i++) {
+        $na = $xa[$i] -match '^\d+$'; $nb = $xb[$i] -match '^\d+$'
+        if ($na -and $nb) { $c = ([long]$xa[$i]).CompareTo([long]$xb[$i]) }
+        elseif ($na) { $c = -1 }
+        elseif ($nb) { $c = 1 }
+        else { $c = [string]::CompareOrdinal($xa[$i], $xb[$i]) }
+        if ($c -ne 0) { return [math]::Sign($c) }
+    }
+    return [math]::Sign($xa.Count - $xb.Count)
+}
+
+# The release to install: -Version, or the highest-versioned non-draft release
+# (pre-releases included unless -Stable).
 function Get-ReleaseInfo {
     if ($Version) {
         $tag = if ($Version.StartsWith("v")) { $Version } else { "v$Version" }
         return Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/$tag" -UseBasicParsing
     }
-    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=30" -UseBasicParsing
+    $releases = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases?per_page=100" -UseBasicParsing
     # A tag with a suffix (v2.0.0-alpha.3) is a pre-release too. 0.x and 1.x
     # were the old Python app, without these archives.
     $candidates = @($releases | Where-Object {
-            -not $_.draft -and $_.tag_name -notmatch '^v[01]\.' -and
+            -not $_.draft -and $_.tag_name -match '^v\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?$' -and
+            $_.tag_name -notmatch '^v[01]\.' -and
             (-not $Stable -or -not ($_.prerelease -or $_.tag_name.Contains("-")))
         })
     if ($candidates.Count -eq 0) {
@@ -170,7 +195,13 @@ function Get-ReleaseInfo {
         }
         throw "No published release found."
     }
-    return $candidates[0]
+    # The API does not list releases in version order (a re-published beta can
+    # come before a newer stable release): take the highest version.
+    $best = $candidates[0]
+    foreach ($r in $candidates) {
+        if ((Compare-Tag $r.tag_name $best.tag_name) -gt 0) { $best = $r }
+    }
+    return $best
 }
 
 function Get-Minisign([string]$dir) {

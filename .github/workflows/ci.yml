@@ -31,6 +31,8 @@ jobs:
         run: |
           pip install --quiet pyyaml==6.0.4
           python3 scripts/check-locales.py --all
+      - name: Test install.sh release choice
+        run: sh scripts/test-install-sh.sh
 
   deny:
     runs-on: ubuntu-latest

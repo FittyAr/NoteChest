@@ -259,8 +259,54 @@ find_minisign() {
     chmod +x "$MINISIGN"
 }
 
-# Sets VERSION (the tag) and RELEASE_JSON. GitHub lists releases newest first;
-# without --stable the first non-draft one wins, pre-releases included.
+# Print the highest release tag in the GitHub releases JSON on stdin, skipping
+# drafts, the old Python app (0.x, 1.x) and, if $1 is "true", pre-releases.
+newest_tag() {
+    # One field per line, however the JSON is laid out.
+    tr ',{}' '\n\n\n' | awk -v stable="$1" '
+        # -1, 0 or 1 for two SemVer pre-release identifiers.
+        function cmp_id(x, y,    xn, yn) {
+            xn = (x ~ /^[0-9]+$/); yn = (y ~ /^[0-9]+$/)
+            if (xn && yn) return (x + 0 > y + 0) - (x + 0 < y + 0)
+            if (xn) return -1
+            if (yn) return 1
+            return (x > y) - (x < y)
+        }
+        # -1, 0 or 1 for two tags (vMAJOR.MINOR.PATCH[-PRE]).
+        function cmp_tag(a, b,    pa, pb, ca, cb, xa, xb, na, nb, i, c) {
+            sub(/^v/, "", a); sub(/^v/, "", b)
+            pa = ""; pb = ""
+            i = index(a, "-"); if (i) { pa = substr(a, i + 1); a = substr(a, 1, i - 1) }
+            i = index(b, "-"); if (i) { pb = substr(b, i + 1); b = substr(b, 1, i - 1) }
+            split(a, ca, "."); split(b, cb, ".")
+            for (i = 1; i <= 3; i++)
+                if (ca[i] + 0 != cb[i] + 0) return (ca[i] + 0 > cb[i] + 0) ? 1 : -1
+            if (pa == pb) return 0
+            if (pa == "") return 1
+            if (pb == "") return -1
+            na = split(pa, xa, "."); nb = split(pb, xb, ".")
+            for (i = 1; i <= na && i <= nb; i++) { c = cmp_id(xa[i], xb[i]); if (c) return c }
+            return (na > nb) - (na < nb)
+        }
+        # Walk the fields in order: every release has tag_name, then draft and
+        # prerelease.
+        /"tag_name":/ { sub(/.*"tag_name": *"/, ""); sub(/".*/, ""); tag = $0 }
+        /"draft":/ { draft = ($0 ~ /true/) }
+        /"prerelease":/ {
+            # A tag with a suffix (v2.0.0-alpha.3) is a pre-release too.
+            pre = ($0 ~ /true/) || (tag ~ /-/)
+            if (tag ~ /^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$/ && tag !~ /^v[01]\./ \
+                && !draft && (stable != "true" || !pre) \
+                && (best == "" || cmp_tag(tag, best) > 0)) best = tag
+            tag = ""
+        }
+        END { if (best != "") print best }'
+}
+
+# Sets VERSION (the tag) and RELEASE_JSON. The API does not list releases in
+# version order (a re-published beta can come before a newer stable release),
+# so the highest version wins, by SemVer rules: 2.0.0-beta.7 < 2.0.0. Without
+# --stable, pre-releases count too.
 pick_release() {
     echo "Looking for the newest NoteChest release..."
     if [ -n "$VERSION" ]; then
@@ -268,20 +314,9 @@ pick_release() {
         RELEASE_JSON=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases/tags/${VERSION}") \
             || die "Release ${VERSION} not found."
     else
-        ALL_JSON=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases?per_page=30") \
+        ALL_JSON=$(curl -fsSL "https://api.github.com/repos/${REPO}/releases?per_page=100") \
             || die "Could not reach the GitHub API."
-        # One release object per line is not guaranteed, so walk the fields in
-        # order: every release has tag_name, then draft and prerelease.
-        VERSION=$(printf '%s\n' "$ALL_JSON" | awk -v stable="$STABLE" '
-            /"tag_name":/ { gsub(/.*"tag_name": *"|".*/, ""); tag = $0 }
-            /"draft":/ { draft = ($0 ~ /true/) }
-            /"prerelease":/ {
-                # A tag with a suffix (v2.0.0-alpha.3) is a pre-release too.
-                pre = ($0 ~ /true/) || (tag ~ /-/)
-                # 0.x and 1.x were the old Python app, without these archives.
-                if (tag != "" && tag !~ /^v[01]\./ && !draft && (stable != "true" || !pre)) { print tag; exit }
-                tag = ""
-            }')
+        VERSION=$(printf '%s\n' "$ALL_JSON" | newest_tag "$STABLE")
         if [ -z "$VERSION" ]; then
             if [ "$STABLE" = "true" ]; then
                 die "There is no stable release yet. Run without --stable to install the newest pre-release."
