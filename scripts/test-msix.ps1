@@ -1,5 +1,6 @@
 # Store package tests (docs/RELEASING.md, "Store package tests") for a release .msix.
-#   ./scripts/test-msix.ps1 -Msix NoteChest-2.1.0-x64.msix -Standalone <folder with notechest.exe>
+#   ./scripts/test-msix.ps1 -Msix NoteChest-2.1.0-x64.msix -Standalone <folder with notechest.exe> -Seed <notechest.db>
+# -Seed is an initialized collection, for example from `cargo run -p notechest-db --example seed`.
 # Installs the package next to the standalone build of the same release and checks that the
 # packaged app keeps NoteChest's data in the real %APPDATA%\FittyAr\NoteChest, that the rest of
 # AppData stays virtualized, that the two builds never use the collection at the same time, and
@@ -9,7 +10,8 @@
 # deletes %APPDATA%\FittyAr\NoteChest and kills every notechest.exe. Run it elevated.
 param(
   [Parameter(Mandatory)] [string]$Msix,
-  [Parameter(Mandatory)] [string]$Standalone
+  [Parameter(Mandatory)] [string]$Standalone,
+  [Parameter(Mandatory)] [string]$Seed
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -53,6 +55,8 @@ function Get-LogText {
   $text -join "`n"
 }
 # DbError::AlreadyOpen, logged by the process that could not get the collection.
+# Any failure to open the collection, AlreadyOpen included.
+function Get-OpenErrorCount { ([regex]::Matches((Get-LogText), 'cannot open database')).Count }
 function Get-BusyCount { ([regex]::Matches((Get-LogText), 'already open in another NoteChest process')).Count }
 function Start-Store { Start-Process "shell:AppsFolder\$pfn!$appId" }
 function Start-Standalone { Start-Process $standaloneExe }
@@ -99,26 +103,26 @@ $localCache = Join-Path $env:LOCALAPPDATA "Packages\$pfn\LocalCache"
 Write-Host "Installed $($package.PackageFullName)"
 
 # --- Setup: a collection made by the standalone build, as on a machine that used the installer.
-# An empty file is an empty SQLite database; opening it applies the migrations.
 New-Item -ItemType Directory -Force $data | Out-Null
-New-Item -ItemType File $db | Out-Null
+Copy-Item $Seed $db
+$errors = Get-OpenErrorCount
 Start-Standalone
-Check (Wait-For { Test-Path $lock } 30) 'standalone build opens the collection'
+Check (Wait-For { Test-Path $lock } 30) 'standalone build takes the collection lock'
 Start-Sleep -Seconds 3
-Check (@(Get-StandaloneProcess).Count -eq 1) 'standalone build keeps running'
+Check (@(Get-StandaloneProcess).Count -eq 1 -and (Get-OpenErrorCount) -eq $errors) 'standalone build opens the seeded collection without errors'
 Stop-NoteChest
 Remove-Item $lock -ErrorAction SilentlyContinue
 
 # --- Checklist 1, migration: the Store version opens the same collection in the real folder.
 $before = @(Get-AppDataEntries)
-$busy = Get-BusyCount
+$errors = Get-OpenErrorCount
 $logLength = (Get-LogText).Length
 Start-Store
 Check (Wait-For { Test-Path $lock } 30) 'Store version creates notechest.lock in the real data folder'
 Check (Wait-For { (Get-LogText).Length -gt $logLength } 15) 'Store version writes its log in the real data folder'
 Start-Sleep -Seconds 3
 Check (@(Get-StoreProcess).Count -eq 1) 'Store version keeps running with the existing collection'
-Check ((Get-BusyCount) -eq $busy) 'Store version is not refused the collection'
+Check ((Get-OpenErrorCount) -eq $errors) 'Store version opens the collection without errors'
 Check (Test-Path "$db-wal") 'the WAL is in the real data folder'
 Check (-not (Test-Path (Join-Path $localCache 'Roaming\FittyAr'))) 'nothing under LocalCache\Roaming\FittyAr'
 
@@ -157,12 +161,12 @@ Remove-AppxPackage -Package $package.PackageFullName
 Check ((Test-Path $db) -and (Get-FileHash $db).Hash -eq $hash) 'uninstalling leaves notechest.db untouched'
 Check ((Test-Path "$db-wal") -and (Test-Path $logs)) 'uninstalling leaves the WAL and the logs'
 Add-AppxPackage -Path $signed
-$busy = Get-BusyCount
+$errors = Get-OpenErrorCount
 $logLength = (Get-LogText).Length
 Start-Store
 Check (Wait-For { (Get-LogText).Length -gt $logLength } 30) 'reinstalled Store version starts on the same folder'
 Start-Sleep -Seconds 5
-Check (@(Get-StoreProcess).Count -eq 1 -and (Get-BusyCount) -eq $busy) 'reinstalled Store version opens the collection'
+Check (@(Get-StoreProcess).Count -eq 1 -and (Get-OpenErrorCount) -eq $errors) 'reinstalled Store version opens the collection'
 Stop-NoteChest
 Remove-AppxPackage -Package (Get-AppxPackage -Name $identity.Name).PackageFullName
 
