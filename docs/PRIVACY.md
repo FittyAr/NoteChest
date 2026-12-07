@@ -1,6 +1,6 @@
 # Privacy policy
 
-*Last updated: 2026-12-06* · [Español](#política-de-privacidad)
+*Last updated: 2026-12-07* · [Español](#política-de-privacidad)
 
 NoteChest is a desktop app. Your cards stay on your computer. The developer does not
 run any server that receives your notes. There are no ads or analytics, and nothing
@@ -12,7 +12,19 @@ but are **off unless you turn them on** (see [Diagnostics](#diagnostics-optional
 - **Cards, tags, attachments and history** are stored in a local SQLite database
   (`%APPDATA%\FittyAr\NoteChest` on Windows, `~/.local/share/FittyAr/NoteChest` on
   Linux, or a `data` folder next to the app in portable mode). Backups are written
-  to the same place, or to a folder you choose.
+  to the same place, or to a folder you choose. If you move the data (*Settings → Data →
+  Move…*) or keep using an existing database where it is (see below), it stays in the folder
+  you chose, and NoteChest only remembers that folder's path in a `data-location.txt` file
+  in its settings folder.
+- **Starting from a database you already have.** On first start, NoteChest can open a
+  NoteChest database from another computer, another system's drive or an earlier
+  installation. It is checked and read on your computer only; nothing is uploaded. By default
+  NoteChest copies it into its own data folder and never changes the original, which stays
+  where it was until you delete it.
+- **Synced folders.** If the data folder (or a database you keep using where it is) is in a
+  folder synced by OneDrive, Dropbox, Google Drive or a similar service, that service gets a
+  copy of your notes and its own privacy policy applies. NoteChest warns you when it detects
+  one. Encrypted cards stay encrypted in that copy.
 - **Passwords** are never stored. NoteChest keeps only an Argon2id hash. Encrypted
   cards are encrypted on your computer before they are saved.
 - **AI service API keys** are kept in your system's credential manager. If none is
@@ -75,7 +87,9 @@ contains only what you write in it.
 ## Your choices
 
 - Delete cards, empty the recycle bin, or delete the data folder to remove your data.
-  Uninstalling the app does not delete your notes.
+  Uninstalling the app does not delete your notes. If you started from a database you
+  already had, NoteChest left the original where it was: delete it too if you no longer
+  need it.
 - Remove AI keys in *Settings → AI*. Turn off the MCP server in *Settings*.
 - Turn diagnostics on or off in *Settings → Diagnostics*.
 
@@ -87,7 +101,7 @@ Questions about this policy: <https://github.com/FittyAr/NoteChest/issues>.
 
 # Política de privacidad
 
-*Última actualización: 2026-12-06*
+*Última actualización: 2026-12-07*
 
 NoteChest es una app de escritorio. Tus tarjetas se quedan en tu computadora. El
 desarrollador no tiene ningún servidor que reciba tus notas. No hay publicidad ni
@@ -100,7 +114,19 @@ ping diario anónimo, pero están **desactivados salvo que los actives** (ver
 - **Tarjetas, etiquetas, adjuntos e historial** se guardan en una base SQLite local
   (`%APPDATA%\FittyAr\NoteChest` en Windows, `~/.local/share/FittyAr/NoteChest` en
   Linux, o una carpeta `data` junto a la app en modo portable). Los respaldos se
-  escriben ahí mismo o en la carpeta que elijas.
+  escriben ahí mismo o en la carpeta que elijas. Si mueves los datos (*Ajustes → Datos →
+  Mover…*) o sigues usando una base existente donde está (ver abajo), quedan en la carpeta que
+  elegiste, y NoteChest solo recuerda la ruta de esa carpeta en un archivo `data-location.txt`
+  dentro de su carpeta de configuración.
+- **Empezar desde una base que ya tienes.** En el primer arranque, NoteChest puede abrir una
+  base de NoteChest de otra computadora, de la unidad de otro sistema o de una instalación
+  anterior. Se revisa y se lee solo en tu computadora; no se sube nada. Por defecto NoteChest
+  la copia a su propia carpeta de datos y nunca modifica el original, que queda donde estaba
+  hasta que lo borres.
+- **Carpetas sincronizadas.** Si la carpeta de datos (o una base que sigues usando donde está)
+  está en una carpeta sincronizada por OneDrive, Dropbox, Google Drive o un servicio similar,
+  ese servicio recibe una copia de tus notas y rige su propia política de privacidad. NoteChest
+  te avisa cuando detecta una. Las tarjetas cifradas siguen cifradas en esa copia.
 - **Las contraseñas** nunca se guardan; solo un hash Argon2id. Las tarjetas cifradas
   se cifran en tu computadora antes de guardarse.
 - **Las claves de API de servicios de IA** se guardan en el administrador de
@@ -163,7 +189,8 @@ respuesta dañina. El reporte contiene solo lo que escribas en él.
 ## Tus opciones
 
 - Borra tarjetas, vacía la papelera o elimina la carpeta de datos para quitar tus datos.
-  Desinstalar la app no borra tus notas.
+  Desinstalar la app no borra tus notas. Si empezaste desde una base que ya tenías,
+  NoteChest dejó el original donde estaba: bórralo también si ya no lo necesitas.
 - Quita las claves de IA en *Ajustes → IA*. Desactiva el servidor MCP en
   *Ajustes*.
 - Activa o desactiva el diagnóstico en *Ajustes → Diagnóstico*.
