@@ -143,6 +143,9 @@ person.
      `%APPDATA%\FittyAr\Cardfile`) with flexible virtualization and requires Windows 11. Paste
      the justification below (*Submission options → Restricted capabilities*), and only after
      running the tests in [Store package tests](#store-package-tests) on Windows 11.
+     Those answers hold 500 characters each, so the short version and the full certification
+     notes are in [listing.en-US.md](store/listing.en-US.md). Resubmitted with the 2.1.0
+     packages on 2026-12-07.
 4. Later versions: run the **Microsoft Store** workflow manually with the release tag.
 
 #### Justification for `unvirtualizedResources`

@@ -89,10 +89,48 @@ Files in `screenshots/en-US/`, 1600 x 900 PNG. Captions (200 characters at most)
 
 ## Notes for certification
 
-NoteChest is a local notes app for Windows. It needs no account or sign-in: a first-run wizard sets it up, and then it works offline.
+Paste into *Additional Testing Information → Notes for Certification* (6000 characters at
+most; this text is in sync with [RELEASING.md](../RELEASING.md)):
 
-Restricted capabilities. runFullTrust: NoteChest is a Win32 desktop application written in Rust. unvirtualizedResources: write virtualization is disabled only for %APPDATA%\FittyAr\NoteChest (and %APPDATA%\FittyAr\Cardfile, the folder used before the app was renamed), through virtualization:ExcludedDirectories; the rest of AppData stays virtualized and the package requires Windows 11. That folder holds the notes database, its WAL and lock file, the daily backups, settings and logs, which must survive uninstalling and be shared with users' existing installer/winget installations. An exclusive OS lock on notechest.lock lets only one process (Store or standalone) open the database at a time. Full justification, manifest and test results are in the restricted capability request.
+```text
+NoteChest is a local notes app for Windows. It needs no account or sign-in: a first-run wizard sets it up and then it works offline.
 
-Live generative AI (policy 11.16). The assistant is optional and hidden until the user connects their own AI service with their own API key. It is disclosed in the description. It asks for confirmation before changing or deleting cards, never sends encrypted cards, and users report inappropriate answers with the Report button in the assistant panel (it opens a blank issue form: nothing is sent automatically). To try it you need your own API key; the rest of the app needs no network.
+RESTRICTED CAPABILITIES
 
-The update check is disabled in the Store package: the Store updates the app. Diagnostics are opt-in: on first use the app asks (both options unchecked) whether to send crash reports and an anonymous daily ping to the developer's server; closing the dialog sends nothing. Privacy policy: https://github.com/FittyAr/NoteChest/blob/main/docs/PRIVACY.md
+runFullTrust: NoteChest is a Win32 desktop application written in Rust.
+
+unvirtualizedResources, in answer to the previous review (policy 10.6.3):
+
+Scope. Write virtualization is disabled only for %APPDATA%\FittyAr\NoteChest (and %APPDATA%\FittyAr\Cardfile, the folder of versions released before the app was renamed, which NoteChest moves to the new name on first start). Everything else in AppData stays virtualized. The package no longer declares desktop6:FileSystemWriteVirtualization, does not touch registry virtualization, and requires Windows 11 (MinVersion 10.0.22000.0), so the per-directory declaration is the only one that ever applies.
+
+Why the directory exclusion is needed. The user's notes are a SQLite database in that folder, together with its WAL, a lock file, automatic daily backups, settings and logs. (1) Under virtualization, files the app creates there (the WAL, the lock, every backup) go to a per-package location that Windows deletes on uninstall, so uninstalling to reinstall would delete the user's backups and the newest notes. (2) Many users already use NoteChest from our installer, winget or a portable copy, which keep the same data in the same real folder; virtualization would split one database between the real folder and a private copy. (3) The app shows the data folder in its settings and our privacy policy names it, so users back it up and copy it to other computers; it must be the real folder. The directory exclusion is the narrowest declaration that keeps the notes in one real place; it still requires this capability.
+
+Manifest:
+<virtualization:FileSystemWriteVirtualization>
+  <virtualization:ExcludedDirectories>
+    <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\FittyAr\NoteChest</virtualization:ExcludedDirectory>
+    <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\FittyAr\Cardfile</virtualization:ExcludedDirectory>
+  </virtualization:ExcludedDirectories>
+</virtualization:FileSystemWriteVirtualization>
+<rescap:Capability Name="unvirtualizedResources" />
+
+Testing. These exact packages passed an automated test suite on Windows 11 (arm64) and Windows Server 2025 (x64, build 26100), installed next to the standalone build of the same release: the Store version opens the notes a standalone installation created, and its journal, lock, logs and backups are created in the real folder, never under %LOCALAPPDATA%\Packages; with both versions running, the second one refuses to open the database, in either order; a folder the package writes elsewhere in AppData goes to its private LocalCache, not to the real AppData, and the Store version creates nothing in the real AppData outside the two excluded folders; uninstalling leaves the notes, journal and logs untouched and the reinstalled version opens them; on a machine without any previous version the data goes to %APPDATA%\FittyAr\NoteChest. Test script: https://github.com/FittyAr/NoteChest/blob/main/scripts/test-msix.ps1
+
+Data protection. Only one process can use a database at a time. When NoteChest opens notechest.db it takes an exclusive operating-system lock (LockFileEx) on notechest.lock next to it and holds it until it exits; Windows releases it even after a crash. A second process, Store or standalone, waits up to five seconds, then refuses to open the database and tells the user it is already open. SQLite runs in WAL mode, and restoring a backup checks its integrity and backs up the current database first. The exclusion is what makes this lock work across both versions: under virtualization the Store version would create its own lock and WAL in a private folder while editing the same database file as the standalone version.
+
+LIVE GENERATIVE AI (policy 11.16)
+
+The assistant is optional and hidden until the user connects their own AI service with their own API key. It is disclosed in the description and in the product declarations. It asks for confirmation before changing or deleting cards and never sends encrypted cards. Users report inappropriate answers with the Report button in the assistant panel (it opens a blank issue form; nothing is sent automatically). To try it you need your own API key; the rest of the app needs no network.
+
+OTHER
+
+Optional diagnostics (crash and error reports, an anonymous daily ping) are off until the user turns them on; NoteChest asks once after sign-in. The update check is disabled in the Store package: the Store updates the app. Privacy policy: https://github.com/FittyAr/NoteChest/blob/main/docs/PRIVACY.md
+```
+
+## Restricted capabilities (Submission options)
+
+Each answer holds 500 characters at most. `unvirtualizedResources`:
+
+```text
+Only %APPDATA%\FittyAr\NoteChest (and the pre-rename FittyAr\Cardfile) is excluded, with virtualization:ExcludedDirectories; the rest of AppData and the registry stay virtualized, and the package requires Windows 11. The notes are a SQLite database there: its WAL, lock and backups must be real files, so the Store, installer and winget versions share one database and uninstalling never deletes notes. An OS file lock stops two versions opening it at once. Details: Additional Testing Information.
+```
