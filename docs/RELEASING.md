@@ -196,9 +196,14 @@ person.
 
 ### Store package tests
 
-Run these on Windows 11 with the `.msix` of the release before every submission that changes
-the manifest. Sideload it with Developer Mode on (`Add-AppxPackage`); an unsigned package must
-first be signed with a test certificate.
+Run these with the `.msix` of the release before every submission that changes the manifest.
+The **MSIX tests** workflow (`.github/workflows/msix-test.yml`, run it with the release tag)
+does all four with `scripts/test-msix.ps1`: x64 on Windows Server 2025 (build 26100, the code
+base of Windows 11 24H2) and arm64 on Windows 11. It signs the package with a throwaway
+certificate, installs it next to the standalone build of the same release, and uses
+`Invoke-CommandInDesktopPackage` to write probe files from inside the package. By hand:
+sideload it with Developer Mode on (`Add-AppxPackage`); an unsigned package must first be
+signed with a test certificate.
 
 1. **Migration**: on a machine with notes from the installer or winget version, install the
    `.msix`. The same notes appear, and `notechest.db-wal`, `notechest.lock` and new files in

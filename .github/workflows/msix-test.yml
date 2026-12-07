@@ -1,0 +1,63 @@
+# Store package tests (docs/RELEASING.md) for the MSIX packages of a release: x64 on Windows
+# Server 2025 (build 26100, the code base of Windows 11 24H2) and arm64 on Windows 11. Run it
+# with the release tag before submitting a package whose manifest changed.
+#
+# The tag reaches the scripts only through `env:` (never `${{ }}` inside `run:`).
+name: MSIX tests
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag whose MSIX packages to test (e.g. v2.1.0)
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: ${{ matrix.arch }} (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2025
+            arch: x64
+            target: x86_64-pc-windows-msvc
+          - os: windows-11-arm
+            arch: arm64
+            target: aarch64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the release packages
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          REPO: ${{ github.repository }}
+          ARCH: ${{ matrix.arch }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$') {
+            throw "invalid release tag: $env:TAG"
+          }
+          $version = $Matches[1]
+          gh release download $env:TAG --repo $env:REPO --dir pkg `
+            --pattern "NoteChest-$version-$env:ARCH.msix" --pattern "notechest-$env:TARGET.zip"
+          if ($LASTEXITCODE -ne 0) { throw "gh release download failed" }
+          Expand-Archive "pkg\notechest-$env:TARGET.zip" -DestinationPath standalone
+      - name: Run the Store package tests
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem standalone -Recurse -Filter notechest.exe | Select-Object -First 1
+          $msix = Get-ChildItem pkg -Filter *.msix | Select-Object -First 1
+          ./scripts/test-msix.ps1 -Msix $msix.FullName -Standalone $exe.DirectoryName
+      - name: Upload the app logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: msix-test-logs-${{ matrix.arch }}
+          path: ~/AppData/Roaming/FittyAr/NoteChest/logs
+          if-no-files-found: ignore
