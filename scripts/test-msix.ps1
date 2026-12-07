@@ -33,13 +33,13 @@ function Wait-For([scriptblock]$condition, [int]$seconds) {
   }
   return [bool](& $condition)
 }
-function Get-NoteChest { @(Get-Process notechest -ErrorAction SilentlyContinue) }
+function Get-NoteChest { Get-Process notechest -ErrorAction SilentlyContinue }
 function Test-Packaged($p) { $null -ne $p.Path -and $p.Path -like '*\WindowsApps\*' }
-function Get-StoreProcess { @(Get-NoteChest | Where-Object { Test-Packaged $_ }) }
-function Get-StandaloneProcess { @(Get-NoteChest | Where-Object { -not (Test-Packaged $_) }) }
+function Get-StoreProcess { Get-NoteChest | Where-Object { Test-Packaged $_ } }
+function Get-StandaloneProcess { Get-NoteChest | Where-Object { -not (Test-Packaged $_) } }
 function Stop-NoteChest {
   Get-NoteChest | Stop-Process -Force
-  [void](Wait-For { (Get-NoteChest).Count -eq 0 } 15)
+  [void](Wait-For { @(Get-NoteChest).Count -eq 0 } 15)
 }
 # Both builds append to the same daily log; open it the way the running app shares it.
 function Get-LogText {
@@ -103,7 +103,7 @@ New-Item -ItemType File $db | Out-Null
 Start-Standalone
 Check (Wait-For { Test-Path $lock } 30) 'standalone build opens the collection'
 Start-Sleep -Seconds 3
-Check ((Get-StandaloneProcess).Count -eq 1) 'standalone build keeps running'
+Check (@(Get-StandaloneProcess).Count -eq 1) 'standalone build keeps running'
 Stop-NoteChest
 Remove-Item $lock
 
@@ -115,7 +115,7 @@ Start-Store
 Check (Wait-For { Test-Path $lock } 30) 'Store version creates notechest.lock in the real data folder'
 Check (Wait-For { (Get-LogText).Length -gt $logLength } 15) 'Store version writes its log in the real data folder'
 Start-Sleep -Seconds 3
-Check ((Get-StoreProcess).Count -eq 1) 'Store version keeps running with the existing collection'
+Check (@(Get-StoreProcess).Count -eq 1) 'Store version keeps running with the existing collection'
 Check ((Get-BusyCount) -eq $busy) 'Store version is not refused the collection'
 Check (Test-Path "$db-wal") 'the WAL is in the real data folder'
 Check (-not (Test-Path (Join-Path $localCache 'Roaming\FittyAr'))) 'nothing under LocalCache\Roaming\FittyAr'
@@ -132,7 +132,7 @@ Check (Wait-For { (Get-BusyCount) -gt $busy } 30) 'standalone build refuses the 
 Stop-NoteChest
 
 Start-Standalone
-[void](Wait-For { (Get-StandaloneProcess).Count -eq 1 } 15)
+[void](Wait-For { @(Get-StandaloneProcess).Count -eq 1 } 15)
 Start-Sleep -Seconds 5
 $busy = Get-BusyCount
 Start-Store
@@ -160,7 +160,7 @@ $logLength = (Get-LogText).Length
 Start-Store
 Check (Wait-For { (Get-LogText).Length -gt $logLength } 30) 'reinstalled Store version starts on the same folder'
 Start-Sleep -Seconds 5
-Check ((Get-StoreProcess).Count -eq 1 -and (Get-BusyCount) -eq $busy) 'reinstalled Store version opens the collection'
+Check (@(Get-StoreProcess).Count -eq 1 -and (Get-BusyCount) -eq $busy) 'reinstalled Store version opens the collection'
 Stop-NoteChest
 Remove-AppxPackage -Package (Get-AppxPackage -Name $identity.Name).PackageFullName
 
