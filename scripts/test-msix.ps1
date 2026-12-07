@@ -66,6 +66,12 @@ function Get-AppDataEntries {
   }
 }
 
+# Windows creates the folders a package excludes from virtualization (and their parents
+# in LocalCache) when the app first touches them: empty folders are expected.
+function Get-FileCount([string]$root) {
+  if (-not (Test-Path $root)) { return 0 }
+  @(Get-ChildItem -Recurse -Force -File $root).Count
+}
 function Show-Tree([string]$root) {
   if (-not (Test-Path $root)) { Write-Host "  (missing) $root"; return }
   Get-Item -Force $root | ForEach-Object { Write-Host "  $($_.FullName) [$($_.Attributes)] $($_.CreationTimeUtc.ToString('o'))" }
@@ -132,12 +138,15 @@ Start-Sleep -Seconds 3
 Check (@(Get-StoreProcess).Count -eq 1) 'Store version keeps running with the existing collection'
 Check ((Get-OpenErrorCount) -eq $errors) 'Store version opens the collection without errors'
 Check (Test-Path "$db-wal") 'the WAL is in the real data folder'
-Check (-not (Test-Path (Join-Path $localCache 'Roaming\FittyAr'))) 'nothing under LocalCache\Roaming\FittyAr'
+Check ((Get-FileCount (Join-Path $localCache 'Roaming\FittyAr')) -eq 0) 'no file under LocalCache\Roaming\FittyAr'
 
 # --- Checklist 4: the Store version writes nowhere else in the real AppData.
-$new = @(Get-AppDataEntries | Where-Object { $_ -notin $before -and -not $_.StartsWith($appFolder) })
+$new = @(Get-AppDataEntries | Where-Object {
+    $_ -notin $before -and -not $_.StartsWith($appFolder) -and -not ($_ -eq $legacy -and (Get-FileCount $legacy) -eq 0)
+  })
 $new | ForEach-Object { Write-Host "  new in AppData: $_" }
-Check ($new.Count -eq 0) 'Store version creates nothing in the real AppData outside FittyAr\NoteChest'
+Check ($new.Count -eq 0) 'Store version creates nothing in the real AppData outside its excluded folders'
+Check ((Get-FileCount $legacy) -eq 0) 'Store version writes no file in the pre-rename FittyAr\Cardfile'
 Write-Host "--- package LocalCache while the Store version runs"
 Show-Tree $localCache
 Write-Host "--- real FittyAr folder, outside NoteChest"
@@ -179,6 +188,18 @@ Start-Store
 Check (Wait-For { (Get-LogText).Length -gt $logLength } 30) 'reinstalled Store version starts on the same folder'
 Start-Sleep -Seconds 5
 Check (@(Get-StoreProcess).Count -eq 1 -and (Get-OpenErrorCount) -eq $errors) 'reinstalled Store version opens the collection'
+Stop-NoteChest
+
+# --- A new Store user: no FittyAr folder at all. The data goes to FittyAr\NoteChest\data,
+# never to the empty FittyAr\Cardfile that Windows creates for the exclusion.
+Remove-Item -Recurse -Force (Join-Path $env:APPDATA 'FittyAr')
+Start-Store
+Check (Wait-For { (Get-LogText) -match 'starting NoteChest' } 30) 'on a new machine the Store version logs to FittyAr\NoteChest\data'
+Start-Sleep -Seconds 3
+Check ((Get-LogText) -match [regex]::Escape("data=$data ")) 'on a new machine the Store version uses FittyAr\NoteChest\data'
+Check ((Get-FileCount $legacy) -eq 0) 'on a new machine nothing is written in FittyAr\Cardfile'
+Check ((Get-FileCount (Join-Path $localCache 'Roaming\FittyAr')) -eq 0) 'on a new machine no file goes to LocalCache\Roaming\FittyAr'
+Show-Tree (Join-Path $env:APPDATA 'FittyAr')
 Stop-NoteChest
 Remove-AppxPackage -Package (Get-AppxPackage -Name $identity.Name).PackageFullName
 
