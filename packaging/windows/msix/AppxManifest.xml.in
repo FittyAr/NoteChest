@@ -4,23 +4,36 @@
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
-  IgnorableNamespaces="uap rescap desktop6">
+  xmlns:virtualization="http://schemas.microsoft.com/appx/manifest/virtualization/windows10"
+  IgnorableNamespaces="uap rescap virtualization">
   <Identity Name="@IDENTITY_NAME@" Publisher="@PUBLISHER@" Version="@VERSION@" ProcessorArchitecture="@ARCH@" />
   <Properties>
     <DisplayName>NoteChest</DisplayName>
     <PublisherDisplayName>@PUBLISHER_DISPLAY_NAME@</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <Description>A modern digital card file for your notes.</Description>
-    <!-- The notes database, its WAL, the lock file and the backups live in
-         %APPDATA%\FittyAr\NoteChest. With write virtualization on, files the packaged
-         app creates there go to a private per-package folder that Windows deletes on
-         uninstall, and a copy installed another way would use a different WAL and
-         lock for the same database. Requires the unvirtualizedResources capability. -->
-    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- Everything NoteChest writes (the notes database, its WAL, the lock file,
+         backups, settings, logs) lives in %APPDATA%\FittyAr\NoteChest. With write
+         virtualization on, files the packaged app creates there go to a private
+         per-package folder that Windows deletes on uninstall, and a copy installed
+         another way would use a different WAL and lock for the same database.
+         Only these two folders are excluded (flexible virtualization, Windows 11):
+         the rest of AppData stays virtualized. FittyAr\Cardfile is the folder of
+         versions before the rename; NoteChest moves it to FittyAr\NoteChest on
+         first start. Requires the unvirtualizedResources capability. There is
+         deliberately no desktop6:FileSystemWriteVirtualization: that would turn
+         virtualization off for all of AppData, which the Store declined. -->
+    <virtualization:FileSystemWriteVirtualization>
+      <virtualization:ExcludedDirectories>
+        <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\FittyAr\NoteChest</virtualization:ExcludedDirectory>
+        <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\FittyAr\Cardfile</virtualization:ExcludedDirectory>
+      </virtualization:ExcludedDirectories>
+    </virtualization:FileSystemWriteVirtualization>
   </Properties>
   <Dependencies>
-    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.18362.0" MaxVersionTested="10.0.26100.0" />
+    <!-- Windows 11 (22000) or later: older versions ignore the per-folder exclusions
+         above and would virtualize the notes folder. -->
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
   </Dependencies>
   <Resources>
     <Resource Language="en-us" />

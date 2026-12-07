@@ -137,20 +137,80 @@ person.
      assistant in the description. Users report answers with **Report** in the assistant panel,
      which opens a GitHub issue labelled `ai-content` (create that label once).
    - **Restricted capabilities**: the manifest declares `runFullTrust` and
-     `unvirtualizedResources`. Justification for the second one: *"NoteChest stores the user's
-     notes in a SQLite database under %APPDATA%\FittyAr\NoteChest. With AppData write
-     virtualization, the database's WAL, lock file and backups would be redirected to a
-     per-package folder that Windows deletes on uninstall, losing notes, and a copy installed
-     outside the Store would open the same database with a different WAL and lock, which can
-     corrupt it. Disabling write virtualization keeps the notes in one real location that
-     survives uninstalling or reinstalling the app."*
+     `unvirtualizedResources`. The first submission (2026-12-04) was declined under policy
+     10.6.3 because the manifest disabled write virtualization for all of AppData. Since then
+     the package excludes only `%APPDATA%\FittyAr\NoteChest` (and the pre-rename
+     `%APPDATA%\FittyAr\Cardfile`) with flexible virtualization and requires Windows 11. Paste
+     the justification below (*Submission options → Restricted capabilities*), and only after
+     running the tests in [Store package tests](#store-package-tests) on Windows 11.
 4. Later versions: run the **Microsoft Store** workflow manually with the release tag.
 
-Before the first submission, install the release `.msix` on a machine that already has beta data
-(sideload with Developer Mode on, `Add-AppxPackage`) and check that the notes appear and that
-new files (`notechest.db-wal`, `backups\`) are created in the real `%APPDATA%\FittyAr\NoteChest`,
-not under `%LOCALAPPDATA%\Packages\…`. An unsigned package must first be signed with a test
-certificate for sideloading.
+#### Justification for `unvirtualizedResources`
+
+> **Scope.** Write virtualization is disabled only for `%APPDATA%\FittyAr\NoteChest` (and
+> `%APPDATA%\FittyAr\Cardfile`, the folder of versions released before the app was renamed,
+> which NoteChest moves to the new name on first start). Everything else in AppData stays
+> virtualized. The package no longer declares `desktop6:FileSystemWriteVirtualization`, does
+> not touch registry virtualization, and requires Windows 11 (`MinVersion="10.0.22000.0"`), so
+> the per-directory declaration is the only one that ever applies.
+>
+> **Why the directory exclusion is needed.** NoteChest is a local notes app: the user's notes
+> are a SQLite database in that folder, together with its WAL, a lock file, automatic daily
+> backups, settings and logs. (1) Under virtualization, files the app creates there (the WAL,
+> the lock, every backup) go to a per-package location that Windows deletes on uninstall, so
+> uninstalling to reinstall would delete the user's backups and the newest notes. (2) Many
+> users already use NoteChest from our installer, winget or a portable copy, which keep the
+> same data in the same real folder. Virtualization would split one database between the real
+> folder and a private copy. (3) The app shows the data folder in its settings and our privacy
+> policy names it, so users back it up and copy it to other computers. It must be the real
+> folder. The directory exclusion is the narrowest declaration that keeps the notes in one
+> real place; it still requires this capability.
+>
+> **Manifest.**
+> ```xml
+> <virtualization:FileSystemWriteVirtualization>
+>   <virtualization:ExcludedDirectories>
+>     <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\FittyAr\NoteChest</virtualization:ExcludedDirectory>
+>     <virtualization:ExcludedDirectory>$(KnownFolder:RoamingAppData)\FittyAr\Cardfile</virtualization:ExcludedDirectory>
+>   </virtualization:ExcludedDirectories>
+> </virtualization:FileSystemWriteVirtualization>
+> <rescap:Capability Name="unvirtualizedResources" />
+> <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
+> ```
+>
+> **Testing.** On Windows 11 we tested: migration from an existing standalone installation
+> (the Store version opened the same notes, and new files were created in the real folder,
+> not under `%LOCALAPPDATA%\Packages`); starting the Store and the standalone version at the
+> same time (the second one refuses to open the database, see below); and uninstalling and
+> reinstalling the Store version (all notes and backups were still there).
+>
+> **Data protection.** Only one process can use a database at a time. When NoteChest opens
+> `notechest.db` it takes an exclusive operating-system lock (`LockFileEx`) on
+> `notechest.lock` next to it and holds it until it exits; Windows releases it even after a
+> crash. A second process, Store or standalone, waits up to five seconds and then refuses to
+> open the database and tells the user it is already open. SQLite runs in WAL mode, and
+> restoring a backup checks its integrity and backs up the current database first. The
+> exclusion is what makes this lock work across both versions: under virtualization the
+> Store version would create its own lock and WAL in a private folder while editing the
+> same database file as the standalone version.
+
+### Store package tests
+
+Run these on Windows 11 with the `.msix` of the release before every submission that changes
+the manifest. Sideload it with Developer Mode on (`Add-AppxPackage`); an unsigned package must
+first be signed with a test certificate.
+
+1. **Migration**: on a machine with notes from the installer or winget version, install the
+   `.msix`. The same notes appear, and `notechest.db-wal`, `notechest.lock` and new files in
+   `backups\` are in the real `%APPDATA%\FittyAr\NoteChest`, not under
+   `%LOCALAPPDATA%\Packages\…\LocalCache\Roaming`.
+2. **Simultaneous access**: start the standalone version, then the Store version (and the other
+   way round). The second one must say the database is already open, and never show the notes.
+3. **Uninstall and reinstall**: make a change, uninstall the Store version, check that
+   `%APPDATA%\FittyAr\NoteChest` is intact, reinstall, and the change is still there.
+4. **Rest of AppData stays virtualized**: nothing else appears under `%APPDATA%` or
+   `%LOCALAPPDATA%` outside `FittyAr\NoteChest` from the Store version.
+
 
 The MSIX build detects that it runs from `WindowsApps` and turns off NoteChest's own updater; the Store handles updates.
 

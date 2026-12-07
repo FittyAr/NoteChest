@@ -607,8 +607,12 @@ ni registrar el compilador en el equipo del mantenedor.
 - Los respaldos diarios automáticos vienen activados por defecto en instalaciones nuevas.
 - Aviso al iniciar si los datos están en una carpeta sincronizada (OneDrive, Dropbox, Google
   Drive, iCloud, Nextcloud, pCloud, MEGA).
-- MSIX: se desactiva la virtualización de escritura de AppData (`unvirtualizedResources`), con
-  Windows 10 1903 como mínimo; el manifiesto declara los 21 idiomas.
+- MSIX: la virtualización de escritura de AppData se desactiva **solo** para
+  `%APPDATA%\FittyAr\NoteChest` (y el `FittyAr\Cardfile` anterior al cambio de nombre) con
+  virtualización flexible (`virtualization:ExcludedDirectories` + `unvirtualizedResources`);
+  requiere **Windows 11**. La Store rechazó (2026-12-04, política 10.6.3) la versión anterior,
+  que la desactivaba para todo AppData con Windows 10 1903 como mínimo. Windows 10 sigue
+  cubierto por el instalador, winget y la versión portable. El manifiesto declara los 21 idiomas.
 - Store: política de privacidad en `docs/PRIVACY.md` y botón *Reportar* en el asistente
   (política 11.16 de contenido generado por IA).
 

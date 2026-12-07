@@ -58,6 +58,16 @@ jobs:
           foreach ($arch in @('x64', 'arm64')) {
             ./scripts/compile-windows-installer.ps1 -SourceDir $payload -AppVersion 0.0.0-test -Arch $arch -OutputDirectory $output -ToolRoot (Join-Path $env:RUNNER_TEMP 'inno-7.1.1')
           }
+      - name: Pack both MSIX architectures with a disposable payload
+        # makeappx validates AppxManifest.xml against the schema; without this the
+        # manifest is only checked when a release is cut.
+        shell: pwsh
+        run: |
+          $payload = Join-Path $env:RUNNER_TEMP 'notechest-test-payload'
+          $output = Join-Path $env:RUNNER_TEMP 'notechest-test-installers'
+          foreach ($arch in @('x64', 'arm64')) {
+            ./packaging/windows/msix/build-msix.ps1 -SourceDir $payload -Version 0.0.0-test -Arch $arch -Out (Join-Path $output "NoteChest-test-$arch.msix")
+          }
 
   check:
     name: clippy + test (${{ matrix.os }})
