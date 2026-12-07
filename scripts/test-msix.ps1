@@ -14,7 +14,9 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 
-$data = Join-Path $env:APPDATA 'FittyAr\NoteChest'
+# The package excludes this whole folder from virtualization; the collection is in its `data`.
+$appFolder = Join-Path $env:APPDATA 'FittyAr\NoteChest'
+$data = Join-Path $appFolder 'data'
 $logs = Join-Path $data 'logs'
 $db = Join-Path $data 'notechest.db'
 $lock = Join-Path $data 'notechest.lock'
@@ -89,7 +91,7 @@ if (-not $signtool) { throw 'signtool.exe not found (install the Windows SDK)' }
 if ($LASTEXITCODE -ne 0) { throw 'signtool failed' }
 
 Stop-NoteChest
-if (Test-Path $data) { Remove-Item -Recurse -Force $data }
+if (Test-Path $appFolder) { Remove-Item -Recurse -Force $appFolder }
 Add-AppxPackage -Path $signed
 $package = Get-AppxPackage -Name $identity.Name
 $pfn = $package.PackageFamilyName
@@ -105,7 +107,7 @@ Check (Wait-For { Test-Path $lock } 30) 'standalone build opens the collection'
 Start-Sleep -Seconds 3
 Check (@(Get-StandaloneProcess).Count -eq 1) 'standalone build keeps running'
 Stop-NoteChest
-Remove-Item $lock
+Remove-Item $lock -ErrorAction SilentlyContinue
 
 # --- Checklist 1, migration: the Store version opens the same collection in the real folder.
 $before = @(Get-AppDataEntries)
@@ -121,7 +123,7 @@ Check (Test-Path "$db-wal") 'the WAL is in the real data folder'
 Check (-not (Test-Path (Join-Path $localCache 'Roaming\FittyAr'))) 'nothing under LocalCache\Roaming\FittyAr'
 
 # --- Checklist 4: the Store version writes nowhere else in the real AppData.
-$new = @(Get-AppDataEntries | Where-Object { $_ -notin $before -and -not $_.StartsWith($data) })
+$new = @(Get-AppDataEntries | Where-Object { $_ -notin $before -and -not $_.StartsWith($appFolder) })
 $new | ForEach-Object { Write-Host "  new in AppData: $_" }
 Check ($new.Count -eq 0) 'Store version creates nothing in the real AppData outside FittyAr\NoteChest'
 
@@ -141,7 +143,7 @@ Stop-NoteChest
 
 # --- Checklist 4: the rest of AppData stays virtualized; the excluded folder does not.
 $probe = 'NoteChestVirtualizationProbe'
-$probeArgs = "/c mkdir ""%APPDATA%\$probe"" & echo x> ""%APPDATA%\$probe\probe.txt"" & echo x> ""%APPDATA%\FittyAr\NoteChest\$probe.txt"""
+$probeArgs = "/c mkdir ""%APPDATA%\$probe"" & echo x> ""%APPDATA%\$probe\probe.txt"" & echo x> ""%APPDATA%\FittyAr\NoteChest\data\$probe.txt"""
 Invoke-CommandInDesktopPackage -PackageFamilyName $pfn -AppId $appId -Command cmd.exe -Args $probeArgs
 $virtualized = Join-Path $localCache "Roaming\$probe\probe.txt"
 Check (Wait-For { Test-Path (Join-Path $data "$probe.txt") } 15) 'a file written in FittyAr\NoteChest from the package lands in the real folder'
@@ -165,7 +167,7 @@ Stop-NoteChest
 Remove-AppxPackage -Package (Get-AppxPackage -Name $identity.Name).PackageFullName
 
 Write-Host "`n--- data folder"
-Get-ChildItem -Recurse -Force $data | ForEach-Object { Write-Host "  $($_.FullName)" }
+Get-ChildItem -Recurse -Force $appFolder | ForEach-Object { Write-Host "  $($_.FullName)" }
 Write-Host "`n--- log"
 Write-Host (Get-LogText)
 if ($failures.Count -gt 0) {
