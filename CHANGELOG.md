@@ -3,6 +3,29 @@
 All notable changes to this project are documented here. Generated with
 [git-cliff](https://git-cliff.org) from Conventional Commits (`cliff.toml`).
 
+## [2.1.0] - 2026-12-06
+
+### Features
+
+- The first-run wizard asks whether you already have a NoteChest database. Pick its file
+  (`notechest.db`, an old `cardfile.db` or a backup) or its folder: NoteChest checks it, shows
+  how many cards it holds, and either copies it into this computer's data folder (the original is
+  never changed) or keeps using it where it is.
+- Optional diagnostics, off until you turn them on: crash and error reports, and an anonymous
+  daily ping with the version, system and language. NoteChest asks once after sign-in, and
+  **Settings → Diagnostics** changes it at any time. Messages are cleaned of paths, names, links
+  and other personal data before they leave your computer; notes and their titles are never
+  sent. See the privacy policy for the full list.
+
+### Bug fixes
+
+- The one-line installers (`install.sh`, `install.ps1`) install the newest release. They
+  installed the first one GitHub listed, which made the default command fail with "has no
+  notechest-x86_64-unknown-linux-gnu.tar.xz".
+- Microsoft Store package: only `%APPDATA%\FittyAr\NoteChest` (and the old
+  `FittyAr\Cardfile`) is kept outside the package, instead of all of AppData. The Store
+  package now requires Windows 11; Windows 10 keeps the installer, winget and portable builds.
+
 ## [2.0.0] - 2026-11-22
 
 First stable release. **Cardfile is now NoteChest**: the name was already taken in the
