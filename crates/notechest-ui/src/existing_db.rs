@@ -158,18 +158,19 @@ pub(crate) fn open_in_place(folder: &Path) -> anyhow::Result<(DataPaths, Databas
 /// database open.
 fn other_system(dir: &Path) -> bool {
     let dir = dir.canonicalize().unwrap_or_else(|_| dir.to_owned());
-    if wsl_share(&dir) {
-        return true;
-    }
-    #[cfg(target_os = "linux")]
-    {
-        std::fs::read_to_string("/proc/self/mounts")
-            .is_ok_and(|mounts| windows_mount(&dir, &mounts))
-    }
-    #[cfg(not(target_os = "linux"))]
-    {
-        false
-    }
+    wsl_share(&dir) || windows_drive_on_linux(&dir)
+}
+
+/// Whether `dir` is on a Windows file system mounted on Linux.
+#[cfg(target_os = "linux")]
+fn windows_drive_on_linux(dir: &Path) -> bool {
+    std::fs::read_to_string("/proc/self/mounts").is_ok_and(|mounts| windows_mount(dir, &mounts))
+}
+
+/// Only Linux mounts Windows drives as foreign file systems.
+#[cfg(not(target_os = "linux"))]
+fn windows_drive_on_linux(_dir: &Path) -> bool {
+    false
 }
 
 /// Whether the mount holding `dir` (the longest mount point it is under, from the
