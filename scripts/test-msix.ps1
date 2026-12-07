@@ -54,9 +54,9 @@ function Get-LogText {
   }
   $text -join "`n"
 }
-# DbError::AlreadyOpen, logged by the process that could not get the collection.
 # Any failure to open the collection, AlreadyOpen included.
 function Get-OpenErrorCount { ([regex]::Matches((Get-LogText), 'cannot open database')).Count }
+# DbError::AlreadyOpen, logged by the process that could not get the collection.
 function Get-BusyCount { ([regex]::Matches((Get-LogText), 'already open in another NoteChest process')).Count }
 function Start-Store { Start-Process "shell:AppsFolder\$pfn!$appId" }
 function Start-Standalone { Start-Process $standaloneExe }
@@ -64,6 +64,12 @@ function Get-AppDataEntries {
   foreach ($root in @($env:APPDATA, $env:LOCALAPPDATA, (Join-Path $env:APPDATA 'FittyAr'))) {
     if (Test-Path $root) { Get-ChildItem -Force $root | ForEach-Object FullName }
   }
+}
+
+function Show-Tree([string]$root) {
+  if (-not (Test-Path $root)) { Write-Host "  (missing) $root"; return }
+  Get-Item -Force $root | ForEach-Object { Write-Host "  $($_.FullName) [$($_.Attributes)] $($_.CreationTimeUtc.ToString('o'))" }
+  Get-ChildItem -Recurse -Force $root | ForEach-Object { Write-Host "  $($_.FullName) [$($_.Attributes)] $(if (-not $_.PSIsContainer) { $_.Length })" }
 }
 
 # --- Sign the package with a throwaway certificate named after its publisher.
@@ -101,6 +107,8 @@ $package = Get-AppxPackage -Name $identity.Name
 $pfn = $package.PackageFamilyName
 $localCache = Join-Path $env:LOCALAPPDATA "Packages\$pfn\LocalCache"
 Write-Host "Installed $($package.PackageFullName)"
+$legacy = Join-Path $env:APPDATA 'FittyAr\Cardfile'
+Write-Host "After install: $legacy exists: $(Test-Path $legacy); LocalCache\Roaming\FittyAr exists: $(Test-Path (Join-Path $localCache 'Roaming\FittyAr'))"
 
 # --- Setup: a collection made by the standalone build, as on a machine that used the installer.
 New-Item -ItemType Directory -Force $data | Out-Null
@@ -130,6 +138,10 @@ Check (-not (Test-Path (Join-Path $localCache 'Roaming\FittyAr'))) 'nothing unde
 $new = @(Get-AppDataEntries | Where-Object { $_ -notin $before -and -not $_.StartsWith($appFolder) })
 $new | ForEach-Object { Write-Host "  new in AppData: $_" }
 Check ($new.Count -eq 0) 'Store version creates nothing in the real AppData outside FittyAr\NoteChest'
+Write-Host "--- package LocalCache while the Store version runs"
+Show-Tree $localCache
+Write-Host "--- real FittyAr folder, outside NoteChest"
+Get-ChildItem -Force (Join-Path $env:APPDATA 'FittyAr') | Where-Object FullName -ne $appFolder | ForEach-Object { Show-Tree $_.FullName }
 
 # --- Checklist 2, simultaneous access, both orders.
 $busy = Get-BusyCount
