@@ -178,11 +178,20 @@ person.
 > <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.22000.0" MaxVersionTested="10.0.26100.0" />
 > ```
 >
-> **Testing.** On Windows 11 we tested: migration from an existing standalone installation
-> (the Store version opened the same notes, and new files were created in the real folder,
-> not under `%LOCALAPPDATA%\Packages`); starting the Store and the standalone version at the
-> same time (the second one refuses to open the database, see below); and uninstalling and
-> reinstalling the Store version (all notes and backups were still there).
+> **Testing.** Every release package runs an automated test suite on Windows 11 (arm64) and
+> Windows Server 2025 (x64, build 26100), installed next to the standalone build of the same
+> release:
+> - the Store version opens the notes a standalone installation created, and its database
+>   journal, lock, logs and backups are created in the real folder, never under
+>   `%LOCALAPPDATA%\Packages`;
+> - with both versions running, the second one refuses to open the database, in either order
+>   (see below);
+> - a folder the package writes elsewhere in AppData goes to its private `LocalCache`, not to
+>   the real AppData; the Store version creates nothing in the real AppData outside the two
+>   excluded folders, and writes no file in the pre-rename folder;
+> - uninstalling leaves the notes, journal and logs untouched, and the reinstalled version
+>   opens them;
+> - on a machine without any previous version, the data goes to `%APPDATA%\FittyAr\NoteChest`.
 >
 > **Data protection.** Only one process can use a database at a time. When NoteChest opens
 > `notechest.db` it takes an exclusive operating-system lock (`LockFileEx`) on
@@ -198,7 +207,7 @@ person.
 
 Run these with the `.msix` of the release before every submission that changes the manifest.
 The **MSIX tests** workflow (`.github/workflows/msix-test.yml`, run it with the release tag)
-does all four with `scripts/test-msix.ps1`: x64 on Windows Server 2025 (build 26100, the code
+does all of them with `scripts/test-msix.ps1`: x64 on Windows Server 2025 (build 26100, the code
 base of Windows 11 24H2) and arm64 on Windows 11. It signs the package with a throwaway
 certificate, installs it next to the standalone build of the same release, and uses
 `Invoke-CommandInDesktopPackage` to write probe files from inside the package. By hand:
@@ -214,7 +223,11 @@ signed with a test certificate.
 3. **Uninstall and reinstall**: make a change, uninstall the Store version, check that
    `%APPDATA%\FittyAr\NoteChest` is intact, reinstall, and the change is still there.
 4. **Rest of AppData stays virtualized**: nothing else appears under `%APPDATA%` or
-   `%LOCALAPPDATA%` outside `FittyAr\NoteChest` from the Store version.
+   `%LOCALAPPDATA%` outside `FittyAr\NoteChest` from the Store version. Windows creates the
+   excluded folders when the app first touches them, so an empty `FittyAr\Cardfile` (and an
+   empty `LocalCache\Roaming\FittyAr`) is expected; neither may hold files.
+5. **New user**: without any `FittyAr` folder, the Store version keeps its data in
+   `%APPDATA%\FittyAr\NoteChest\data`.
 
 
 The MSIX build detects that it runs from `WindowsApps` and turns off NoteChest's own updater; the Store handles updates.
