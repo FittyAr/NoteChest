@@ -289,7 +289,7 @@ pub(crate) fn save_copy(window: &mut Window, cx: &mut App) {
                             BackupKind::Manual,
                             config.keep_automatic,
                         )?;
-                        let day = jiff::Zoned::now().strftime("%Y-%m-%d");
+                        let day = jiff::ZonedDateTime::now().strftime("%Y-%m-%d");
                         let name = format!("NoteChest {day}.db");
                         (host.save_file)(&copy, &name)
                             .map(|kept| kept.then(|| PathBuf::from(name)))

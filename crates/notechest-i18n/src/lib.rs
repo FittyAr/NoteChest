@@ -206,7 +206,7 @@ pub fn relative_time(millis: i64) -> String {
 pub fn format_date(millis: i64) -> String {
     jiff::Timestamp::from_millisecond(millis)
         .map(|ts| {
-            ts.to_zoned(jiff::tz::TimeZone::system())
+            ts.to_zoned_datetime(jiff::tz::TimeZone::system())
                 .strftime("%Y-%m-%d %H:%M")
                 .to_string()
         })

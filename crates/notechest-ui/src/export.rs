@@ -246,7 +246,7 @@ fn export_into(
     format: Format,
     base: &Path,
 ) -> anyhow::Result<(PathBuf, usize)> {
-    let stamp = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
+    let stamp = jiff::ZonedDateTime::now().strftime("%Y-%m-%d").to_string();
     let dir = base.join(format!("NoteChest export {stamp}"));
     std::fs::create_dir_all(&dir)?;
     let blobs = DbBlobs::new(db.clone());

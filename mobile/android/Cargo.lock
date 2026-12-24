@@ -2013,7 +2013,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users 0.5.3",
- "windows-sys 0.101.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -5339,9 +5339,9 @@ dependencies = [
 
 [[package]]
 name = "lzma-rust2"
-version = "0.25.0"
+version = "0.27.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ef1d73c59a56771343712b22ea5615092c612c16ba291c0979e3105dfeec4890"
+checksum = "20067898f0c218545f6e00c366a15d9e266ef4214de13dd68923f4d57a62ce9f"
 dependencies = [
  "sha2",
 ]
@@ -6045,7 +6045,7 @@ dependencies = [
 name = "notechest-core"
 version = "2.2.0-beta.1"
 dependencies = [
- "jiff 0.2.46",
+ "jiff 1.1.1",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -6141,7 +6141,7 @@ name = "notechest-i18n"
 version = "2.2.0-beta.1"
 dependencies = [
  "ar-reshaper",
- "jiff 0.2.46",
+ "jiff 1.1.1",
  "rust-i18n",
  "sys-locale",
  "unicode-bidi",
@@ -6233,7 +6233,7 @@ dependencies = [
  "gethostname",
  "gpui-kit",
  "image",
- "jiff 0.2.46",
+ "jiff 1.1.1",
  "keyring",
  "keyring-core",
  "notechest-agent",
@@ -8449,7 +8449,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.101.0",
+ "windows-sys 0.52.0",
 ]
 
 [[package]]
@@ -9077,7 +9077,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0d204abcbdf8e88729306a8d0ca01a79d8a49969fe1f84696909d6dbc4321c1a"
 dependencies = [
  "foldhash",
- "hashbrown 0.17.2",
+ "hashbrown 0.16.1",
 ]
 
 [[package]]
@@ -9617,7 +9617,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.4",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",
@@ -12374,7 +12374,7 @@ dependencies = [
  "memchr",
  "nix",
  "typed-path",
- "windows-sys 0.101.0",
+ "windows-sys 0.61.2",
  "zeroize",
 ]
 
