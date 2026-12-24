@@ -1,5 +1,6 @@
 //! Sign-in, registration and session unlock.
 
+use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Size, h_flex, v_flex};
@@ -42,6 +43,8 @@ pub struct LoginView {
     busy: bool,
     /// The system waits for a finger or a face.
     asking: bool,
+    /// Which time it is asked: the answer to an earlier one does not count.
+    question: usize,
     /// It was asked for without the user saying so. Once is enough.
     offered: bool,
     _subs: Vec<Subscription>,
@@ -79,7 +82,10 @@ impl LoginView {
         } else {
             password.focus_handle(cx)
         };
-        focus.focus(window, cx);
+        // The keyboard of a phone would cover the button that asks for the finger again.
+        if crate::host::get().is_none() || !biometric::expected(locked_user.as_ref(), "", cx) {
+            focus.focus(window, cx);
+        }
         let mut this = Self {
             mode: Mode::SignIn,
             locked_user,
@@ -91,6 +97,7 @@ impl LoginView {
             scroll: gpui_kit::ScrollHandle::new(),
             busy: false,
             asking: false,
+            question: 0,
             offered: false,
             _subs: subs,
         };
@@ -143,18 +150,25 @@ impl LoginView {
         .detach();
     }
 
-    /// Sign in with a fingerprint or a face.
+    /// Sign in with a fingerprint or a face. On a phone it can be asked again while it is being
+    /// asked: the button can only be reached if the dialog of the system is gone.
     fn ask(&mut self, cx: &mut Context<Self>) {
-        let Some((id, name)) = self.who(cx).filter(|_| !self.asking && !self.busy) else {
+        let waits = self.asking && crate::host::get().is_none();
+        let Some((id, name)) = self.who(cx).filter(|_| !waits && !self.busy) else {
             return;
         };
         self.asking = true;
+        self.question += 1;
+        let question = self.question;
         self.error = None;
         cx.notify();
         let task = biometric::ask(id.clone(), Need::SignIn, cx);
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
+                if this.question != question {
+                    return;
+                }
                 this.asking = false;
                 match result {
                     Ok(passwords) => this.check(name, passwords, Some(id), cx),
@@ -364,7 +378,8 @@ impl Render for LoginView {
                                 .fit_from(Size::Medium)
                                 .w_full()
                                 .outline()
-                                .loading(self.asking)
+                                .icon(IconName::FingerprintPattern)
+                                .loading(self.asking && crate::host::get().is_none())
                                 .label(biometric::button(self.asking))
                                 .on_click(cx.listener(|this, _, _, cx| this.ask(cx))),
                         )

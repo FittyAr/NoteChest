@@ -230,6 +230,13 @@ pub(crate) fn who(locked: Option<&User>, typed: &str, cx: &App) -> Option<(Strin
         .then(|| (id.clone(), enrolled.name.clone()))
 }
 
+/// Whether whoever signs in is likely to do it this way.
+pub(crate) fn expected(locked: Option<&User>, typed: &str, cx: &App) -> bool {
+    let all = LocalPreferences::snapshot(cx).biometric;
+    let locked = locked.map(|user| user.id.to_string());
+    find(&all, locked.as_deref(), typed).is_some_and(|(_, e)| !e.lost)
+}
+
 /// What to tell who signs in and used to do it this way, until it stopped working.
 pub(crate) fn lost(locked: Option<&User>, typed: &str, cx: &App) -> Option<String> {
     let all = LocalPreferences::snapshot(cx).biometric;

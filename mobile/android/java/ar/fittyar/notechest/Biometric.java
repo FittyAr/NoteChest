@@ -38,12 +38,22 @@ public final class Biometric {
 
     private Biometric() { }
 
-    /** "=" if the phone has a sensor good enough to open keys, and the user has set it up. */
+    /**
+     * "=" if the phone has a sensor good enough to open keys, and the user has set it up. Also
+     * while it cannot be used for a moment, such as after too many tries.
+     */
     public static String available(Activity activity, String unused) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return null;
         BiometricManager manager = activity.getSystemService(BiometricManager.class);
-        return manager != null && manager.canAuthenticate(Authenticators.BIOMETRIC_STRONG)
-            == BiometricManager.BIOMETRIC_SUCCESS ? "=" : null;
+        if (manager == null) return null;
+        switch (manager.canAuthenticate(Authenticators.BIOMETRIC_STRONG)) {
+            case BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE:
+            case BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED:
+            case BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED:
+                return null;
+            default:
+                return "=";
+        }
     }
 
     /** Waits for the user, so never call it on the UI thread. */
@@ -114,11 +124,24 @@ public final class Biometric {
         volatile String problem;
     }
 
+    /** Takes back the question before this one, in case its dialog went away without an answer. */
+    private static Runnable takeBack = () -> { };
+
+    private static synchronized void replace(Runnable next) {
+        takeBack.run();
+        takeBack = next;
+    }
+
     private static Answer ask(Activity activity, Cipher cipher, String title, String cancel)
             throws InterruptedException {
         final Answer answer = new Answer();
         final CountDownLatch done = new CountDownLatch(1);
         final Executor here = Runnable::run;
+        final CancellationSignal stop = new CancellationSignal();
+        replace(() -> {
+            stop.cancel();
+            done.countDown();
+        });
         activity.runOnUiThread(() -> {
             try {
                 DialogInterface.OnClickListener password = (dialog, which) -> done.countDown();
@@ -127,7 +150,7 @@ public final class Biometric {
                     .setAllowedAuthenticators(Authenticators.BIOMETRIC_STRONG)
                     .setNegativeButton(cancel, here, password)
                     .build()
-                    .authenticate(new BiometricPrompt.CryptoObject(cipher), new CancellationSignal(),
+                    .authenticate(new BiometricPrompt.CryptoObject(cipher), stop,
                         here, new BiometricPrompt.AuthenticationCallback() {
                             @Override public void onAuthenticationSucceeded(
                                     BiometricPrompt.AuthenticationResult result) {

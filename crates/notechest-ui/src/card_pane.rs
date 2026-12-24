@@ -749,7 +749,9 @@ impl CardPane {
         let Some(id) = AppState::session(cx).map(|s| s.user.id.to_string()) else {
             return;
         };
-        if self.unlocking || self.asking {
+        // On a phone the button can only be reached if the dialog of the system is gone.
+        let waits = self.asking && crate::host::get().is_none();
+        if self.unlocking || waits {
             return;
         }
         let card = self.card_id();
@@ -1693,7 +1695,7 @@ impl CardPane {
                             Button::new("unlock-biometric")
                                 .w_full()
                                 .outline()
-                                .loading(self.asking)
+                                .loading(self.asking && crate::host::get().is_none())
                                 .label(biometric::button(self.asking))
                                 .on_click(cx.listener(|this, _, window, cx| {
                                     this.ask_biometric(window, cx);
