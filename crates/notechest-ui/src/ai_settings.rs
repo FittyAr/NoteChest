@@ -443,9 +443,13 @@ impl AiSettings {
         Some(cfg)
     }
 
+    fn incomplete(cfg: &ProviderConfig) -> bool {
+        cfg.name.is_empty() || cfg.base_url.is_empty() || cfg.model.is_empty()
+    }
+
     fn save_provider(&mut self, cx: &mut Context<Self>) {
         let Some(cfg) = self.form(cx) else { return };
-        if cfg.name.is_empty() || cfg.base_url.is_empty() || cfg.model.is_empty() {
+        if Self::incomplete(&cfg) {
             self.error = Some(t("ai.provider.incomplete").into());
             cx.notify();
             return;
@@ -463,6 +467,26 @@ impl AiSettings {
         self.editing = None;
         self.error = None;
         cx.notify();
+    }
+
+    fn ask_remove_provider(
+        &mut self,
+        p: &ProviderConfig,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let (id, this) = (p.id.clone(), cx.entity());
+        crate::dialogs::confirm(
+            t("common.remove"),
+            t_args("ai.provider.remove_confirm", &[("name", &p.name)]),
+            t("common.remove"),
+            window,
+            cx,
+            move |_, cx| {
+                let id = id.clone();
+                this.update(cx, |this, cx| this.remove_provider(id, cx));
+            },
+        );
     }
 
     fn remove_provider(&mut self, id: String, cx: &mut Context<Self>) {
@@ -494,7 +518,7 @@ impl AiSettings {
                 }
                 this.test = Some(match result {
                     Ok(()) => (true, t("ai.provider.test_ok").into()),
-                    Err(e) => (false, e.to_string().into()),
+                    Err(e) => (false, t(crate::chat::ai_error_key(&e)).into()),
                 });
                 cx.notify();
             });
@@ -536,7 +560,7 @@ impl AiSettings {
         for p in &list {
             let id = p.id.clone();
             let is_active = active.as_deref() == Some(p.id.as_str());
-            let (edit_cfg, del_id, act_id) = (p.clone(), id.clone(), id.clone());
+            let (edit_cfg, del_cfg, act_id) = (p.clone(), p.clone(), id.clone());
             let ready = p.is_usable();
             let status = if !ready {
                 (t("ai.provider.not_ready"), th.warning)
@@ -546,7 +570,7 @@ impl AiSettings {
                 (t("ai.services.ready"), th.success)
             };
             col = col.child(
-                h_flex()
+                crate::widgets::side_by_side()
                     .justify_between()
                     .gap(px(10.))
                     .px(px(12.))
@@ -621,8 +645,8 @@ impl AiSettings {
                                     .fit_tiny()
                                     .ghost()
                                     .label(t("common.remove"))
-                                    .on_click(cx.listener(move |this, _, _, cx| {
-                                        this.remove_provider(del_id.clone(), cx)
+                                    .on_click(cx.listener(move |this, _, window, cx| {
+                                        this.ask_remove_provider(&del_cfg, window, cx)
                                     })),
                             ),
                     ),
@@ -740,6 +764,7 @@ impl AiSettings {
         let Some(cfg) = self.editing.clone() else {
             return div().into_any_element();
         };
+        let missing = self.form(cx).is_none_or(|c| Self::incomplete(&c));
         let custom = cfg.preset == CUSTOM_PRESET_ID;
         let preset = cfg.preset_info();
         let is_new = !providers(cx).iter().any(|p| p.id == cfg.id);
@@ -804,7 +829,8 @@ impl AiSettings {
             );
         }
         form = form
-            .child(error(self.error.as_ref(), cx))
+            // Not once what was missing is there.
+            .child(error(self.error.as_ref().filter(|_| missing), cx))
             .child(self.editor_actions(cx));
         form.into_any_element()
     }

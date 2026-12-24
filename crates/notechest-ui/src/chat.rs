@@ -125,14 +125,19 @@ impl ChatPanel {
             e.set_placeholder(Some(notechest_i18n::t_raw("chat.placeholder")));
             e
         });
-        let subs =
-            vec![
-                cx.subscribe_in(&input, window, |this, _, ev: &EditorEvent, window, cx| {
-                    if let EditorEvent::Submit = ev {
-                        this.send(window, cx);
-                    }
-                }),
-            ];
+        let subs = vec![
+            cx.subscribe_in(&input, window, |this, _, ev: &EditorEvent, window, cx| {
+                if let EditorEvent::Submit = ev {
+                    this.send(window, cx);
+                }
+            }),
+            cx.observe_global::<crate::app::LanguageChanged>(|this, cx| {
+                this.input.update(cx, |e, cx| {
+                    e.set_placeholder(Some(notechest_i18n::t_raw("chat.placeholder")));
+                    cx.notify();
+                });
+            }),
+        ];
         Self {
             items: Vec::new(),
             history: Vec::new(),
@@ -572,7 +577,7 @@ fn describe_call(db: &notechest_db::Database, scope: &Scope, args: &serde_json::
 }
 
 /// The translation key that explains `e` to the user.
-fn ai_error_key(e: &notechest_ai::AiError) -> &'static str {
+pub(crate) fn ai_error_key(e: &notechest_ai::AiError) -> &'static str {
     use notechest_ai::AiError;
     match e {
         AiError::Network(_) => "chat.error.network",
@@ -636,14 +641,17 @@ impl Render for ChatPanel {
                 }
                 menu
             });
+        // The name of a service can be long: in a narrow window it has its own line.
+        let narrow = touch::compact();
+        let mut provider_menu = Some(provider_menu);
         let header = h_flex()
             .justify_between()
-            .px(px(12.))
-            .py(px(8.))
-            .border_b_1()
-            .border_color(th.border)
+            .gap(px(6.))
             .child(
                 h_flex()
+                    .flex_1()
+                    .min_w_0()
+                    .overflow_hidden()
                     .gap(px(6.))
                     .child(gpui_kit::component::Icon::new(IconName::Bot).size_4())
                     .child(
@@ -651,10 +659,11 @@ impl Render for ChatPanel {
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                             .child(t("chat.title")),
                     )
-                    .child(provider_menu),
+                    .children(provider_menu.take_if(|_| !narrow)),
             )
             .child(
                 h_flex()
+                    .flex_shrink_0()
                     .gap(px(2.))
                     .child(
                         // Store policy 11.16: users can report generated content.
@@ -686,6 +695,14 @@ impl Render for ChatPanel {
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(ChatEvent::Close))),
                     ),
             );
+        let header = v_flex()
+            .w_full()
+            .px(px(12.))
+            .py(px(8.))
+            .border_b_1()
+            .border_color(th.border)
+            .child(header)
+            .children(provider_menu.map(|menu| h_flex().min_w_0().overflow_hidden().child(menu)));
         let mut list = v_flex().gap(px(10.)).p(px(12.));
         if self.items.is_empty() {
             list = list.child(
