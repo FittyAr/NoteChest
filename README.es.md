@@ -83,7 +83,7 @@ gráfico ofrece crear una carpeta portable en pendrive o OneDrive. Desde PowerSh
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/FittyAr/NoteChest/main/install.ps1))) -Portable -Destination "E:\NoteChest"
 ```
 
-Para incluir la colección actual, usá Configuración → Datos → Create portable copy como
+Para incluir la colección actual, usá Configuración → Respaldos y archivos → Llevarlo en una unidad USB como
 administrador. El ZIP sigue disponible. Cerrá NoteChest y esperá la sincronización de
 OneDrive antes de abrir la carpeta portable en otro equipo.
 

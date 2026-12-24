@@ -9,15 +9,20 @@ its license ships with each release as `THIRD_PARTY_LICENSES.html` (`cargo about
 |---------|-----------------|---------|
 | [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui) by Zed Industries | GPU-accelerated UI framework | Apache-2.0 |
 | [gpui-kit / gpui-component](https://github.com/longbridge/gpui-component) by Longbridge | UI components, themes, icons | Apache-2.0 |
+| [gpui-mobile](https://github.com/longbridge/gpui-mobile) by Longbridge, fork of itsbalamurali's | Android backend for GPUI, patched; only in `mobile/android` | Apache-2.0 |
 | [Diesel](https://diesel.rs) | ORM and migrations | MIT OR Apache-2.0 |
 | [SQLite](https://sqlite.org) (via `libsqlite3-sys`) | Embedded database and FTS5 search | Public domain |
 | [RustCrypto](https://github.com/RustCrypto) (`argon2`, `chacha20poly1305`) | Password hashing and encryption | MIT OR Apache-2.0 |
+| [rust-bip39](https://github.com/rust-bitcoin/rust-bip39) (`bip39`) | Recovery phrase of a sync vault | CC0-1.0 |
+| [iroh](https://github.com/n0-computer/iroh) by n0 | Direct encrypted connections between devices, in the local network and through the internet | MIT OR Apache-2.0 |
+| [swarm-discovery](https://github.com/rkuhn/swarm-discovery) by Roland Kuhn | Finding devices in the local network (multicast DNS) | Apache-2.0 |
 | [BLAKE3](https://github.com/BLAKE3-team/BLAKE3) | Content hashing of images and attachments | CC0-1.0 OR Apache-2.0 |
 | [Lucide](https://lucide.dev) icons (via gpui-kit-assets) | Toolbar and UI icons | ISC |
 | [pulldown-cmark](https://github.com/pulldown-cmark/pulldown-cmark) | Markdown paste | MIT |
 | [krilla](https://github.com/LaurenzV/krilla) | PDF export | MIT OR Apache-2.0 |
 | [HarfRust](https://github.com/harfbuzz/harfrust) | Text measuring for PDF layout | MIT |
-| [ureq](https://github.com/algesten/ureq) | Update check and download (GitHub releases) | MIT OR Apache-2.0 |
+| [url](https://github.com/servo/rust-url) and [roxmltree](https://github.com/RazrFalcon/roxmltree) | Addresses and answers of WebDAV servers | MIT OR Apache-2.0 |
+| [ureq](https://github.com/algesten/ureq) | Update check and download (GitHub releases), AI services and sync over WebDAV | MIT OR Apache-2.0 |
 | [sha2](https://github.com/RustCrypto/hashes) (RustCrypto) | SHA-256 of downloaded updates | MIT OR Apache-2.0 |
 | [zip](https://github.com/zip-rs/zip2) | Unpacking Windows update archives | MIT |
 | [tar](https://github.com/composefs/tar-rs) | Unpacking Linux update archives | MIT OR Apache-2.0 |
@@ -29,6 +34,8 @@ its license ships with each release as `THIRD_PARTY_LICENSES.html` (`cargo about
 | [rodio](https://github.com/RustAudio/rodio) and [cpal](https://github.com/RustAudio/cpal) | Audio output | MIT OR Apache-2.0 / Apache-2.0 |
 | [x25519-dalek](https://github.com/dalek-cryptography/curve25519-dalek) | Key pairs for sharing encrypted cards | BSD-3-Clause |
 | [keyring](https://github.com/open-source-cooperative/keyring-rs) | Stores AI service API keys in the system credential manager | MIT OR Apache-2.0 |
+| [android-native-keyring-store](https://github.com/open-source-cooperative/android-native-keyring-store) | Keeps the sync key in the Android Keystore; only in `mobile/android` | MIT OR Apache-2.0 |
+| [rustls-platform-verifier](https://github.com/rustls/rustls-platform-verifier) | Checks servers with the certificates the system trusts | MIT OR Apache-2.0 |
 | [JetBrains Mono](https://www.jetbrains.com/lp/mono/) | Bundled monospace font | SIL OFL 1.1 |
 | [unicode-bidi](https://github.com/servo/unicode-bidi) | Right-to-left text ordering | MIT OR Apache-2.0 |
 | [ar-reshaper](https://github.com/YouKnow-sys/ar-reshaper) | Arabic letter shaping for plain labels | MIT |

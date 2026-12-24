@@ -12,8 +12,8 @@ but are **off unless you turn them on** (see [Diagnostics](#diagnostics-optional
 - **Cards, tags, attachments and history** are stored in a local SQLite database
   (`%APPDATA%\FittyAr\NoteChest` on Windows, `~/.local/share/FittyAr/NoteChest` on
   Linux, or a `data` folder next to the app in portable mode). Backups are written
-  to the same place, or to a folder you choose. If you move the data (*Settings → Data →
-  Move…*) or keep using an existing database where it is (see below), it stays in the folder
+  to the same place, or to a folder you choose. If you move the data (*Settings → Backups and
+  files → Move…*) or keep using an existing database where it is (see below), it stays in the folder
   you chose, and NoteChest only remembers that folder's path in a `data-location.txt` file
   in its settings folder.
 - **Starting from a database you already have.** On first start, NoteChest can open a
@@ -25,8 +25,52 @@ but are **off unless you turn them on** (see [Diagnostics](#diagnostics-optional
   folder synced by OneDrive, Dropbox, Google Drive or a similar service, that service gets a
   copy of your notes and its own privacy policy applies. NoteChest warns you when it detects
   one. Encrypted cards stay encrypted in that copy.
-- **Passwords** are never stored. NoteChest keeps only an Argon2id hash. Encrypted
-  cards are encrypted on your computer before they are saved.
+- **Sync between devices (optional, off by default).** If you set it up in *Settings → Sync*,
+  NoteChest writes your cards, tags, attachments and card protection keys to the folder you
+  choose, always encrypted on your computer first. There is no NoteChest server: the folder
+  is yours, and NoteChest only reads and writes files in it. If another program or service
+  copies that folder (Syncthing, Google Drive, OneDrive…), it can see how many files there
+  are, their sizes and when they change, but not what they contain. The key is kept in your
+  system's credential manager, or only in memory if there is none, and can be recovered only
+  with the 24 words shown to you when you set it up. Whoever has those words and the folder
+  can read your cards, except the encrypted ones, which also need your password.
+- **Sync through a WebDAV server (optional, off by default).** If you enter the address of a
+  server, such as your Nextcloud, NoteChest leaves the same encrypted files there. Whoever runs it
+  can see your user name, your internet address, how many files there are, their sizes and when
+  they change, but not what they contain. The server's password is kept in NoteChest's settings
+  on this computer, encrypted with the sync key, and is only sent to that address: over HTTPS,
+  or without encryption if you accept that for a server in your local network.
+- **Sync over the local network (optional, off by default).** If you turn it on, your devices
+  also send each other those cards directly, encrypted, without going through the internet or
+  any server. Only devices you linked with a code, and confirmed on the screen, are answered.
+  While it is on, NoteChest announces a random identifier and the address of your computer in
+  your network (multicast DNS), never your name or the name of the computer: whoever is in the
+  same network can see that a NoteChest is there. The name of the computer is shown only on your
+  other devices. A removed device keeps the cards it already had.
+- **Sync through the internet (optional, off by default).** If you also turn this on, your linked
+  devices can find each other from different networks. They still talk directly when they can,
+  encrypted from one device to the other. Each one tells the others, encrypted, its internet
+  address and its relay, and asks your router to let the others in. If you enter the address of a
+  relay (a small server of your own), it introduces your devices and, when they cannot connect
+  directly, passes on their data. Whoever runs it cannot read your cards, but sees the
+  identifiers and internet addresses of your devices, when they connect and how much they send.
+  NoteChest never uses a relay you did not enter, either here or in an invitation you pasted. An
+  invitation has a code good for 10 minutes and, if your relay asks for one, its key: send it only
+  in a way you trust.
+- **On Android.** The phone app keeps your cards in its private storage, and the sync key encrypted
+  by the Android Keystore. Neither goes into Google's cloud backup or to a new phone when you
+  change phones. It asks only for access to the network, and syncs only while it is on the screen;
+  when you leave it, it sends what is pending and disconnects.
+- **Passwords** are not stored, unless you turn on unlocking with your fingerprint or face (see
+  below). NoteChest keeps only an Argon2id hash. Encrypted cards are encrypted on your computer
+  before they are saved.
+- **Fingerprint, face or Windows Hello (optional, off by default).** NoteChest never sees your
+  fingerprint or your face: the system checks them, and only answers yes or no. On Android and
+  Windows your password is kept on that device, encrypted with a key that the system releases only
+  when it recognizes you. On Linux it is not written anywhere: it stays in memory until you close
+  NoteChest. It is never synced or included in backups, and turning this off deletes it.
+- **Tailscale.** If your devices sync through it, NoteChest checks whether it is connected and, if you
+  allow it, asks it to connect. It does not read your Tailscale account, nor tell it anything.
 - **AI service API keys** are kept in your system's credential manager. If none is
   available, they are kept in the NoteChest database.
 
@@ -41,6 +85,10 @@ NoteChest only connects in these cases:
 | AI assistant | The AI service **you** configure (for example OpenAI, Azure OpenAI, OpenRouter, DeepSeek, Perplexity, or a local Ollama or LM Studio) | Your messages and the card content the assistant reads to answer you. | Only when you use the assistant. The service's own privacy policy applies. Encrypted cards are never sent; private cards only if you allow it in *Settings → AI*. |
 | Diagnostics (optional) | `atalaya.fitty.ar`, the NoteChest developer's own server | Crash and error reports and an anonymous daily ping. See [Diagnostics](#diagnostics-optional). | Only if you turn them on. Both are off by default. |
 | MCP server | `127.0.0.1` only (your own computer) | Card data, to the AI client you connect. | Only if you turn it on and give a client an API key. Other computers cannot reach it. |
+| Sync over the local network | Your other devices, in the same local network. They are not looked for on the internet unless you also turn that on. | Your cards, tags, attachments and card protection keys, encrypted. To the whole network, only a random identifier and the address. | Only if you turn it on in *Settings → Sync*. |
+| Sync through the internet | Your other devices, your router, and the relay **you** enter, if any. | To your devices, the same as over the local network, plus where to find this one. To the relay, a random identifier, your internet address, its key if it has one, and encrypted data it cannot read. | Only if you turn it on in *Settings → Sync*, or paste an invitation there. |
+| Sync through a WebDAV server | The server **you** enter | Your user name and password for it, and your cards, tags, attachments and card protection keys, encrypted. | Only if you set it up in *Settings → Sync*. Every minute while NoteChest is open, and after changes. |
+| Certificate check (Android only) | The authority that issued your server's or relay's certificate | A standard request asking whether certificates were revoked. It sees your internet address. | When the phone app connects to a server or relay over HTTPS and the certificate asks for that check. |
 | Links | Your web browser | Nothing beyond opening the page. | When you click "User guide", "Report a problem" and similar links. |
 
 ## Diagnostics (optional)
@@ -87,9 +135,12 @@ contains only what you write in it.
 ## Your choices
 
 - Delete cards, empty the recycle bin, or delete the data folder to remove your data.
-  Uninstalling the app does not delete your notes. If you started from a database you
+  Uninstalling the app does not delete your notes, except on a phone, where Android deletes
+  the storage of the app with it. If you started from a database you
   already had, NoteChest left the original where it was: delete it too if you no longer
   need it.
+- Stop syncing in *Settings → Sync*. Your cards stay on that device, and the encrypted files
+  stay in the folder or the server until you delete them.
 - Remove AI keys in *Settings → AI*. Turn off the MCP server in *Settings*.
 - Turn diagnostics on or off in *Settings → Diagnostics*.
 
@@ -114,8 +165,8 @@ ping diario anónimo, pero están **desactivados salvo que los actives** (ver
 - **Tarjetas, etiquetas, adjuntos e historial** se guardan en una base SQLite local
   (`%APPDATA%\FittyAr\NoteChest` en Windows, `~/.local/share/FittyAr/NoteChest` en
   Linux, o una carpeta `data` junto a la app en modo portable). Los respaldos se
-  escriben ahí mismo o en la carpeta que elijas. Si mueves los datos (*Ajustes → Datos →
-  Mover…*) o sigues usando una base existente donde está (ver abajo), quedan en la carpeta que
+  escriben ahí mismo o en la carpeta que elijas. Si mueves los datos (*Ajustes → Respaldos y
+  archivos → Mover…*) o sigues usando una base existente donde está (ver abajo), quedan en la carpeta que
   elegiste, y NoteChest solo recuerda la ruta de esa carpeta en un archivo `data-location.txt`
   dentro de su carpeta de configuración.
 - **Empezar desde una base que ya tienes.** En el primer arranque, NoteChest puede abrir una
@@ -127,8 +178,51 @@ ping diario anónimo, pero están **desactivados salvo que los actives** (ver
   está en una carpeta sincronizada por OneDrive, Dropbox, Google Drive o un servicio similar,
   ese servicio recibe una copia de tus notas y rige su propia política de privacidad. NoteChest
   te avisa cuando detecta una. Las tarjetas cifradas siguen cifradas en esa copia.
-- **Las contraseñas** nunca se guardan; solo un hash Argon2id. Las tarjetas cifradas
-  se cifran en tu computadora antes de guardarse.
+- **Sincronización entre dispositivos (opcional, desactivada por defecto).** Si la activas en
+  *Ajustes → Sincronización*, NoteChest escribe tus tarjetas, etiquetas, adjuntos y claves de protección
+  en la carpeta que elijas, siempre cifrados antes en tu computadora. No hay un servidor de
+  NoteChest: la carpeta es tuya, y NoteChest solo lee y escribe archivos en ella. Si otro
+  programa o servicio copia esa carpeta (Syncthing, Google Drive, OneDrive…), puede ver cuántos
+  archivos hay, su tamaño y cuándo cambian, pero no su contenido. La clave se guarda en el
+  administrador de credenciales del sistema, o solo en memoria si no hay uno, y solo se recupera
+  con las 24 palabras que se muestran al activarla. Quien tenga esas palabras y la carpeta puede
+  leer tus tarjetas, salvo las cifradas, que además necesitan tu contraseña.
+- **Sincronización por un servidor WebDAV (opcional, desactivada por defecto).** Si escribes la
+  dirección de un servidor, como tu Nextcloud, NoteChest deja ahí los mismos archivos cifrados.
+  Quien lo administra puede ver tu nombre de usuario, tu dirección de internet, cuántos archivos
+  hay, su tamaño y cuándo cambian, pero no su contenido. La contraseña del servidor se guarda en la
+  configuración de NoteChest en esta computadora, cifrada con la clave de sincronización, y solo se
+  envía a esa dirección: por HTTPS, o sin cifrar si lo aceptas para un servidor de tu red local.
+- **Sincronización por la red local (opcional, desactivada por defecto).** Si la activas, tus
+  dispositivos también se envían esas tarjetas directamente, cifradas, sin pasar por internet ni
+  por ningún servidor. Solo se responde a los dispositivos que vinculaste con un código y
+  confirmaste en pantalla. Mientras está activa, NoteChest anuncia en tu red un identificador
+  aleatorio y la dirección de tu computadora (DNS multicast), nunca tu nombre ni el del equipo:
+  quien esté en la misma red puede ver que hay un NoteChest. El nombre del equipo solo se muestra
+  en tus otros dispositivos. Un dispositivo quitado conserva las tarjetas que ya tenía.
+- **Sincronización por internet (opcional, desactivada por defecto).** Si además activas esto, tus
+  dispositivos vinculados pueden encontrarse desde redes distintas. Se comunican directamente
+  cuando pueden, con cifrado de un dispositivo al otro. Cada uno les dice a los demás, cifrados, su
+  dirección de internet y su repetidor, y le pide a tu router que los deje entrar. Si escribes la
+  dirección de un repetidor (un servidor pequeño, tuyo), este presenta a tus dispositivos y, cuando
+  no pueden conectarse directamente, pasa sus datos. Quien lo administra no puede leer tus tarjetas,
+  pero ve los identificadores y las direcciones de internet de tus dispositivos, cuándo se conectan
+  y cuánto envían. NoteChest nunca usa un repetidor que no hayas escrito o que no venga en una
+  invitación que pegaste. Una invitación lleva un código que vale 10 minutos y, si tu repetidor la
+  pide, su clave: envíala solo por un medio de confianza.
+- **En Android.** La app del teléfono guarda tus tarjetas en su almacenamiento privado, y la clave de
+  sincronización cifrada por el Android Keystore. Ninguna de las dos entra en la copia de seguridad
+  de Google ni pasa a un teléfono nuevo cuando cambias de equipo. Solo pide acceso a la red, y
+  sincroniza únicamente mientras está en pantalla; al salir, envía lo pendiente y se desconecta.
+- **Las contraseñas** no se guardan, salvo que actives el desbloqueo con la huella o el rostro (ver
+  abajo); solo un hash Argon2id. Las tarjetas cifradas se cifran en tu computadora antes de guardarse.
+- **Huella, rostro o Windows Hello (opcional, desactivado por defecto).** NoteChest nunca ve tu huella
+  ni tu rostro: los comprueba el sistema, que solo responde sí o no. En Android y Windows, tu
+  contraseña se guarda en ese dispositivo, cifrada con una clave que el sistema solo entrega cuando
+  te reconoce. En Linux no se escribe en ningún lado: queda en memoria hasta que cierras NoteChest.
+  Nunca se sincroniza ni entra en los respaldos, y al desactivarlo se borra.
+- **Tailscale.** Si tus dispositivos sincronizan por él, NoteChest comprueba si está conectado y, si lo
+  permites, le pide que se conecte. No lee tu cuenta de Tailscale ni le informa nada.
 - **Las claves de API de servicios de IA** se guardan en el administrador de
   credenciales del sistema. Si no hay uno disponible, se guardan en la base de NoteChest.
 
@@ -143,6 +237,10 @@ NoteChest solo se conecta en estos casos:
 | Asistente de IA | El servicio de IA que **tú** configures (por ejemplo OpenAI, Azure OpenAI, OpenRouter, DeepSeek, Perplexity, o un Ollama o LM Studio local) | Tus mensajes y el contenido de las tarjetas que el asistente lee para responder. | Solo cuando usas el asistente. Rige la política de privacidad de ese servicio. Las tarjetas cifradas nunca se envían; las privadas solo si lo permites en *Ajustes → IA*. |
 | Diagnóstico (opcional) | `atalaya.fitty.ar`, el servidor propio del desarrollador de NoteChest | Informes de fallos y errores y un ping diario anónimo. Ver [Diagnóstico](#diagnóstico-opcional). | Solo si los activas. Ambos vienen desactivados. |
 | Servidor MCP | Solo `127.0.0.1` (tu propia computadora) | Datos de tarjetas, al cliente de IA que conectes. | Solo si lo activas y le das una clave de API a un cliente. Otras computadoras no pueden acceder. |
+| Sincronización por la red local | Tus otros dispositivos, en la misma red local. No se buscan en internet salvo que también actives eso. | Tus tarjetas, etiquetas, adjuntos y claves de protección, cifrados. A toda la red, solo un identificador aleatorio y la dirección. | Solo si la activas en *Ajustes → Sincronización*. |
+| Sincronización por internet | Tus otros dispositivos, tu router y el repetidor que **tú** escribas, si lo hay. | A tus dispositivos, lo mismo que por la red local y dónde encontrar a este. Al repetidor, un identificador aleatorio, tu dirección de internet, su clave si la tiene, y datos cifrados que no puede leer. | Solo si la activas en *Ajustes → Sincronización*, o pegas ahí una invitación. |
+| Sincronización por un servidor WebDAV | El servidor que **tú** indiques | Tu usuario y contraseña de ese servidor, y tus tarjetas, etiquetas, adjuntos y claves de protección, cifrados. | Solo si la configuras en *Ajustes → Sincronización*. Cada minuto con NoteChest abierto, y después de los cambios. |
+| Comprobación de certificados (solo Android) | La autoridad que emitió el certificado de tu servidor o repetidor | Una consulta estándar para saber si hay certificados revocados. Ve tu dirección de internet. | Cuando la app del teléfono se conecta por HTTPS a un servidor o repetidor y el certificado pide esa comprobación. |
 | Enlaces | Tu navegador | Nada más que abrir la página. | Al hacer clic en "Guía de usuario", "Reportar un problema" y enlaces similares. |
 
 ## Diagnóstico (opcional)
@@ -189,8 +287,11 @@ respuesta dañina. El reporte contiene solo lo que escribas en él.
 ## Tus opciones
 
 - Borra tarjetas, vacía la papelera o elimina la carpeta de datos para quitar tus datos.
-  Desinstalar la app no borra tus notas. Si empezaste desde una base que ya tenías,
+  Desinstalar la app no borra tus notas, salvo en un teléfono, donde Android elimina con ella
+  su almacenamiento. Si empezaste desde una base que ya tenías,
   NoteChest dejó el original donde estaba: bórralo también si ya no lo necesitas.
+- Deja de sincronizar en *Ajustes → Sincronización*. Tus tarjetas quedan en ese dispositivo, y los
+  archivos cifrados siguen en la carpeta o el servidor hasta que los borres.
 - Quita las claves de IA en *Ajustes → IA*. Desactiva el servidor MCP en
   *Ajustes*.
 - Activa o desactiva el diagnóstico en *Ajustes → Diagnóstico*.

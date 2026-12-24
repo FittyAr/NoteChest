@@ -21,8 +21,8 @@ alcance debe reflejarse aquí primero.
 | 8 | Temas | Se portan los 9 temas actuales, se crean nuevos y se soportan temas JSON externos. |
 | 9 | Idiomas | Se desarrolla **solo en inglés**, con infraestructura i18n completa desde el día 1 (ningún string de UI hardcodeado). La traducción se hará al final. |
 | 10 | Modo portable | Se mantiene. |
-| 11 | Sincronización | Fuera de alcance, pero el modelo de datos queda **preparado** (UUIDv7, timestamps, revisión, tombstones). |
-| 12 | Plataformas | Windows y Linux. **macOS queda fuera** por ahora (sin cuenta Apple Developer); el código se mantiene portable para sumarlo luego. |
+| 11 | Sincronización | **En alcance** (2026-12-22; antes: fuera de alcance). Opcional, sin servidor de NoteChest y cifrada de extremo a extremo. Diseño en §11. |
+| 12 | Plataformas | Windows y Linux. **Android** y después **iOS** en alcance (2026-12-22, §11.9); iOS espera una cuenta Apple Developer y un equipo o CI con macOS. **macOS queda fuera** por ahora; el código se mantiene portable para sumarlo luego. |
 | 13 | Atajos | Configurables mediante keymap JSON (mismo modelo que Zed). |
 | 14–15 | Editor | WYSIWYG "lo más parecido a Word sin exagerar". El usuario nunca ve Markdown. Exportación a Markdown. |
 | 16 | Atajos Markdown al escribir | Sí (`# ` → título, `- ` → lista, `[] ` → checklist, etc.). |
@@ -50,14 +50,17 @@ alcance debe reflejarse aquí primero.
 | 38 | Multimedia | Reproducción inline solo de audio libre de patentes: MP3, WAV, OGG/Vorbis y FLAC. El video, el AAC/M4A y los demás formatos se abren con el reproductor del sistema; si ninguna aplicación puede abrirlos, la app se lo informa al usuario. Sin códecs con patentes (H.264, AAC). |
 | 39 | Adjuntos | Imágenes y adjuntos se arrastran dentro de la tarjeta (mover; Ctrl/Alt copia) o sobre otra tarjeta de la lista (mover; Ctrl/Alt copia). |
 | 40 | Escrituras | CJK en UI y PDF (fuente de respaldo del sistema). RTL: el editor reordena los glifos según el algoritmo bidi Unicode y alinea a la derecha los párrafos RTL; etiquetas de UI en orden visual (con formas de presentación árabes); HTML con `dir="rtl"`. Límite: los inputs de una línea de gpui-component siguen mostrando RTL de izquierda a derecha. |
-| 41 | Traducciones | 21 idiomas, todos salvo el inglés hechos con IA; los README lo indican y piden reportes. |
+| 41 | Traducciones | 21 idiomas, todos salvo el inglés hechos con IA; los README lo indican y piden reportes. Por defecto se sigue el idioma del sistema (en Android, también el elegido para la app); si el usuario elige uno, ese vale siempre. |
 | 42 | Barra de título | Propia, al estilo de Zed: decoraciones del cliente (`TitleBar` de gpui-component), menú de la app, ícono y título; controles de ventana dibujados por la app en Windows y Linux. |
 | 43 | Tipografía | **Inter** (texto e interfaz) y **JetBrains Mono** (código), OFL 1.1, incrustadas en el binario (`notechest-doc::fonts`) y usadas también en el PDF. CJK/árabe/hebreo usan fuentes del sistema como respaldo. |
 | 44 | Logo | Marca NoteChest (2026-11-22): monograma NC en papel plegado (coral/durazno), PNG con transparencia en `assets/brand/notechest/`; `python assets/brand/notechest/export.py` genera todos los tamaños (PNG, WebP, ICO) y copia a `packaging/` los iconos de Windows y Linux, las imágenes del MSIX y las del instalador. Sustituye al logo anterior (fichas apiladas), cuyos SVG y script se eliminaron. |
 | 45 | Claves de IA | Las API keys de los servicios de IA se guardan en el almacén de credenciales del sistema (`keyring`: Credential Manager / Secret Service); si no está disponible, en la base con aviso. |
 | 46 | Configuración | Diálogo amplio con barra lateral agrupada (App, Privacidad y seguridad, IA, Datos); la IA se divide en Servicios, Asistente y Apps de IA (MCP). Alta de servicios guiada: elegir proveedor (nube/local) → API key → modelo → nombre; opciones avanzadas plegadas. |
-| 47 | Imágenes | Redimensionables con manijas: esquina mantiene proporción; bordes derecho/inferior estiran libremente (`Image.height`). |
+| 47 | Imágenes | Redimensionables con manijas: esquina mantiene proporción; bordes derecho/inferior estiran libremente (`Image.height`). Responden al ratón y al dedo. Sin tamaño elegido se ve entera (hasta el 60 % del alto de la ventana) y no se guarda ninguno, así cada equipo usa el suyo. |
 | 48 | Campos de una línea | El título de la ficha y la entrada del chat usan el editor propio en modo una línea, que dispone el texto RTL correctamente. |
+| 49 | Transportes de sincronización | Todos: **red local**, **WebDAV/Nextcloud**, **P2P por internet**, **carpeta**, **Google Drive** y **OneDrive**. Prioridad para los tres primeros. Se pueden activar varios a la vez (§11.5). |
+| 50 | UI móvil | **GPUI** también en Android e iOS, reutilizando `notechest-editor`. Sin WebView ni UI nativa paralela. Las vistas del escritorio se adaptan al ancho: una sola aplicación, sin vistas paralelas (cambiado el 2026-12-23, §11.9). |
+| 51 | Conflictos de sincronización | Nunca se descarta una edición en silencio: se elige una versión de forma determinista, se conserva la otra y el usuario decide (§11.4). |
 
 ### 1.1 ¿Por qué no un fork de Zed?
 
@@ -147,12 +150,15 @@ NoteChest/
 │  ├─ notechest-crypto/        # argon2, cifrado de tarjetas, manejo de claves en memoria
 │  ├─ notechest-doc/           # modelo de documento + exportadores (md, html, pdf, json)
 │  ├─ notechest-editor/        # widget GPUI del editor WYSIWYG
-│  ├─ notechest-ui/            # vistas GPUI: shell, lista, wizard, settings, diálogos
+│  ├─ notechest-ui/            # vistas GPUI: shell, lista, wizard, settings, diálogos (escritorio y móvil)
 │  ├─ notechest-i18n/          # carga de locales (en.yml) + macro t!()
 │  ├─ notechest-media/         # reproducción inline de audio MP3/WAV/OGG/FLAC (sin GPUI)
 │  ├─ notechest-ai/            # cliente LLM bloqueante: presets, formatos de API, tool calling
 │  ├─ notechest-mcp/           # servidor MCP Streamable HTTP (tiny_http), herramientas vía trait
 │  ├─ notechest-agent/         # herramientas de la IA sobre la DB (compartidas por MCP y chat)
+│  ├─ notechest-sync/          # motor de sincronización: estados fusionables, bóveda, conflictos, vinculación
+│  ├─ notechest-transport/     # conexiones: red local e internet (iroh), WebDAV (ureq)
+│  ├─ notechest-devices/       # sincronización en uso: configuración, rondas y textos (escritorio y móvil)
 │  ├─ notechest-telemetry/     # informes de fallos y ping diario opcionales (Atalaya), sin GPUI
 │  └─ notechest-updater/       # chequeo de versión + verificación minisign
 ├─ assets/                    # iconos, logos, temas JSON, keymaps, fuentes, diccionarios
@@ -187,8 +193,9 @@ ProseMirror/Notion:
 
 ### 3.3 Base de datos (Diesel + SQLite)
 
-Preparada para sincronización futura: PK `UUIDv7` (texto/blob), `created_at`, `updated_at`,
-`deleted_at` (tombstone), `rev` (contador), `device_id`.
+Base para la sincronización: PK `UUIDv7` (texto), `created_at`, `updated_at`, `deleted_at`
+(tombstone) y `rev` (contador **local**). No alcanza por sí sola: no hay `device_id` ni versión de
+origen, y `rev` no detecta ediciones simultáneas. Lo que falta está en §11.3.
 
 | Tabla | Campos principales |
 |-------|-------------------|
@@ -303,7 +310,7 @@ Se valida con un **spike temprano** (Fase 1) antes de construir el resto de la U
 - `cargo fmt`, `cargo clippy --all-targets -- -D warnings`, `cargo test`, `cargo deny check` deben pasar.
 - Sin `unwrap()`/`expect()` fuera de tests salvo invariantes documentadas.
 - Errores tipados por crate (`thiserror`); `anyhow` solo en el bin.
-- Todo string visible pasa por `t!()`; claves en `locales/en.yml`.
+- Todo string visible pasa por `t!()`; se escribe primero en `locales/en.yml` y se traduce en todos los demás archivos de `locales/`; un test falla si a un idioma le falta un texto o cambia sus marcadores.
 - Tests: unitarios en cada crate, integración de DB con SQLite en memoria, tests de
   ida y vuelta del modelo de documento y exportadores, tests de UI con `gpui::TestAppContext`.
 - Conventional Commits (`feat:`, `fix:`, `chore:`, `docs:`, `refactor:`, `test:`, `ci:`, `build:`).
@@ -478,6 +485,9 @@ Cada fase termina con PR(s) mergeados, CI verde y criterios de aceptación cumpl
 | Dependencias Linux de GPUI (Vulkan, Wayland/X11) | Documentar requisitos; AppImage/Flatpak empaquetan lo necesario. |
 | MPL-2.0 del corrector | Excepción explícita y sin modificar el crate; alternativa documentada. |
 | Pérdida de datos cifrados | Advertencias, backups automáticos, tests exhaustivos. |
+| GPUI móvil es experimental (IME, accesibilidad, ciclo de vida) | Spike con criterios de salida antes de construir la app (§11.9). Si falla, decide el mantenedor. |
+| La sincronización pierde o resucita datos | Motor probado entre escritorios antes del móvil; simulación con fallos; respaldo previo obligatorio (§11.10). |
+| Repetidores de terceros en P2P | Nunca activos por defecto; repetidor propio configurable (§11.5). |
 
 ---
 
@@ -485,7 +495,7 @@ Cada fase termina con PR(s) mergeados, CI verde y criterios de aceptación cumpl
 
 1. No hay importación Flet, `.crd` ni JSON. Se admite restauración de respaldos SQLite completos con validación y copia de seguridad previa.
 2. Se acepta la excepción MPL-2.0 para `spellbook`.
-3. macOS queda fuera hasta contar con cuenta Apple Developer.
+3. macOS queda fuera hasta contar con cuenta Apple Developer. iOS depende de lo mismo (§11.9).
 
 ---
 
@@ -557,7 +567,8 @@ Pendiente (el seguimiento vivo está en el tablero Cardscape "Cardfile 2"; ver `
 - Todas las operaciones se serializan; un bloqueo del sistema operativo por DB impide dos
   procesos locales sobre la misma colección. No es un bloqueo entre equipos sincronizados.
 - OneDrive: cerrar NoteChest y esperar a que termine de sincronizar antes de usar otro equipo;
-  no se incorpora sincronización simultánea. Pendrive: cerrar antes de extraer.
+  no se incorpora sincronización simultánea (de la base como archivo; la sincronización de §11
+  funciona de otra forma). Pendrive: cerrar antes de extraer.
 
 
 ### Canal del actualizador y release de prueba (2026-11-04)
@@ -625,7 +636,7 @@ ni registrar el compilador en el equipo del mantenedor.
 - La ventana recuerda tamaño, posición y estado maximizado. Al abrir se usa el monitor donde
   estaba (GPUI solo acepta una posición dentro del `display_id` indicado); si ese monitor ya
   no está, se centra en el principal.
-- *Configuración → Datos → Mover…* (administradores): copia una instantánea consistente de la
+- *Configuración → Respaldos y archivos → Mover…* (administradores): copia una instantánea consistente de la
   base y el resto de la carpeta de datos (respaldos, temas, atajos, diccionarios, preferencias
   locales) a `<elegida>/NoteChest`, vía carpeta temporal y `rename`, y reinicia. La carpeta
   anterior no se toca. La nueva ruta se guarda en `data-location.txt` dentro de la carpeta de
@@ -685,3 +696,529 @@ ni registrar el compilador en el equipo del mantenedor.
 - Al abrirla se aplican las migraciones pendientes como siempre (con respaldo previo). Después
   se omiten los pasos de cuenta, protección y tema y se va al inicio de sesión normal con los
   usuarios existentes.
+
+---
+
+## 11. Sincronización y app móvil (diseño, 2026-12-22)
+
+> Estado: M0, M1a y S1 están hechos en Linux; falta probar S1 en Windows (ver §11.11). Lo demás es
+> diseño. Los puntos marcados **[verificar]** se confirman en la fase
+> indicada, antes de construir sobre ellos.
+
+### 11.1 Objetivos y límites
+
+- El dueño usa sus tarjetas en varios dispositivos **sin ceder su contenido a nadie**. NoteChest no
+  opera servidores de sincronización. Usar la nube de un tercero es una elección explícita.
+- Cada dispositivo tiene la colección completa en su SQLite y funciona sin conexión.
+- Desactivada por defecto. Sin ella, la app no abre puertos ni conexiones nuevas.
+- **Primera versión: una persona con varios dispositivos.** Quedan fuera la sincronización entre
+  personas, las tarjetas de «Compartidas conmigo», la edición simultánea en vivo y la fusión
+  automática de texto.
+- El archivo `notechest.db` **nunca** se sincroniza: dos escritores lo pisan o lo corrompen.
+
+### 11.2 Arquitectura
+
+```
+notechest-ui   (escritorio y, desde mobile/android, teléfono)
+        │
+notechest-devices   configuración, rondas, red y textos comunes (sin GPUI; bloquea)
+        │
+notechest-sync ─────────► notechest-db, notechest-crypto, notechest-core
+   motor, bóveda, fusión, vinculación        (sin GPUI, sin red)
+        │ trait
+notechest-transport
+   ├─ almacenes: carpeta · WebDAV · Google Drive · OneDrive
+   └─ pares:     red local · P2P por internet (iroh)
+```
+
+Una **bóveda** es el conjunto de datos de un usuario compartido por sus dispositivos. Se compone de
+**objetos cifrados e inmutables**; el motor no distingue por dónde llegan.
+
+| Objeto | Contenido |
+|--------|-----------|
+| Cambios | Lote con el **estado completo** de cada entidad que cambió, escrito por un dispositivo y numerado en secuencia. |
+| Adjunto | Los bytes de un blob. |
+| Dispositivo | Nombre, claves públicas, dirección de red y hasta dónde leyó de cada dispositivo. |
+| Recuperación | Clave de la bóveda sellada con la frase de recuperación. |
+
+Reglas:
+
+1. **Cada dispositivo escribe y borra solo sus objetos.** No hay archivos compartidos, bloqueos ni
+   escrituras condicionales. Es un requisito: varios servidores WebDAV ignoran o aplican mal
+   `If-Match` / `If-None-Match`.
+2. La interfaz de los transportes es mínima: listar, leer, escribir completo y borrar lo propio.
+   Un par responde las mismas operaciones que un almacén.
+3. Aplicar un objeto es **idempotente**, y el orden de llegada no cambia el resultado. Por eso se
+   pueden usar varios transportes a la vez y recibir duplicados.
+4. Un dispositivo también entrega objetos de los demás: el teléfono puede llevar al portátil los
+   cambios del equipo de escritorio.
+5. Un hueco en la secuencia de un dispositivo se detecta y se informa; no se saltea en silencio.
+6. Se escribe con nombre temporal y se renombra donde el almacén lo permite. Un objeto que no
+   descifra se trata como incompleto y se reintenta.
+
+El motor corre en su propio hilo, fuera de la UI. Los transportes que necesitan `tokio` (iroh,
+OpenDAL) lo encapsulan en `notechest-transport`.
+
+### 11.3 Cambios en el modelo de datos
+
+Migración nueva, con el respaldo previo de siempre:
+
+| Cambio | Motivo |
+|--------|--------|
+| Identidad del dispositivo, regenerable | Dos copias de la misma base no pueden escribir la misma secuencia. |
+| Estado fusionable por entidad (`sync_entities`): versiones vigentes y vector `dispositivo → cambios conocidos` | `rev` local no distingue «más nuevo» de «editado en ambos lados». |
+| Reloj híbrido (HLC) por cambio | Ordena cambios aunque los relojes difieran; `updated_at` queda para mostrar. |
+| Registro permanente de purgas (el mismo estado, sin versiones ni contenido) | Vaciar la papelera borra la fila; otro dispositivo la haría reaparecer. |
+| Versiones no elegidas, dentro del estado de la tarjeta | Se conservan hasta que el usuario decide, y viajan: el aviso sale en todos los dispositivos. |
+| Marcas de cambio (`sync_dirty`), escritas por triggers | Cubren todas las vías de escritura, en la **misma transacción** que el cambio. No hacen nada sin bóveda. |
+| Cola de salida y objetos propios por almacén | Reanudar tras un corte y saber qué objetos ya no hacen falta. |
+
+**Se sincroniza:** tarjetas, etiquetas y sus vínculos, orden, favoritas y fijadas, papelera,
+adjuntos en uso, y lo necesario para abrir las tarjetas protegidas (par de claves con la secreta ya
+sellada, claves de tarjeta del dueño y hash de la contraseña de bloqueo).
+
+**No se sincroniza:** contraseña de inicio de sesión, claves de IA y de API, credenciales de los
+transportes, actividad, historial de versiones, índice FTS (se regenera), temas, atajos y ajustes
+del equipo.
+
+**Identidad.** El dispositivo nuevo **adopta el `id` del usuario** de la bóveda: la clave secreta
+sellada está ligada a ese `id`. La primera versión vincula solo una colección vacía; unir una
+colección con tarjetas es una fase posterior. En modo multiusuario, cada usuario vincula su propia
+bóveda.
+
+**Copias y restauraciones.** Copia portable, «Ya tengo una base», restauración o cambio de equipo:
+
+- Se genera una identidad de dispositivo nueva. Si aparece en la bóveda un objeto propio que la base
+  local no conoce, la base fue clonada: se regenera la identidad antes de seguir. También se detecta
+  si otro dispositivo trae cambios a nuestro nombre que no hicimos. Los contadores avanzan a saltos
+  al azar para que las dos copias no den el mismo número a cambios distintos.
+- El vector guarda los números **exactos** de los últimos 64 cambios de cada dispositivo en cada
+  tarjeta, no solo el mayor (formato 2, 2026-12-23). Con el mayor, un tercer equipo que tenía el cambio
+  100 de una copia daba por conocido el 90 de la otra, que nunca vio, y se perdía esa edición. Lo mostró
+  la simulación. El formato 1 se sigue leyendo; una versión anterior de la app pide actualizar.
+- Restaurar un respaldo **pausa** la sincronización y pregunta: *traer lo más nuevo de la bóveda* o
+  *hacer que esta copia sea la vigente*. Sin la pregunta, la bóveda desharía la restauración.
+
+### 11.4 Fusión y conflictos
+
+Se comparan los vectores: si una versión contiene a la otra, gana sin preguntar. Si son simultáneas:
+
+| Caso | Resultado |
+|------|-----------|
+| Contenido, título o protección editados en ambos lados | Gana la de mayor HLC (desempata el id del dispositivo), igual en todos los equipos. La otra queda como conflicto. |
+| Favorita, fijada, orden, nombre o color de etiqueta | Último cambio por campo; no genera aviso. |
+| Etiqueta agregada y quitada a la vez | Queda agregada. |
+| Etiquetas con el mismo nombre creadas por separado | Se ven como una sola: la de id más antiguo representa a las demás. |
+| Editada en un lado, a la papelera en el otro | Se restaura con la edición. |
+| Editada en un lado, purgada en el otro sin haber visto la edición | Sobrevive la edición. |
+| Cifrada en un lado, editada en claro en el otro | Gana la cifrada. La versión en claro no se conserva legible: se cifra con la clave pública del usuario, igual que cualquier tarjeta cifrada. |
+
+- La tarjeta muestra un aviso con **Quedarme con esta**, **Usar la otra** y **Conservar ambas**. La
+  resolución es una versión nueva que contiene a las dos, así el conflicto se cierra en todos. Si dos
+  dispositivos eligen distinto, vuelve a haber conflicto: ningún texto se pierde.
+- Para una tarjeta cifrada, *Conservar ambas* exige desbloquearla: su contenido está ligado al id de
+  la tarjeta y no se puede duplicar sin volver a cifrarlo. Las otras dos opciones no lo exigen.
+- Un cambio recibido no reemplaza lo que se está escribiendo; se trata como edición simultánea. El
+  motor compara con lo guardado, así que **la interfaz debe guardar lo pendiente antes de cada ronda**
+  y recargar la tarjeta abierta después.
+- **Dejar de sincronizar** con conflictos sin resolver convierte cada versión apartada en una tarjeta.
+  Las cifradas no se pueden copiar sin la contraseña: se avisa antes de confirmar.
+- Fusionar por bloque requiere agregar un identificador estable a cada bloque. Queda para después.
+- **Versiones distintas de la app:** cada objeto indica el formato mínimo para leerlo. Si es más
+  nuevo, el dispositivo conserva el objeto, detiene la aplicación y pide actualizar. Nunca reescribe
+  una tarjeta que no entiende por completo.
+
+### 11.5 Transportes
+
+| Transporte | Tercero | Ambos encendidos | Implementación | Prioridad |
+|------------|---------|------------------|----------------|-----------|
+| Carpeta | No | No | Sistema de archivos | Base de pruebas |
+| **Red local** | No | Sí | `iroh` + mDNS, sin repetidor | Alta |
+| **WebDAV / Nextcloud** | El que elija el usuario | No | Cliente propio, mínimo, sobre `ureq` | Alta |
+| **P2P por internet** | Repetidor, solo si hace falta | Sí | `iroh` | Alta |
+| Google Drive | Google | No | OpenDAL `gdrive`, permiso `drive.file` | Normal |
+| OneDrive | Microsoft | No | Cliente propio de Microsoft Graph | Normal |
+
+Red local y P2P exigen que coincidan dos dispositivos encendidos. La UI lo explica y sugiere sumar un
+almacén, o dejar un equipo siempre encendido, para quien no los usa a la vez.
+
+**Red local.** Conexión directa y cifrada (QUIC); solo se aceptan dispositivos vinculados. El
+descubrimiento por mDNS es opcional, con alternativa manual por IP o QR para redes que bloquean
+multicast. Anuncia un identificador, nunca el nombre del usuario ni del equipo. **[verificar, S2]**
+con captura de tráfico que con repetidor y DNS desactivados no sale nada de la red local.
+
+**Tailscale (2026-12-24).** Sirve la red local tal cual, con la dirección escrita a mano: no lleva
+multicast. Por cada dispositivo se guarda aparte su dirección en `100.64.0.0/10`, para que sincronizar en
+casa no la pise, y si alguna vez hubo conexión por ella, lo que la distingue del CGNAT de los operadores
+móviles. Si en una ronda falta un dispositivo así y Tailscale está apagado, la app pregunta, lo conecta
+sola o no hace nada, según se elija; avisa una vez por caída. Android: su `AutomationActivity`; Linux y
+Windows: `tailscale up` sin opciones. No distingue una VPN trabada de un dispositivo apagado.
+
+**P2P por internet.** Mismo protocolo que la red local. Niveles, elegidos por el usuario:
+
+1. *Solo conexión directa.* Las direcciones se intercambian cifradas por otro transporte de la
+   bóveda. No atraviesa todas las redes: hace falta que uno de los dos tenga dirección pública (o un
+   router que se la dé por UPnP, NAT-PMP o PCP).
+2. *Repetidor propio.* El usuario indica la URL de su `iroh-relay` y, si la pide, su clave. Presenta a
+   los dispositivos para que se conecten directamente y, si no pueden, pasa los datos cifrados.
+3. *Repetidor público de n0.* Desactivado, con aviso: no lee el contenido, pero ve qué dispositivos
+   se conectan, sus IP y cuántos datos pasan. n0 los ofrece para desarrollo y pruebas, con límites y
+   sin garantía. **No se publica este nivel en una versión estable** sin una confirmación de n0 de
+   que el uso es aceptable; no se incluye ninguna clave de servicio en la app.
+
+Cada dispositivo dice a los demás dónde se lo puede llamar (repetidor y direcciones públicas, nunca
+las privadas): en la conversación directa y, para los que comparten carpeta o servidor, en un archivo
+cifrado de `devices/`. Para vincular uno que está en otra red se copia una *invitación*: el código más
+la identidad, el repetidor y su clave. Se confirma en pantalla como siempre. Con internet apagado no
+hay repetidor, ni consultas al router, ni se usa ninguna dirección fuera de la red local; encendido,
+tampoco se usan los servidores de n0 ni los DNS públicos a los que `iroh` recurre por defecto.
+
+**WebDAV.** Solo HTTPS, salvo que el usuario acepte HTTP para una dirección de su red. Admite
+contraseñas de aplicación. Se prueba con Nextcloud, Apache y nginx.
+El cliente es propio porque solo hacen falta cinco operaciones, `ureq` ya está en el proyecto y
+bloquea igual que el motor; OpenDAL sumaría `tokio` y otro cliente HTTP. No sigue redirecciones, para
+no llevar la contraseña a otro sitio, y tras un rechazo no reintenta solo, para no bloquear la cuenta.
+
+**Google Drive.** OAuth con PKCE en el navegador del sistema. `drive.file` limita el acceso a lo que
+crea la app y Google lo clasifica como no sensible. Se usa una carpeta visible para que el usuario
+pueda verla y borrarla. Drive admite nombres duplicados: se resuelven por el id del objeto.
+**[verificar, S4]** que escritorio y móvil, con clientes OAuth del mismo proyecto, vean los mismos
+archivos, y el flujo de inicio de sesión admitido en Android.
+
+**OneDrive.** Permiso `Files.ReadWrite.AppFolder`, limitado a la carpeta de la app y documentado solo
+para cuentas personales. OpenDAL accede a la raíz de la unidad y exigiría un permiso mayor; por eso el
+cliente es propio. No depende de `delta`, cuya disponibilidad con ese permiso no está clara: alcanza
+con listar.
+
+**Carpeta.** Local, de red, pendrive o administrada por otra herramienta (Syncthing). El aviso actual
+de carpeta sincronizada sigue valiendo para la base, no para la bóveda. **En Android no se ofrece:** el
+selector del sistema no entrega una ruta sino documentos (SAF), y el acceso a todos los archivos es un
+permiso que la tienda reserva para gestores de archivos. Haría falta un almacén propio sobre SAF.
+
+Las credenciales se guardan en la configuración del equipo, selladas con la clave de la bóveda, que
+está en el almacén del sistema (`keyring`, con los backends de Android y Apple). Así hay un solo
+secreto en el almacén, y sin él basta la frase de recuperación.
+
+### 11.6 Cifrado
+
+- **Clave de bóveda** aleatoria de 256 bits, creada en el primer dispositivo. Cada objeto se sella con
+  XChaCha20-Poly1305 y una subclave derivada con BLAKE3, ligado a la bóveda, el tipo, el nombre y el
+  formato. Los contextos nuevos usan el nombre NoteChest; los de `Cardfile` no se tocan.
+- Los nombres remotos son hashes **con clave**. El id actual de un blob es el BLAKE3 de su contenido y
+  permitiría al proveedor reconocer un archivo conocido.
+- Las tarjetas cifradas viajan con su cifrado propio **dentro** del de la bóveda: tener la bóveda no
+  las abre.
+- El proveedor ve cantidad, tamaño y momento de los objetos. Los tamaños se redondean por tramos para
+  revelar menos. Se documenta en `docs/PRIVACY.md`.
+- El proveedor puede borrar u ocultar objetos, pero no leerlos ni falsificarlos. Los huecos se avisan.
+- Todos los dispositivos vinculados son de igual confianza: quien controla uno desbloqueado accede a la
+  bóveda.
+
+**Quitar un dispositivo** rota la clave y la entrega sellada a los restantes. No borra lo que ese
+dispositivo ya tenía; la UI lo dice así.
+
+**Purgar.** Cada dispositivo reescribe sus objetos sin el contenido purgado. Los adjuntos sin uso se
+borran del almacén a los 30 días: otro dispositivo pudo elegir, sin saberlo, una versión que los usa.
+Las copias que el proveedor guarde en su papelera o versiones quedan cifradas, pero NoteChest no puede garantizar su
+borrado.
+
+### 11.7 Vinculación y recuperación
+
+1. El primer dispositivo crea la bóveda y muestra una **frase de recuperación de 24 palabras**. Se pide
+   confirmarla antes de activar un almacén.
+2. *Vincular dispositivo* muestra un QR válido por 10 minutos y de un solo uso, con un secreto
+   temporal y cómo conectarse. **La clave de la bóveda no está en el QR.** Hay alternativa en texto
+   para equipos sin cámara.
+3. El dispositivo existente muestra el nombre del nuevo y pide confirmación.
+4. Se entrega la clave sellada, por conexión directa o por el almacén elegido, y se descarga la última
+   instantánea.
+
+La frase abre la bóveda **si queda una copia en un almacén**. Con solo red local o P2P no hay copia
+externa: si se pierden todos los dispositivos, se pierden los datos. Si se pierden dispositivos y frase,
+NoteChest no puede recuperarlos. La UI dice ambas cosas al configurar.
+
+### 11.8 Limpieza y experiencia de uso
+
+- Un dispositivo borra un lote propio cuando todo lo que contiene está en lotes suyos posteriores, y
+  junta en uno los lotes casi vacíos. No espera confirmaciones: cada lote lleva estados completos, así
+  que quien no leyó el viejo obtiene lo mismo del nuevo. Por eso no hacen falta instantáneas ni dar
+  de baja a un dispositivo que pasó mucho tiempo sin conectarse.
+- Configuración → **Sincronización**: transportes, dispositivos, último resultado, conflictos,
+  pausar y desvincular. Desvincular conserva los datos locales y pregunta si borrar los remotos.
+- Se sincroniza al abrir, tras una pausa al editar, cada cierto tiempo y a pedido. Los errores se
+  muestran sin interrumpir.
+- En móvil, adjuntos grandes solo por Wi-Fi o a pedido (configurable).
+- Los cambios de la IA y de MCP se sincronizan como los demás.
+
+### 11.9 App móvil con GPUI
+
+**Situación al 2026-12-22.** `gpui-kit` compila sus componentes para móvil, pero deja la plataforma a la
+aplicación. `gpui-pre-mobile` 0.1.0 (Longbridge, los autores de `gpui-kit`) aporta Android e iOS.
+Para iOS existe además `gpui-pre-ios`, publicado junto con cada `gpui-pre`. Problemas conocidos:
+
+- Se declara **experimental**: faltan completar composición IME, accesibilidad y ciclo de vida.
+- Fija `gpui-pre` 0.3.5; NoteChest usa 0.3.11. Hay que alinear versiones, contribuyendo el cambio al
+  proyecto original. `deny.toml` prohíbe dependencias git, y una bifurcación publicada es el último
+  recurso.
+- Licencia `GPL-3.0 OR AGPL-3.0 OR Apache-2.0`: se usa bajo **Apache-2.0**. Antes de adoptarlo se
+  revisa el origen del código, por la regla de §1.1.
+
+**Estructura (cambiada el 2026-12-23).** Al principio el teléfono tenía vistas propias
+(`notechest-mobile`). El mantenedor las probó: parecían otra aplicación y les faltaba casi todo. Se
+eliminaron. Ahora el teléfono ejecuta `notechest-ui`, la misma interfaz del escritorio:
+
+- **Un solo juego de vistas.** Con menos de 700 px de ancho (`touch::compact()`) se ve una cosa por vez:
+  lista, tarjeta, asistente o Configuración, con la barra lateral como cajón. Vale también para una
+  ventana angosta en el escritorio, y ahí se prueba. «Atrás» (o Escape) retrocede de a un paso.
+- **Tacto.** `notechest-editor/src/touch.rs` agranda botones, campos, menús y texto chico (`touch::text`)
+  donde se usan los dedos.
+- **Textos de la interfaz.** Los títulos de grupo van como una oración, nunca en mayúsculas. Una lista vacía
+  dice por qué lo está y, si se puede, ofrece el botón que la llena.
+- **Lo que el sistema hace distinto** pasa por `notechest-ui/src/host.rs`, que implementa
+  `mobile/android/src/system.rs`: guardar y abrir archivos con los diálogos de Android, reiniciar, salir,
+  tema y nombre del equipo. `mobile/android` es la biblioteca nativa y el proyecto Android mínimos, con
+  `gpui-mobile` parcheado.
+- **Datos de la primera versión.** `phone.rs` los adopta: tarjetas, idioma y sincronización siguen.
+
+**Alcance.** Todo lo del escritorio, salvo lo que Android no permite o no aplica: servidor MCP, servicios
+de IA locales, elegir carpetas (datos, respaldos y sincronización), atajos de teclado, actualizador propio
+y telemetría, que no se inicia en el teléfono. Exportar todo produce un `.zip`.
+
+**El teclado no tapa el campo.** Los campos piden que se los muestre, pero de los contenedores de GPUI solo
+las listas responden. `notechest-ui/src/reveal.rs` responde en Configuración, el asistente inicial y el
+inicio de sesión.
+
+**Probado en el emulador (2026-12-23):** datos de la primera versión, instalación nueva, tarjeta, menús,
+paleta, historial, adjuntos, fotos (también giradas por EXIF), exportar una y todas, respaldo, restaurar,
+cifrar y abrir una tarjeta, y que la clave de sincronización sobrevive a un cierre. **Falta:** un teléfono
+real con esta interfaz (Gboard, SwiftKey en claves, escritura larga, enlace con el escritorio y datos
+móviles) y el asistente de IA con un servicio real.
+
+**Frases y códigos.** No se discute con el teclado: la app acepta mayúsculas, signos y saltos de línea y
+los convierte a la forma correcta. En el teléfono lo hace al salir del campo, porque cambiar el texto
+mientras se escribe reinicia el teclado y se pierde la letra siguiente.
+
+**Spike (M0), antes de construir la app.** En un teléfono Android real, el editor actual debe cumplir:
+
+| Criterio | Mínimo |
+|----------|--------|
+| Escritura | Gboard y otro teclado: predicción, autocorrección, tildes, borrado, dictado y un idioma con composición, sin perder ni duplicar texto. |
+| Tacto | Cursor, selección con manijas, menú copiar/pegar y desplazamiento con inercia. |
+| Teclado en pantalla | El cursor queda siempre visible al abrirse, cerrarse o rotar. |
+| Ciclo de vida | Segundo plano, bloqueo, rotación y cierre por el sistema sin perder texto ni la superficie gráfica. |
+| Rendimiento | Tarjeta de varios miles de palabras fluida, sin consumo de batería en reposo. |
+| Accesibilidad | TalkBack lee la lista y la tarjeta. |
+
+Si no se cumple, se documenta qué falta y el mantenedor decide: contribuir a GPUI, reducir el alcance
+(captura y lectura) o revisar la decisión 50. No se cambia de tecnología sin esa decisión.
+
+**Avance de M0 (2026-12-22).** El spike se convirtió en `mobile/android`, fuera del workspace, y se
+compila en Docker (`scripts/android.sh`, ver `AGENTS.md`). Probado en un Galaxy A34 (Android 17,
+SwiftKey). El mantenedor probó la escritura con los dedos y funciona bien; falta confirmar Gboard.
+
+- El editor de escritorio compila para Android arm64 **sin cambios en NoteChest**. La rama principal de
+  `gpui-mobile` usa `gpui-pre` 0.3.10; pasarla a 0.3.11 requirió ajustar una llamada y quitar una
+  versión fija de `libc` que solo necesita iOS.
+- Teclado: el puente Android vacía su texto tras cada palabra confirmada, y Gboard pierde el contexto
+  ([informe 67](https://github.com/longbridge/gpui-mobile/issues/67)). Habrá que exponerle el texto y la
+  selección que rodean al cursor.
+- Tacto: el editor solo escucha el ratón. Tocar ubica el cursor y la pulsación larga abre el menú
+  contextual, pero no selecciona la palabra y faltan las manijas. `gpui-base` ya las tiene para sus
+  campos y sirve de modelo.
+- **Cumple:** arranque en 0,6 a 1,2 s; desplazamiento a 110 fps sin cuadros perdidos (pantalla de
+  120 Hz); 0,2 % de un núcleo en reposo; conserva el texto al rotar, pasar a segundo plano y tras un
+  cierre forzado; composición con sugerencias.
+- **Corregido y visto en el teléfono:** el teclado tapaba el cursor, la barra del sistema tapaba la
+  parte superior y tocar no reabría el teclado. `gpui-mobile` no informaba esos márgenes ni atendía
+  el pedido de teclado en Android: el arreglo está en `mobile/android/patches/` y conviene
+  ofrecerlo a sus autores. El editor ahora pide el teclado al tocar y sigue al cursor si el área
+  visible se achica.
+- **Accesibilidad:** el puente de `gpui-mobile` funciona, pero el editor no exponía su texto y 17 de
+  los 19 botones de la barra no tenían nombre, también en el escritorio. Ya se agregó: cada bloque es
+  un nodo con su tipo, y los botones, casillas, imágenes y adjuntos se anuncian. En el teléfono, el
+  árbol que recibe un lector de pantalla incluye el texto y los nombres; falta recorrerlo con TalkBack.
+- **Botón Atrás:** `gpui-mobile` solo lo recibe como tecla, así que la app renuncia a los avisos nuevos
+  de Android 16 (`enableOnBackInvokedCallback`). Android puede retirar esa opción: habrá que atenderlos.
+- **Actividad recreada:** `gpui-mobile` no puede abrir otra ventana en el mismo proceso. La app guarda
+  lo pendiente y termina el proceso, y Android la vuelve a abrir (`stateNotNeeded`).
+- **Teclado físico:** `gpui-mobile` avisaba las teclas pero no insertaba el texto; lo corrige nuestro
+  parche.
+- **Pruebas sin teléfono:** emulador oficial de Android 16 en Docker (`scripts/android.sh emulator`),
+  sin privilegios. Se descartó redroid porque exige `--privileged` y comparte el kernel del equipo.
+- **Pendiente:** el idioma elegido por app en los ajustes de Android no se respeta, solo el del sistema.
+
+**Particularidades de cada sistema**
+
+- **Android:** excluir la base, las claves y los adjuntos de la **copia automática en la nube del
+  sistema**; si no, los datos irían a Google sin que el usuario lo decida. Bloqueo de multicast para
+  mDNS. Trabajo en segundo plano breve y diferido, sin servicio permanente. Distribución por APK en
+  GitHub y tienda **[verificar, M1]** los requisitos vigentes de verificación de desarrolladores.
+- **iOS:** excluir también de la copia de iCloud. Pide permiso de red local y restringe el multicast
+  **[verificar, M2]**. El segundo plano no está garantizado: se sincroniza al abrir y antes de
+  suspenderse. Sin cuenta Apple ni macOS no se puede publicar.
+- **Ambos:** desbloqueo biométrico opcional para la app (hecho en Android, ver abajo), ocultar el
+  contenido en el selector de aplicaciones y no registrar datos del usuario.
+
+**Desbloqueo biométrico (2026-12-24).** En el teléfono y en la computadora. **La contraseña sigue siendo
+lo que protege todo**; la huella o el rostro solo la devuelven, así que no cambia nada del cifrado.
+
+| Sistema | Qué guarda | Con qué clave |
+|---------|------------|---------------|
+| Android 11+ | La contraseña, sellada (AES-GCM) | Una de Android Keystore, `BIOMETRIC_STRONG` en cada uso; una huella nueva la invalida. |
+| Windows | La contraseña, sellada | SHA-256 de una firma de Windows Hello (`KeyCredentialManager`), que es determinista. |
+| Linux | Nada en disco | `fprintd` solo dice sí o no. La contraseña queda en memoria tras escribirla una vez por arranque. |
+
+- Queda en `local-config.json`, por usuario; nunca en la base, la sincronización ni los respaldos. Al
+  cambiar la contraseña se desactiva y se avisa.
+- Si NoteChest se abre sin contraseña, el diálogo para activarlo ofrece (marcado) pedirla también al abrir:
+  con solo la contraseña de las tarjetas, activar la huella no protegía la entrada y no se entendía.
+- En el teléfono se pide sola una vez por bloqueo; en la computadora, con un botón. En el teléfono el
+  tiempo en segundo plano cuenta para el bloqueo por inactividad.
+- Probado en el emulador (huella virtual) y en Linux con un `fprintd` simulado. **Windows Hello solo está
+  compilado: falta probarlo en un equipo real.**
+
+**Configuración (2026-12-24).** Ordenada por preguntas, no por tipos de control. Cada página abre con el
+estado actual en una frase cuando lo hay; cada fila dice qué es, qué cambia y tiene un solo control. Las
+contraseñas se crean y cambian en un diálogo, y encender algo que necesita una la pide ahí mismo.
+Seguridad separa *abrir NoteChest* de *tarjetas protegidas*; Datos se dividió en *Sincronización* y
+*Respaldos y archivos*. Las filas salen de `widgets.rs` (`group`, `setting`, `setting_wide`, `state`).
+
+### 11.10 Pruebas
+
+- **Simulación** con varios dispositivos en memoria y semillas reproducibles: orden aleatorio,
+  duplicados, cortes en cada paso, relojes desfasados y particiones. Todos deben converger y **ninguna
+  edición puede desaparecer** sin quedar en la tarjeta, como conflicto, o purgada.
+- Un mismo juego de pruebas para todos los transportes; servidores WebDAV reales en CI.
+- Casos dedicados: base clonada, restauración, purga frente a edición, disco lleno, bóveda alterada,
+  versión futura y quitar un dispositivo.
+- Archivos de referencia del formato y del cifrado, para no romper bóvedas existentes.
+- Ida y vuelta de documentos entre escritorio y móvil sin cambios.
+
+### 11.11 Fases
+
+M0 puede avanzar en paralelo con S1. M1a no espera a S1 (2026-12-22): sirve para usar y corregir la app
+cuanto antes, y sus tarjetas quedan solo en el teléfono. M1 necesita M1a, S1 y al menos un transporte
+de S2 o S3.
+
+| Fase | Entrega | Criterio de salida |
+|------|---------|--------------------|
+| **S1** — Motor | Migración, bóveda, cifrado, fusión, conflictos, transporte de carpeta | Simulación en verde; Windows y Linux sincronizan sin pérdidas. |
+| **S2** — Red local | Vinculación por QR o código, `iroh` + mDNS | Funciona sin internet y sin tráfico externo. |
+| **S3** — WebDAV y P2P | WebDAV, conexión directa por internet, repetidor propio | Nextcloud, Apache y nginx; dos redes distintas conectadas. |
+| **S4** — Nubes | Google Drive y OneDrive | Aplicaciones registradas y permisos mínimos confirmados. |
+| **M0** — Spike GPUI Android | Editor actual en un teléfono | Tabla de §11.9. |
+| **M1a** — Android local | Lista, búsqueda, crear, editar y papelera, sin sincronizar | Funciona en un teléfono; las tarjetas sobreviven a un cierre forzado. |
+| **M1** — Android | App con el alcance inicial | Uso diario junto a un escritorio; ningún conflicto silencioso. |
+| **S5** — Transportes en móvil | Todos los de §11.5 disponibles en Android, o su límite documentado | Mismo juego de pruebas en el dispositivo. |
+| **M2** — iOS | La misma app en iPhone | Cuenta Apple Developer y macOS disponibles. |
+
+**S2, estado (2026-12-23). Hecho en escritorio.** Transporte (`notechest-transport`), vinculación por
+código, conversación directa entre dispositivos (`notechest-sync`) y pantalla en Configuración. Probado
+con tres equipos (dos Linux y Windows 11) en una red sin salida ni ruta por defecto: se encuentran
+solos, basta vincular con uno para sincronizar con todos, los cambios hechos sin red terminan en un
+conflicto visible y un equipo quitado deja de recibir. En las capturas, NoteChest solo habla con los
+otros equipos (UDP 51927) y con mDNS (UDP 5353), donde anuncia un identificador y la dirección, sin
+nombres ni contenido.
+
+Decisiones: mDNS con `swarm-discovery` y no con el envoltorio de `iroh`, que pregunta solo por la
+interfaz por defecto y falla sin ruta por defecto o con varias interfaces; el QR se deja para cuando el
+teléfono pueda escanearlo; quitar un dispositivo no cambia la clave de la bóveda, y conserva lo que ya
+tenía.
+
+**S5, estado (2026-12-23). Hecho en Android, probado en el emulador y en un teléfono.** Red local, WebDAV y P2P (niveles 1
+y 2) funcionan en el teléfono con las mismas reglas que en el escritorio, contra un escritorio real en
+Docker: primer dispositivo, alta por código, por frase con Nextcloud y desde una colección vacía;
+ediciones sin red en ambos lados, conflicto y comparación; servidor caído; certificado de una autoridad
+desconocida (rechazado) y de una agregada al teléfono (aceptado); datos solo por el repetidor, con el
+camino directo cortado; y dejar de sincronizar.
+
+- **Clave.** En el Android Keystore. Ni la base ni las claves entran en la copia de Google ni en el paso a
+  otro teléfono.
+- **Cuándo.** Solo con la app en pantalla: al abrir, cada minuto y tras los cambios. Al salir envía lo
+  pendiente y deja la red, salvo que esté mostrando un código. Sin servicio permanente.
+- **Repetidor no anunciado.** Si un dispositivo no dijo cuál usa, porque se activó cuando ya no se podían
+  comunicar, se lo busca en el propio.
+- **Límites.** Sin carpeta (§11.5) ni QR. Con `targetSdk` mayor que 36, Android puede exigir un permiso de red local.
+- **En un teléfono real** (Galaxy A34, SwiftKey), con la red local: se encontró por mDNS con el
+  escritorio, sin escribir la dirección; tarjetas en ambos sentidos en segundos; al salir de la
+  aplicación, lo escrito llegó en 1 s; al volver, lo del escritorio apareció en menos de medio segundo.
+- **Corregido ahí:** si otro dispositivo cambiaba la tarjeta abierta con una palabra a medio componer,
+  SwiftKey la insertaba otra vez en el texto nuevo. El editor avisa del reemplazo
+  (`RichEditor::update_document`), `gpui-mobile` termina la composición, y el cursor y el desplazamiento
+  se conservan.
+- **El teclado ve el texto real.** `gpui-mobile` vaciaba su copia tras cada palabra: SwiftKey ponía
+  mayúscula en todas, y borrar al principio de un párrafo no lo unía con el anterior. Ahora el teclado
+  tiene el texto alrededor del cursor (hasta 1000 caracteres por lado), sin reiniciarse en cada Enter, y
+  cada campo dice qué ayuda quiere: las tarjetas, mayúscula por frase, corrección y sugerencias; claves,
+  frase y direcciones, ninguna. De un campo oculto solo recibe viñetas. Está en el parche, con pruebas que
+  corren en Android (`cargo ndk -t x86_64 test --lib -p gpui-pre-mobile` y el binario en el emulador).
+  Comprobado con SwiftKey en un teléfono real: mayúsculas, tildes, Enter, borrar y un cambio remoto con
+  una palabra a medias. SwiftKey no respeta que un campo no pida ayuda: en los de la frase pone mayúscula
+  y sugerencias igual, y la app lo convierte. Sin probar: Gboard y un campo oculto con SwiftKey.
+- **Falta:** redes móviles y escritura prolongada en el teléfono. En el emulador, una vez, se guardó
+  incompleto un texto inyectado justo después de instalar; no se repitió en más de 100 intentos.
+
+**S3, estado (2026-12-23). Hecho en escritorio, con los niveles 1 y 2 de P2P.** El nivel 3 (repetidor
+público) no está en la aplicación: espera la confirmación de n0.
+
+*P2P.* `scripts/relay-networks.sh` arma en Docker dos redes, cada una detrás de su router, y un
+`iroh-relay` con certificado y clave; también corre en CI. Pasa en tres casos: routers que permiten la
+conexión directa, routers que no (todo por el repetidor) y dirección pública sin repetidor. Probado
+también en la aplicación con dos equipos: invitación, tarjetas en ambos sentidos, clave equivocada,
+caída y vuelta del repetidor (6 s) y cambio de router. En las capturas solo aparecen el repetidor, el
+otro equipo y la red local, sin texto legible; con la opción apagada no sale nada. Falta probarlo en
+Windows, con IPv6 y entre dos conexiones reales de internet. A un dispositivo ausente se lo llama cada
+5 minutos, porque buscarlo tarda varios segundos y él llama al volver.
+
+*WebDAV.* El mismo juego de
+pruebas pasa con Nextcloud, Apache y nginx con `dav-ext` (`scripts/webdav-servers.sh`, también en CI),
+incluido HTTPS con autoridad propia. Probado en la aplicación con dos equipos y Nextcloud: basta su
+dirección, sigue solo después de una caída, y convive con la red local. Compartir servidor no vincula
+en la red local: eso exige siempre un código. Límites: solo autenticación básica (en Nextcloud, con
+contraseña de aplicación), y `rustls` no acepta un certificado autofirmado que sea su propia
+autoridad.
+
+**S1, estado (2026-12-22).** Hecho en `notechest-sync` y `notechest-db`: captura, fusión, bóveda, frase
+de recuperación, carpeta, varios almacenes, conflictos y detección de copias. La simulación usa de 2 a 5
+dispositivos con cortes, archivos dañados, listados incompletos, borrados que reaparecen y bases
+clonadas. Con 5000 tarjetas (compilación optimizada, SSD): primer envío 0,9 s, alta de un dispositivo
+1,4 s, ronda sin cambios 9 ms.
+
+La interfaz de escritorio está en `notechest-ui` (`sync.rs`, `sync_settings.rs`, `sync_conflicts.rs`):
+
+- **Cuándo.** Cada 60 s; con cambios propios o si la carpeta faltaba, a los 15 s; y al salir, con un
+  máximo de 5 s. Una carpeta ausente (un USB) solo se avisa en Configuración.
+- **Clave.** En el almacén de credenciales. Si no hay, queda solo en memoria y se pide la frase en cada
+  arranque; nunca se guarda en la base.
+- **Escribir mientras llegan cambios.** `Engine::save_card` compara con lo que mostraba el editor
+  (`Seen`): si otro dispositivo cambió la tarjeta, la versión recibida se aparta como conflicto.
+- **Conflictos.** Aviso en la tarjeta y comparación: conservar la visible, usar la otra o conservar
+  ambas. Las versiones cifradas piden la contraseña y su copia sigue cifrada.
+- **Alta de un dispositivo.** Exige una colección vacía; la tarjeta de bienvenida sin editar no cuenta.
+- **Respaldo restaurado.** La sincronización se detiene hasta elegir entre traer lo último de los otros
+  dispositivos o usar el respaldo en todos (`Engine::make_current`).
+- **Copia portable.** No lleva la carpeta configurada: pide la frase o la carpeta.
+
+Se probó la aplicación real en Linux con dos colecciones sobre una misma carpeta. Falta:
+
+- Si dos dispositivos crean la contraseña de bloqueo antes de conocerse, gana una; las claves de la otra
+  viajan (`UserState::all`), pero falta usarlas al desbloquear.
+- Probar en Windows, y Windows con Linux sobre la misma carpeta.
+
+**Requiere al mantenedor:** registrar la app en Google y Microsoft, consultar a n0 por los repetidores,
+cuenta y verificación de desarrollador Android, y cuenta Apple Developer.
+
+**Antes de publicar cada fase** se actualizan `docs/PRIVACY.md`, las guías de usuario y, al agregar los
+crates, `AGENTS.md`. Las dependencias nuevas (`iroh`, `opendal`) pasan por `cargo deny` en la fase que
+las incorpora.
+
+### 11.12 Referencias
+
+- [`gpui-pre-mobile`](https://github.com/longbridge/gpui-mobile) y su origen,
+  [`gpui-mobile`](https://github.com/itsbalamurali/gpui-mobile)
+- iroh: [repetidores](https://docs.iroh.computer/concepts/relays),
+  [descubrimiento local](https://docs.iroh.computer/connecting/local-discovery),
+  [preguntas frecuentes](https://docs.iroh.computer/about/faq)
+- [Permisos de Google Drive](https://developers.google.com/workspace/drive/api/guides/api-specific-auth)
+- [Carpeta de aplicación de OneDrive](https://learn.microsoft.com/en-us/graph/onedrive-sharepoint-appfolder)
+- [OpenDAL](https://opendal.apache.org/)
