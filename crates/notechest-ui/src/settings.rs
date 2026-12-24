@@ -5,7 +5,6 @@ use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::DialogButtonProps;
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
@@ -16,7 +15,7 @@ use gpui_kit::{
     Styled as _, Window, div, img, px,
 };
 use notechest_core::{AuthMode, SearchScope, User, UserId};
-use notechest_editor::touch::{self, Fit as _};
+use notechest_editor::touch::{self, Fit as _, ListMenu as _};
 use notechest_i18n::{t, t_args};
 
 use notechest_db::CredentialUpdate;
@@ -370,6 +369,76 @@ impl SettingsView {
         }
     }
 
+    /// The way to install the dictionary of the interface language, when it is missing.
+    fn missing_dictionary(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let locale = notechest_i18n::locale();
+        let code = crate::dictionaries::for_locale(&locale)
+            .filter(|code| self.dictionaries.is_some() && !self.has_dictionary(code))?;
+        let installing = self.installing_dictionary.is_some();
+        let row = Self::row(
+            explained(t("settings.general.dictionary"), "dictionary"),
+            Some(t_args(
+                "settings.general.dictionary_missing",
+                &[("language", &language_name(&locale))],
+            )),
+            Button::new("install-dictionary")
+                .fit()
+                .outline()
+                .loading(installing)
+                .label(if installing {
+                    t("settings.general.installing_dictionary")
+                } else {
+                    t("settings.general.install_dictionary")
+                })
+                .on_click(cx.listener(move |v, _, window, cx| {
+                    v.install_dictionary(code, window, cx);
+                })),
+            cx,
+        );
+        Some(row.into_any_element())
+    }
+
+    /// The dictionaries to choose from: those that are here, and those that can be downloaded,
+    /// which choosing them does.
+    fn spell_languages(&self, current: &str, cx: &mut Context<Self>) -> AnyElement {
+        if self.installing_dictionary.is_some() {
+            return Button::new("dict")
+                .fit()
+                .outline()
+                .loading(true)
+                .label(t("settings.general.installing_dictionary"))
+                .into_any_element();
+        }
+        let here = self.dictionaries.clone().unwrap_or_default();
+        let name = |code: &str| {
+            crate::dictionaries::locale_of(code).map_or_else(|| code.to_owned(), language_name)
+        };
+        let missing: Vec<_> = crate::dictionaries::downloadable()
+            .filter(|code| !self.has_dictionary(code))
+            .collect();
+        let install = t("settings.general.install_dictionary");
+        let options: Vec<(usize, String)> = here
+            .iter()
+            .map(|code| name(code))
+            .chain(missing.iter().map(|c| format!("{} · {install}", name(c))))
+            .enumerate()
+            .collect();
+        let current = here
+            .iter()
+            .map(String::as_str)
+            .chain(missing.iter().copied())
+            .position(|code| code == current)
+            .unwrap_or(usize::MAX);
+        let view = cx.entity();
+        Self::choice("dict", current, options, move |i, window, cx| {
+            view.update(cx, |v, cx| match here.get(i) {
+                Some(code) => v.set(window, cx, |s| s.spellcheck_language = code.clone()),
+                None => v.install_dictionary(missing[i - here.len()], window, cx),
+            });
+        })
+        .into_any_element()
+    }
+
     fn install_dictionary(
         &mut self,
         code: &'static str,
@@ -395,8 +464,7 @@ impl SettingsView {
                             list.push(code.to_owned());
                             list.sort();
                         }
-                        let locale = notechest_i18n::locale();
-                        this.match_spell_language(&locale, window, cx);
+                        this.set(window, cx, |s| s.spellcheck_language = code.into());
                         window.push_notification(
                             Notification::success(t("settings.general.dictionary_installed")),
                             cx,
@@ -535,13 +603,7 @@ impl SettingsView {
             .outline()
             .label(label)
             .dropdown_caret(true)
-            .dropdown_menu(move |mut menu, window, _| {
-                if touch::touch() {
-                    // Clear of the bars of a phone, which are over the window.
-                    let bars = window.insets().effective();
-                    let room = window.viewport_size().height - bars.top - bars.bottom;
-                    menu = menu.max_h(room * 0.6).scrollable(true);
-                }
+            .list_menu(id, move |mut menu, _, _| {
                 for (value, label) in &options {
                     let f = on_pick.clone();
                     let value = *value;
@@ -586,14 +648,6 @@ impl SettingsView {
         let v1 = view.clone();
         let v2 = view.clone();
         let channel_view = view.clone();
-        // The interface language's dictionary, when it is not installed yet.
-        let missing_dictionary =
-            crate::dictionaries::for_locale(&notechest_i18n::locale()).filter(|code| {
-                self.dictionaries.is_some()
-                    && !self.has_dictionary(code)
-                    && crate::dictionaries::is_downloadable(code)
-            });
-        let installing = self.installing_dictionary.is_some();
         let looks = group(t("settings.general.looks"), None, cx)
             .child(Self::row(
                 t("settings.general.theme"),
@@ -627,28 +681,7 @@ impl SettingsView {
                 ),
                 cx,
             ))
-            .when_some(missing_dictionary, |d, code| {
-                d.child(Self::row(
-                    explained(t("settings.general.dictionary"), "dictionary"),
-                    Some(t_args(
-                        "settings.general.dictionary_missing",
-                        &[("language", &language_name(&notechest_i18n::locale()))],
-                    )),
-                    Button::new("install-dictionary")
-                        .fit()
-                        .outline()
-                        .loading(installing)
-                        .label(if installing {
-                            t("settings.general.installing_dictionary")
-                        } else {
-                            t("settings.general.install_dictionary")
-                        })
-                        .on_click(cx.listener(move |v, _, window, cx| {
-                            v.install_dictionary(code, window, cx);
-                        })),
-                    cx,
-                ))
-            });
+            .children(self.missing_dictionary(cx));
         let cards = group(t("settings.general.cards"), None, cx).child(Self::row(
             explained(t("settings.general.confirm_delete"), "confirm_delete"),
             None,
@@ -727,19 +760,8 @@ impl SettingsView {
             .into_iter()
             .map(|m| (m, lock_label(m)))
             .collect();
-        let dict_langs: Vec<(usize, String)> = self
-            .dictionaries
-            .clone()
-            .unwrap_or_default()
-            .into_iter()
-            .enumerate()
-            .collect();
-        let current_dict = dict_langs
-            .iter()
-            .find(|(_, l)| *l == s.spellcheck_language)
-            .map_or(usize::MAX, |(i, _)| *i);
-        let dl = dict_langs.clone();
-        let (v1, v2, v3, v4) = (view.clone(), view.clone(), view.clone(), view.clone());
+        let no_dictionaries = self.dictionaries.as_ref().is_some_and(Vec::is_empty);
+        let (v2, v3, v4) = (view.clone(), view.clone(), view.clone());
         let text = group(t("settings.editor.text"), None, cx)
             .child(Self::row(
                 t("settings.general.font_size"),
@@ -791,7 +813,7 @@ impl SettingsView {
         let spelling = group(t("settings.editor.spelling"), None, cx)
             .child(Self::row(
                 explained(t("settings.editor.spellcheck"), "spellcheck"),
-                Some(if dict_langs.is_empty() {
+                Some(if no_dictionaries {
                     t("settings.editor.no_dictionaries")
                 } else {
                     t("settings.editor.spellcheck_hint")
@@ -804,24 +826,13 @@ impl SettingsView {
                     })),
                 cx,
             ))
-            .when(!dict_langs.is_empty(), |d| {
-                d.child(Self::row(
-                    explained(t("settings.editor.spell_language"), "dictionary"),
-                    None,
-                    Self::choice(
-                        "dict",
-                        current_dict,
-                        dict_langs.clone(),
-                        move |i, window, cx| {
-                            let lang = dl[i].1.clone();
-                            v1.update(cx, |v, cx| {
-                                v.set(window, cx, |s| s.spellcheck_language = lang)
-                            });
-                        },
-                    ),
-                    cx,
-                ))
-            });
+            .children(self.missing_dictionary(cx))
+            .child(Self::row(
+                explained(t("settings.editor.spell_language"), "dictionary"),
+                None,
+                self.spell_languages(&s.spellcheck_language, cx),
+                cx,
+            ));
         let cards = group(t("settings.editor.cards"), None, cx)
             .child(Self::row(
                 explained(t("settings.editor.default_lock"), "default_lock"),

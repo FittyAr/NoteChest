@@ -457,7 +457,8 @@ Cada fase termina con PR(s) mergeados, CI verde y criterios de aceptación cumpl
 ### Fase 7 — Corrector ortográfico
 - `spellbook` + diccionario en_US, subrayado, sugerencias, "agregar al diccionario", activar/desactivar,
   diccionarios por idioma preparados para la traducción.
-- en_US y es_ES vienen en todos los paquetes. Los demás idiomas de la interfaz con diccionario
+- en_US y es_ES vienen en todos los paquetes de escritorio; en el teléfono se descargan como los
+  demás, desde Ajustes → Editor. Los demás idiomas de la interfaz con diccionario
   Hunspell (de, fa, fr, it, ko, nl, pl, pt-BR, ru, uk, vi) se descargan a pedido desde Ajustes, del
   mismo commit fijado de `wooorm/dictionaries` y verificados con SHA-256, a la carpeta de datos del
   usuario. No forman parte de la distribución de NoteChest (algunos son GPL; los baja el usuario).

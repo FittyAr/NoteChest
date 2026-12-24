@@ -1,7 +1,7 @@
 //! Spelling dictionaries for the interface languages and their on-demand install.
 //!
-//! en_US and es_ES ship with every package (`scripts/fetch-dictionaries.sh`). The others
-//! are downloaded into the user's data folder when asked for, from the same pinned commit
+//! en_US and es_ES ship with the packages for computers (`scripts/fetch-dictionaries.sh`). The
+//! others, and those two where they are missing, such as on a phone, are downloaded into the user's data folder when asked for, from the same pinned commit
 //! of `wooorm/dictionaries` and checked against the SHA-256 below, so nothing upstream
 //! can change what gets installed. They are not part of NoteChest's distribution.
 
@@ -53,6 +53,18 @@ fn remote(code: &str) -> Option<Remote> {
         license,
     };
     Some(match code {
+        "en_US" => r(
+            "en",
+            "8ae1f19d4840d957728ad90555d5a8dff6cc5c046279c95ff0c00fc0a0136c7b",
+            "f0b1a234bd178bdd01875b2a392a9647f888b8fe879f79c52aae62c2759b3647",
+            "2a7e8d8ae9e8facc84818546ae2a8d83aec5e9c80a675ff789acd1c338b53b3d",
+        ),
+        "es_ES" => r(
+            "es",
+            "892039d59db11d747061b81c3a92a52d48ba0e055b5835af1943cbd3c2fba85b",
+            "907f786a8ceb3456722b20ad91dd4dbe99c5c16e45015ea63155e36f26b06d2c",
+            "a21581497f07b5e550e438d26890ea2b1704492357de67740613bd589b1c652a",
+        ),
         "de_DE" => r(
             "de",
             "57fdd1b16aac2131003c91e0cf2a488becb970382a402a9ce089307301cb3ef0",
@@ -131,9 +143,14 @@ pub fn for_locale(locale: &str) -> Option<&'static str> {
         .map(|(_, code)| *code)
 }
 
-/// Whether `code` can be downloaded with [`install`].
-pub fn is_downloadable(code: &str) -> bool {
-    remote(code).is_some()
+/// The interface locale that `code` is the dictionary of.
+pub fn locale_of(code: &str) -> Option<&'static str> {
+    LOCALES.iter().find(|(_, c)| *c == code).map(|(l, _)| *l)
+}
+
+/// Every dictionary that [`install`] can download.
+pub fn downloadable() -> impl Iterator<Item = &'static str> {
+    LOCALES.iter().map(|(_, code)| *code)
 }
 
 fn agent() -> &'static ureq::Agent {
@@ -210,10 +227,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn every_locale_dictionary_is_shipped_or_downloadable() {
+    fn every_locale_dictionary_is_downloadable() {
         for (locale, code) in LOCALES {
-            let shipped = matches!(*code, "en_US" | "es_ES");
-            assert!(shipped != is_downloadable(code), "{locale} → {code}");
+            assert!(remote(code).is_some(), "{locale} → {code}");
+            assert_eq!(locale_of(code), Some(*locale));
         }
         assert_eq!(for_locale("pt-BR"), Some("pt_BR"));
         assert_eq!(for_locale("ja"), None);
