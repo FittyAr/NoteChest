@@ -8,13 +8,15 @@ app:
     body: "열린 카드를 저장할 수 없습니다: %{error}. 지금 종료하면 마지막 저장 이후의 변경 사항이 사라집니다."
     quit: "저장하지 않고 종료"
   name: NoteChest
+  db_error_title: "NoteChest에서 데이터베이스를 열 수 없습니다"
   db_error_body: "데이터베이스 %{path}을(를) 열 수 없습니다: %{error}"
   open_keymap_failed: "키맵 파일을 열 수 없습니다: %{error}"
-  db_error_title: "NoteChest에서 데이터베이스를 열 수 없습니다"
 test:
   greeting: "안녕하세요, %{name}님!"
 
 editor:
+  a11y:
+    content: "카드 본문"
   placeholder: "글쓰기를 시작하세요…"
   link:
     title: 링크 삽입
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: 작게
     larger: 크게
-    fit: 너비에 맞춤
+    fit: "보기에 맞춤"
     keep_ratio: "비율 복원"
+    remove: "이미지 제거"
   menu:
     cut: 잘라내기
     copy: 복사
@@ -98,16 +101,16 @@ editor:
     replace_all: 모두 바꾸기
   media:
     open_external: "시스템 플레이어에서 열기"
-
+    unsupported: "이 형식은 여기서 재생할 수 없습니다"
+    malformed: "이 파일은 손상된 것 같습니다"
     failed: "재생을 시작할 수 없습니다"
     loading: "불러오는 중…"
-    malformed: "이 파일은 손상된 것 같습니다"
-    unsupported: "이 형식은 여기서 재생할 수 없습니다"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: 뒤로
   next: 다음
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: 프로그램 폴더에 쓸 수 없어 휴대용 모드를 사용할 수 없습니다.
   security:
     none: 비밀번호 없음
-    none_desc: NoteChest이 바로 열립니다. 개인용 컴퓨터에 가장 적합합니다.
+    none_desc: "NoteChest가 바로 열립니다. 이 기기를 혼자 사용할 때 가장 좋습니다."
     single: 비밀번호
     single_desc: 비밀번호로 보호되는 계정 하나.
     multi: 여러 사용자
@@ -194,13 +197,13 @@ wizard:
     display_name: 표시 이름
     password: 비밀번호
     confirm: 비밀번호 확인
-    lock_password: 잠금 비밀번호 (선택 사항)
+    lock_password: "카드 비밀번호(선택 사항)"
     lock_password_hint: 비공개 및 암호화된 카드의 잠금을 해제할 때 사용합니다. 나중에 설정에서 지정할 수 있습니다.
     allow_registration: 새 사용자가 로그인 화면에서 계정을 만들 수 있도록 허용
   protection:
     intro: 카드에 사용할 수 있는 보호 수준을 선택하세요.
     default: 새 카드의 보호 수준
-    needs_password: 비공개 및 암호화된 카드에는 잠금 비밀번호가 필요합니다. 뒤로 가서 설정하거나 나중에 설정에서 지정하세요.
+    needs_password: "비공개 카드와 암호화 카드에는 비밀번호가 필요합니다. 뒤로 가서 만들거나 나중에 설정에서 만드세요."
   appearance:
     intro: 테마를 선택하세요. 설정에서 언제든지 바꿀 수 있습니다.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: 비밀번호는 4자 이상이어야 합니다.
     password_mismatch: 비밀번호가 일치하지 않습니다.
     portable: 휴대용 모드를 켤 수 없습니다
+
+biometric:
+  name:
+    phone: "지문 또는 얼굴"
+    windows: "Windows Hello"
+    linux: "지문"
+  unlock: "잠금 해제: %{name}"
+  use: "사용: %{name}"
+  touch: "지문 인식기를 터치하세요…"
+  hint: "비밀번호 입력을 대신합니다. 비밀번호도 언제나 사용할 수 있습니다. 비밀번호는 이 기기에만 보관되며, 본인으로 인식될 때까지 하드웨어가 봉인합니다."
+  hint_linux: "비밀번호 입력을 대신합니다. Linux에서는 NoteChest가 비밀번호를 안전하게 저장할 수 없으므로, NoteChest를 시작할 때마다 한 번 입력하고 그 뒤로는 손가락을 사용하세요."
+  hint_cards: "보호된 카드를 엽니다. NoteChest 자체는 묻지 않고 열립니다. 바꾸려면 “열 때 비밀번호 묻기”를 켜세요."
+  at_start: "NoteChest를 열 때도 묻기"
+  missing: "이 기기에 설정되어 있지 않거나 지원되지 않습니다. 시스템 설정에서 설정하세요."
+  no_password: "아직 잠금 해제할 것이 없습니다. 먼저 “열 때 비밀번호 묻기”를 켜세요."
+  turn_on: "켜기"
+  turn_on_body: "켜려면 비밀번호를 입력하세요."
+  done: "완료되었습니다. 이제 이 방법으로도 잠금을 해제할 수 있습니다."
+  no_match: "인식하지 못했습니다. 다시 시도하거나 비밀번호를 입력하세요."
+  changed: "잠금 해제 기능이 꺼졌습니다(%{name}). 비밀번호나 이 기기가 인식하는 정보가 바뀌었습니다. 비밀번호를 입력하고 설정 → 보안에서 다시 켜세요."
+  again: "비밀번호가 바뀌어 잠금 해제 기능이 꺼졌습니다(%{name}). 설정 → 보안에서 다시 켤 수 있습니다."
+  failed: "지금은 사용할 수 없습니다. 비밀번호를 입력하세요."
+  prompt: "NoteChest 잠금 해제"
+  use_password: "비밀번호 사용"
+
+tailscale:
+  title: "Tailscale이 연결되어 있지 않습니다"
+  is_off: "이 기기는 Tailscale을 통해 “%{name}”에 연결하는데, 지금 Tailscale이 꺼져 있습니다. 연결될 때까지 카드가 동기화되지 않습니다."
+  connect: "Tailscale 연결"
+  always: "앞으로 자동으로 연결"
+  connecting: "Tailscale 연결 중…"
+  failed: "Tailscale이 연결되지 않았습니다. 앱을 열어 필요한 것을 확인하세요. 로그인을 요구하거나 설치되어 있지 않을 수 있습니다."
+  failed_linux: "Tailscale이 연결되지 않았습니다. Linux에서는 지정된 운영자만 제어할 수 있습니다. 터미널에서 “sudo tailscale set --operator=$USER”를 한 번 실행한 뒤 다시 시도하세요."
+  when: "Tailscale이 연결되어 있지 않을 때"
+  when_hint: "일부 기기는 Tailscale을 통해 연결합니다."
+  ask: "나에게 묻기"
+  by_itself: "연결하기"
+  nothing: "아무것도 하지 않기"
 
 login:
   title: 로그인
@@ -249,6 +290,27 @@ welcome:
     - [ ] 첫 번째 카드 만들기
     - [ ] 태그로 카드를 정리해 보기
 
+  body_phone: |
+    ## 시작하기
+
+    NoteChest는 메모를 **카드**로 보관합니다. **+** 버튼으로 카드를 만드세요.
+
+    - 도구 모음으로 글자 서식을 지정하세요. 밀면 전체가 보입니다.
+    - 제목은 `# `, 목록은 `- `, 체크리스트는 `[] `를 입력하세요.
+    - 목록의 카드를 길게 누르면 고정, 내보내기, 이동을 할 수 있습니다.
+    - 왼쪽 위 메뉴에 태그, 휴지통, 설정이 있습니다.
+
+    ## 카드 보호하기
+
+    카드 위쪽의 자물쇠로 *읽기 전용*, *비공개*, *암호화*로 만들 수 있습니다.
+
+    ## 다른 기기
+
+    *설정 → 동기화*에서 메모를 누구에게도 맡기지 않고 컴퓨터 같은 다른 기기와 동기화할 수 있습니다.
+
+    - [ ] 첫 카드 만들기
+    - [ ] 태그로 카드 정리해 보기
+
 search:
   placeholder: 카드 검색
   focus: 카드 검색
@@ -257,17 +319,23 @@ nav:
   all: 모든 카드
   favorites: 즐겨찾기
   recycle_bin: 휴지통
-  tags: 태그
+  open: "메뉴 열기"
+  tags: "태그"
   shared: "나와 공유됨"
 
 list:
   count: "카드 %{n}장"
+  count_one: "카드 1장"
   empty: 아직 카드가 없습니다.
+  empty_favorites: "즐겨찾기로 표시한 카드가 여기에 나타납니다."
+  empty_recycle: "삭제한 카드는 휴지통을 비울 때까지 여기에 있습니다."
+  empty_shared: "다른 사람이 공유한 카드가 여기에 나타납니다."
   no_results: 검색과 일치하는 카드가 없습니다.
 
 sort:
   title: 정렬
   manual: 수동 (끌어서 순서 변경)
+  manual_phone: "직접 정한 순서"
   updated: 최근 수정순
   created: 생성일순
   title_asc: 제목순
@@ -279,6 +347,8 @@ card:
   delete_body: "“%{title}” 카드를 휴지통으로 이동할까요? 나중에 복원할 수 있습니다."
   restore: 복원
   pin: 맨 위에 고정
+  move_up: "위로 이동"
+  move_down: "아래로 이동"
   unpin: 고정 해제
   favorite: 즐겨찾기에 추가
   unfavorite: 즐겨찾기에서 제거
@@ -292,7 +362,12 @@ card:
   invalid_content: "이 카드에 저장된 내용을 읽을 수 없습니다. 덮어쓰지 않도록 읽기 전용으로 표시됩니다. 편집하려면 기록에서 버전을 복원하세요."
   saving: 저장 중…
   updated: "%{date}에 저장됨"
+  save_failed: "카드를 저장할 수 없습니다: %{error}. 변경 사항은 유지되며 다음 편집 시 다시 저장합니다."
+  not_unlocked: "암호화된 카드가 잠금 해제되지 않았습니다."
+  delete_failed: "카드를 휴지통으로 옮길 수 없습니다: %{error}"
+  restore_failed: "카드를 복원할 수 없습니다: %{error}"
   words: "%{n}단어"
+  words_one: "단어 1개"
   unlock:
     private: 이 카드는 비공개입니다
     encrypted: 이 카드는 암호화되어 있습니다
@@ -300,12 +375,12 @@ card:
     button: 잠금 해제
     hint: 일정 시간 동안 사용하지 않으면 카드가 다시 잠깁니다.
     wrong: 비밀번호가 올바르지 않습니다.
-    no_password: 잠금 비밀번호가 설정되지 않았습니다. 설정 → 보안에서 지정하세요.
+    no_password: "아직 카드 비밀번호가 없습니다. 설정 → 보안에서 만드세요."
     no_key: "이 카드는 내 키로 공유되지 않았습니다. 소유자에게 다시 공유해 달라고 요청하세요."
   protect:
     tooltip: 카드 보호
     unlock_first: 먼저 카드의 잠금을 해제하세요.
-    needs_password: 먼저 설정 → 보안에서 잠금 비밀번호를 지정하세요.
+    needs_password: "먼저 설정 → 보안에서 카드 비밀번호를 만드세요."
     encrypt_title: 카드 암호화
     encrypt_body: 이 카드를 암호화하려면 비밀번호를 입력하세요. 비밀번호가 없으면 카드를 열 수 없습니다.
     failed: "보호 설정을 변경할 수 없습니다: %{error}"
@@ -317,10 +392,6 @@ card:
     failed: "카드를 삭제할 수 없습니다: %{error}"
   updated_by: "%{date}에 %{name}님이 편집함"
 
-  delete_failed: "카드를 휴지통으로 옮길 수 없습니다: %{error}"
-  not_unlocked: "암호화된 카드가 잠금 해제되지 않았습니다."
-  restore_failed: "카드를 복원할 수 없습니다: %{error}"
-  save_failed: "카드를 저장할 수 없습니다: %{error}. 변경 사항은 유지되며 다음 편집 시 다시 저장합니다."
 tags:
   new: 새 태그…
   edit: 태그 편집
@@ -339,8 +410,8 @@ recycle:
   empty: 휴지통 비우기
   empty_title: 휴지통 비우기
   empty_body: 휴지통의 모든 카드가 영구적으로 삭제됩니다.
-
   empty_failed: "휴지통을 비울 수 없습니다: %{error}"
+
 export:
   markdown: Markdown으로 내보내기
   html: HTML로 내보내기
@@ -353,6 +424,7 @@ export:
 
 backup:
   done: "백업을 %{path}에 저장했습니다"
+  done_phone: "백업을 저장했습니다"
 
 menu:
   settings: 설정
@@ -409,41 +481,52 @@ settings:
   never: 사용 안 함
   "off": "끔"
   seconds: "%{n}초"
+  minute: "1분"
   minutes: "%{n}분"
   tab:
     general: 일반
     editor: 편집기
     security: 보안
     users: 사용자
-    data: 데이터
     ai_services: "AI 서비스"
     ai_assistant: "어시스턴트"
     mcp: "AI 앱(MCP)"
     diagnostics: "진단"
+    sync: "동기화"
+    backups: "백업 및 파일"
   general:
+    looks: "모양"
+    cards: "카드"
+    updates: "업데이트"
+    keyboard: "키보드"
     theme: 테마
     language: 언어
+    language_system: "시스템 언어(%{name})"
     font_size: 편집기 글자 크기
     confirm_delete: 카드를 삭제하기 전에 확인
     check_updates: 시작할 때 업데이트 확인
     check_updates_hint: GitHub에서 새 버전이 있는지만 확인합니다. 어떤 데이터도 전송되지 않습니다.
-    keymap: 키보드 단축키
-    keymap_hint: keymap.json을 편집하면 단축키를 바꿀 수 있습니다. 적용하려면 다시 시작하세요.
-    dictionary: "맞춤법 사전"
-    dictionary_failed: "사전을 설치할 수 없습니다: %{error}"
-    dictionary_installed: "맞춤법 사전을 설치했습니다."
-    dictionary_missing: "%{language} 사전이 설치되지 않았습니다. github.com/wooorm/dictionaries에서 다운로드합니다."
-    install_dictionary: "설치"
-    installing_dictionary: "설치 중…"
     update_channel: "업데이트 채널"
     update_channel_hint: "권장 버전을 선택하거나 아직 오류가 있을 수 있는 미리 보기 버전도 포함하세요. 채널을 바꿔도 이전 버전을 설치하지 않습니다."
     update_latest: "권장 버전 (Latest)"
     update_prerelease: "미리 보기 (Prerelease)"
+    keymap: 키보드 단축키
+    keymap_hint: keymap.json을 편집하면 단축키를 바꿀 수 있습니다. 적용하려면 다시 시작하세요.
+    dictionary: "맞춤법 사전"
+    dictionary_missing: "%{language} 사전이 설치되지 않았습니다. github.com/wooorm/dictionaries에서 다운로드합니다."
+    install_dictionary: "설치"
+    installing_dictionary: "설치 중…"
+    dictionary_installed: "맞춤법 사전을 설치했습니다."
+    dictionary_failed: "사전을 설치할 수 없습니다: %{error}"
   editor:
+    text: "텍스트"
+    spelling: "맞춤법"
+    cards: "카드"
     markdown_shortcuts: Markdown 단축 입력
     markdown_shortcuts_hint: "# , - , [] , **굵게** 등을 입력하면 텍스트 서식이 자동으로 적용됩니다."
     spellcheck: 맞춤법 검사
     spellcheck_hint: 철자가 틀린 단어에 밑줄이 표시됩니다. 오른쪽 클릭으로 추천 단어를 확인하세요.
+    spellcheck_hint_phone: "맞춤법이 틀린 단어에 밑줄이 표시됩니다. 단어를 길게 누르면 추천 단어가 보입니다."
     no_dictionaries: 설치된 사전이 없습니다.
     spell_language: 사전
     search_scope: 검색 범위
@@ -455,31 +538,57 @@ settings:
     history: 카드당 보관할 버전 수
     history_hint: 편집하는 동안 버전은 최대 5분마다 한 번 저장됩니다.
   security:
+    now_asks: "NoteChest를 열 때 비밀번호를 묻습니다."
+    now_open: "NoteChest가 묻지 않고 열립니다. 이 기기를 사용하는 누구나 보호하지 않은 카드를 읽을 수 있습니다."
+    opening: "NoteChest 열기"
+    opening_about: "이 기기에서 들어가는 데 필요한 것입니다."
+    ask: "열 때 비밀번호 묻기"
+    ask_about: "비밀번호를 모르면 어떤 카드도 볼 수 없습니다."
+    ask_several: "여러 사람이 이 NoteChest를 사용하는 동안에는 항상 켜져 있습니다."
+    password: "비밀번호"
     auto_lock: 사용하지 않으면 잠금
     auto_lock_hint: 이 시간 동안 활동이 없으면 비밀번호를 다시 요구합니다.
-    relock: 잠금 해제된 비공개 카드를 숨기기까지의 시간
-    relock_hint: 비공개 및 암호화된 카드는 이 시간 동안 편집하지 않으면 다시 잠깁니다.
-    mask: 비공개 제목의 표시 글자 수
-    mask_hint: 목록에서 제목의 나머지 부분은 가려집니다.
-    lock_modes: 사용 가능한 보호 수준
-    auth_mode: 로그인 모드
-    auth_mode_hint: 이 컴퓨터에서 NoteChest을 여는 방식입니다.
-    auth_one_user: 단일 계정 모드로 전환하기 전에 다른 사용자 계정을 삭제하세요.
-    auth_needs_password: 먼저 아래에서 비밀번호를 지정하세요.
-    auth_changed: 로그인 모드가 변경되었습니다. 다음에 NoteChest을 시작할 때 적용됩니다.
+    several: "여러 사람이 사용"
+    stop_asking: "비밀번호 묻지 않기"
+    stop_asking_body: "이 기기를 사용하는 누구나 NoteChest를 열고 보호하지 않은 카드를 읽을 수 있게 됩니다. 보호된 카드는 계속 비밀번호를 묻습니다."
+    stop_asking_ok: "묻지 않기"
+    cards: "보호된 카드"
+    cards_about: "카드 위쪽의 자물쇠로 비공개 또는 암호화로 표시한 카드입니다. NoteChest가 열려 있어도 닫혀 있습니다."
+    cards_password: "카드 비밀번호"
+    cards_password_none: "아직 만들지 않았습니다. 카드를 보호하려면 필요합니다."
+    cards_password_set: "보호된 카드를 엽니다."
+    cards_password_same: "NoteChest를 여는 비밀번호와 같습니다."
+    cards_password_own: "NoteChest를 여는 비밀번호와 다릅니다."
+    close_again: "다시 닫을 때까지의 시간"
+    close_again_about: "카드에 마지막으로 입력한 때부터 계산합니다."
+    letters: "비공개 제목에서 보이는 글자 수"
+    letters_about: "나머지는 카드 목록에서 숨겨집니다."
+    kinds: "보호 유형"
+    kinds_about: "카드에 선택할 수 있는 유형입니다. 하나를 꺼도 이미 사용 중인 카드는 바뀌지 않습니다."
+    kind:
+      read_only: "실수로 바뀌지 않도록 편집하기 전에 묻습니다. 비밀번호가 필요 없습니다."
+      private: "비밀번호를 입력할 때까지 제목과 내용을 숨깁니다."
+      encrypted: "내용을 암호화하여 저장하기도 합니다. 비밀번호를 잊으면 아무도 복구할 수 없습니다."
+    create: "만들기…"
+    change: "변경…"
+    use_another: "다른 비밀번호 사용…"
+    create_password: "비밀번호 만들기"
+    create_body_opening: "NoteChest와 보호된 카드를 여는 비밀번호입니다. 안전한 곳에 적어 두세요. 누구도 대신 복구할 수 없습니다."
+    create_body_cards: "보호된 카드를 여는 비밀번호입니다. 안전한 곳에 적어 두세요. 누구도 대신 복구할 수 없습니다."
     change_password: 비밀번호 변경
-    lock_password: 잠금 비밀번호
-    password_hint: 이 비밀번호로 비공개 및 암호화된 카드의 잠금을 해제합니다. 변경하면 암호화된 카드가 다시 암호화됩니다.
+    change_body_both: "NoteChest와 보호된 카드를 엽니다."
+    change_body_opening: "NoteChest를 엽니다. 보호된 카드의 비밀번호는 다릅니다."
+    change_cards_password: "카드 비밀번호"
+    change_body_cards: "보호된 카드를 엽니다."
+    change_body_own: "보호된 카드를 엽니다. 모두 같은 비밀번호를 쓰려면 NoteChest를 여는 비밀번호를 새 비밀번호로 입력하세요."
+    change_body_same: "이제 보호된 카드는 자체 비밀번호를 갖고, NoteChest는 지금 비밀번호로 열립니다. 현재 비밀번호는 NoteChest를 여는 비밀번호입니다."
     current_password: 현재 비밀번호
     new_password: 새 비밀번호
     save_password: 비밀번호 저장
-    password_saved: 비밀번호가 변경되었습니다.
-    current_lock_password: "현재 잠금 비밀번호"
-    new_lock_password: "새 잠금 비밀번호"
-    save_lock_password: "잠금 비밀번호 저장"
-    lock_hint_same: "비공개 카드와 암호화된 카드는 로그인 비밀번호로 잠금 해제됩니다. 여기에서 다른 비밀번호를 설정하면 별도의 잠금 비밀번호를 사용합니다. 로그인 비밀번호를 다시 입력하면 하나의 비밀번호로 돌아갑니다."
-    lock_hint_separate: "비공개 카드와 암호화된 카드에 별도의 잠금 비밀번호를 사용 중입니다. 새 잠금 비밀번호로 로그인 비밀번호를 입력하면 두 가지 모두 하나의 비밀번호를 사용합니다."
-    lock_hint_nopw: "이 비밀번호는 비공개 카드와 암호화된 카드를 보호합니다. 사용자마다 각자의 비밀번호가 있습니다."
+    password_saved: "비밀번호를 저장했습니다."
+    auth_one_user: 단일 계정 모드로 전환하기 전에 다른 사용자 계정을 삭제하세요.
+    auth_needs_password: 먼저 아래에서 비밀번호를 지정하세요.
+    auth_changed: "저장했습니다. 다음에 NoteChest를 열 때 적용됩니다."
   users:
     admin: 관리자
     add: 사용자 추가
@@ -490,17 +599,34 @@ settings:
   data:
     moved: "기본 위치에서 옮긴 사용자 지정 폴더입니다."
     command_line: "NoteChest을 시작할 때 --data-dir로 지정한 폴더입니다."
-    location: 데이터 폴더
     portable: 휴대용 모드가 켜져 있습니다.
     standard: 표준 모드입니다.
-    files: "카드와 설정은 notechest.db에, 단축키는 keymap.json에 있으며 둘 다 이 폴더에 있습니다. 모든 것을 유지하려면 폴더 전체를 복사하거나 동기화하세요."
+    phone: "메모는 앱의 비공개 저장소에 있어 다른 앱이 읽을 수 없습니다. 앱을 제거하면 삭제되므로, 보관하려면 사본을 저장하거나 동기화를 사용하세요."
+    files: "카드와 설정은 notechest.db에, 단축키는 keymap.json에 있으며 둘 다 이 폴더에 있습니다. 모두 옮기려면 NoteChest를 닫고 폴더 전체를 복사하세요."
     export: 내보내기
+    backups: "백업"
+    backups_about: "백업은 카드, 첨부 파일, 사용자 등 모든 것의 사본입니다. 암호화 카드는 백업에서도 암호화되어 있고, 나머지는 파일을 가진 누구나 읽을 수 있습니다."
+    daily_about: "NoteChest가 열려 있는 동안 24시간마다 만듭니다."
+    backup_now: "지금 백업"
+    backup_make: "백업하기"
+    restore: "백업으로 되돌리기"
+    restore_about: "지금 있는 모든 것을 대체합니다. NoteChest가 먼저 사본을 저장합니다."
+    restore_choose: "선택…"
+    backup_folder: "백업 폴더"
+    backup_folder_usual: "카드 폴더 안에 있습니다. 다른 디스크가 더 안전합니다."
+    change_folder: "변경…"
+    where: "카드 위치"
+    portable_copy: "USB 드라이브에 담아 가기"
+    portable_copy_about: "NoteChest와 모든 카드가 들어 있는 폴더를 만듭니다. 어떤 컴퓨터에서나 설치 없이 작동합니다."
+    portable_copy_make: "만들기…"
+    empty: "비우기"
+    empty_about: "안에 있는 카드를 영구적으로 삭제합니다."
     export_hint: 비공개 또는 암호화되지 않은 모든 카드를 내보냅니다.
   group:
     app: "앱"
     privacy: "개인 정보 및 보안"
     ai: "AI"
-    data: "데이터"
+    cards: "내 카드"
 
 telemetry:
   ask_title: "NoteChest 개선에 도움을 주시겠어요?"
@@ -569,12 +695,12 @@ ai:
     get_key: "API 키 받기"
     test: "연결 테스트"
     test_ok: "연결되었습니다. 서비스가 응답했습니다."
+    remove_confirm: "%{name}을(를) 제거할까요? 키도 함께 삭제됩니다."
     incomplete: "이름, URL, 모델을 입력하세요."
     not_ready: "설정 누락 (API 키, URL 또는 모델)"
     active: "사용 중"
     use: "사용"
   chat:
-    title: "어시스턴트"
     allow_private: "어시스턴트가 비공개 카드를 읽고 편집하도록 허용"
     encrypted_note: "암호화된 카드는 어떤 AI에도 제공되지 않습니다."
   mcp:
@@ -606,6 +732,7 @@ ai:
     empty: "AI가 아직 아무것도 변경하지 않았습니다."
   services:
     yours: "내 AI 서비스"
+    none_phone: "아직 AI 서비스가 없습니다. 아래에서 하나를 선택하세요. 제공업체의 API 키가 필요합니다."
     none: "아직 AI 서비스가 없습니다. 아래에서 하나를 선택하세요. 클라우드 서비스는 제공업체의 API 키가 필요하고, 로컬 서비스는 이 컴퓨터에서 무료로 실행됩니다."
     ready: "준비됨"
     ready_local: "준비됨(이 컴퓨터에서)"
@@ -636,6 +763,21 @@ chat:
   close: "어시스턴트 숨기기"
   thinking: "작업 중…"
   no_provider: "먼저 설정 → AI에서 AI 서비스를 구성하세요."
+  step_limit: "너무 많은 단계를 거쳐 완료하지 못해 도우미가 중지되었습니다. 필요하면 계속하도록 요청하세요."
+  error:
+    start: "어시스턴트를 시작할 수 없습니다."
+    generic: "어시스턴트가 답변하지 못했습니다."
+    network: "AI 서비스에 연결할 수 없습니다. 인터넷 연결을 확인하세요."
+    timeout: "AI 서비스의 응답이 너무 오래 걸렸습니다. 다시 시도하세요."
+    auth: "AI 서비스가 API 키를 거부했습니다. 설정 → AI에서 확인하세요."
+    insecure_url: "이 AI 서비스는 다른 컴퓨터에서 http://를 사용하므로 키와 카드가 암호화되지 않은 채 전송됩니다. https://를 사용하세요(http://는 localhost에만 허용됩니다)."
+  approval:
+    title: "어시스턴트가 이 작업을 하도록 허용할까요?"
+    approve: "허용"
+    approve_all: "이 대화에서 모두 허용"
+    reject: "거부"
+    declined: "허용되지 않음"
+    more: "외 %{count}개"
   empty: "카드에 관해 무엇이든 물어보세요. 예:"
   example1: "“여행 관련 메모를 찾아서 ‘여행’ 태그를 붙여 줘.”"
   example2: "“회의록 카드를 깔끔한 체크리스트로 바꿔 줘.”"
@@ -656,50 +798,266 @@ chat:
     delete_card: "휴지통으로 이동함"
     restore_card: "카드 복원함"
 
-  step_limit: "너무 많은 단계를 거쳐 완료하지 못해 도우미가 중지되었습니다. 필요하면 계속하도록 요청하세요."
-  error:
-    start: "어시스턴트를 시작할 수 없습니다."
-    generic: "어시스턴트가 답변하지 못했습니다."
-    network: "AI 서비스에 연결할 수 없습니다. 인터넷 연결을 확인하세요."
-    timeout: "AI 서비스의 응답이 너무 오래 걸렸습니다. 다시 시도하세요."
-    auth: "AI 서비스가 API 키를 거부했습니다. 설정 → AI에서 확인하세요."
-    insecure_url: "이 AI 서비스는 다른 컴퓨터에서 http://를 사용하므로 키와 카드가 암호화되지 않은 채 전송됩니다. https://를 사용하세요(http://는 localhost에만 허용됩니다)."
-  approval:
-    title: "어시스턴트가 이 작업을 하도록 허용할까요?"
-    approve: "허용"
-    approve_all: "이 대화에서 모두 허용"
-    reject: "거부"
-    declined: "허용되지 않음"
-    more: "외 %{count}개"
 attachment:
-  no_app: "이 컴퓨터에는 “%{name}”을(를) 열 수 있는 애플리케이션이 없습니다. 이 파일 형식용 프로그램(동영상의 경우 VLC 같은 미디어 플레이어)을 설치한 후 다시 시도하세요."
   not_found: "첨부 파일을 찾을 수 없습니다."
+  no_app: "이 기기에는 “%{name}”을(를) 열 수 있는 앱이 없습니다. 이 파일 형식용 프로그램(동영상은 VLC 같은 플레이어)을 설치하고 다시 시도하세요."
+
 data_operations:
   move_button: "이동…"
+  save_copy: "사본 저장…"
+  from_file: "파일에서…"
   move_tooltip: "데이터베이스, 백업, 설정을 다른 폴더로 복사하고 앞으로 그 폴더를 사용"
   move: "데이터 폴더 이동"
   choose_move: "데이터 폴더를 옮길 위치를 선택하세요"
   move_confirm: "NoteChest이 데이터베이스, 백업, 설정을 %{path}(으)로 복사한 다음 해당 폴더를 사용해 다시 시작합니다. 현재 폴더는 그대로 남습니다. 새 폴더에 모든 것이 있는지 확인한 후 직접 삭제하세요."
   move_unavailable: "휴대용 사본의 데이터 폴더나 --data-dir로 선택한 폴더는 여기에서 옮길 수 없습니다."
   admin_required: "관리자만 전체 모음을 백업할 수 있습니다."
-  backups: "데이터베이스 백업"
-  busy: "모음을 준비하고 있습니다. 잠시 기다려 주세요…"
   choose_backup: "백업 폴더 선택"
-  choose_portable: "NoteChest portable을 만들 상위 폴더 선택"
-  choose_restore: "NoteChest 데이터베이스 백업 선택"
-  contents: "백업에는 모든 사용자, 첨부 파일, 암호화된 카드가 포함됩니다. 기존 암호화는 유지되지만 암호화되지 않은 내용은 암호화하지 않습니다. 시스템 자격 증명 저장소의 AI 키는 포함되지 않습니다."
-  daily: "매일 자동 백업"
-  daily_hint: "NoteChest이 열려 있을 때 24시간마다 백업합니다. 누락된 백업은 로그인 후 실행하며, 사용할 수 없는 대상은 한 시간마다 다시 시도합니다."
   default_backup: "기본 폴더 사용"
-  destination_exists: "대상이 이미 있습니다. 다른 상위 폴더를 선택하세요. 기존 데이터를 덮어쓰지 않습니다."
-  failed: "작업 실패: %{error}"
-  invalid_destination: "대상이 올바른 폴더가 아닙니다."
-  nested_destination: "사용 중인 데이터 폴더와 프로그램 사전 폴더 밖의 대상을 선택하세요."
-  open_backup: "백업 폴더 열기"
-  portable: "포터블 복사본 만들기"
-  portable_confirm: "모든 사용자, 카드, 첨부 파일을 새 'NoteChest portable' 폴더에 복사할까요? 복사본에서는 MCP와 자동 백업이 꺼집니다. 다른 컴퓨터에서는 시스템 저장소의 AI 키를 다시 입력해야 합니다. 컴퓨터를 바꾸기 전에 NoteChest을 닫고 OneDrive 동기화가 끝날 때까지 기다리세요."
-  portable_unsupported: "스토어 또는 패키지 관리자로 설치한 이 버전을 복사하려면 https://github.com/FittyAr/NoteChest/releases에서 포터블 압축 파일을 받으세요."
-  protection_busy: "카드 보호 변경이 완료된 후 다시 시도하세요."
+  daily: "매일 자동 백업"
+  retention: "보관할 자동 백업 수"
+  choose_restore: "NoteChest 데이터베이스 백업 선택"
+  not_a_backup: "이 파일은 NoteChest 백업이 아닙니다."
   restore: "백업 복원"
   restore_confirm: "이 백업으로 모든 사용자, 카드, 첨부 파일, 권한을 바꿀까요? NoteChest이 안전 복사본을 만든 후 다시 시작합니다. 복원된 계정과 비밀번호로 로그인하세요. 모음은 병합되지 않습니다."
-  retention: "보관할 자동 백업 수"
+  portable: "포터블 복사본 만들기"
+  portable_confirm: "모든 사용자, 카드, 첨부 파일을 새 'NoteChest portable' 폴더에 복사할까요? 복사본에서는 MCP와 자동 백업이 꺼집니다. 다른 컴퓨터에서는 시스템 저장소의 AI 키를 다시 입력해야 합니다. 컴퓨터를 바꾸기 전에 NoteChest을 닫고, OneDrive 같은 서비스로 폴더를 동기화한다면 끝날 때까지 기다리세요."
+  choose_portable: "NoteChest portable을 만들 상위 폴더 선택"
+  portable_unsupported: "스토어 또는 패키지 관리자로 설치한 이 버전을 복사하려면 https://github.com/FittyAr/NoteChest/releases에서 포터블 압축 파일을 받으세요."
+  destination_exists: "대상이 이미 있습니다. 다른 상위 폴더를 선택하세요. 기존 데이터를 덮어쓰지 않습니다."
+  invalid_destination: "대상이 올바른 폴더가 아닙니다."
+  nested_destination: "사용 중인 데이터 폴더와 프로그램 사전 폴더 밖의 대상을 선택하세요."
+  protection_busy: "카드 보호 변경이 완료된 후 다시 시도하세요."
+  busy: "모음을 준비하고 있습니다. 잠시 기다려 주세요…"
+  failed: "작업 실패: %{error}"
+
+sync:
+  intro: "기기끼리 직접 통신하거나, 선택한 곳에 서로를 위한 암호화 파일을 남깁니다. NoteChest에는 서버가 없으며 다른 누구도 카드를 받지 않습니다."
+  intro_phone: "기기끼리 직접 통신하거나, 선택한 서버에 서로를 위한 암호화 파일을 남깁니다. NoteChest에는 서버가 없으며 다른 누구도 카드를 받지 않습니다."
+  scope: "카드, 태그, 첨부 파일, 카드 비밀번호가 동기화됩니다. 설정, 기록, AI 키, NoteChest를 여는 비밀번호는 각 기기에 남습니다."
+  now_off: "꺼져 있습니다. 이 기기의 카드는 여기에만 있습니다."
+  start: "동기화 시작"
+  first: "이것이 첫 번째 기기입니다"
+  first_about: "여기 있는 카드로 시작합니다. 다른 기기는 나중에 참여합니다."
+  set_up: "설정하기…"
+  another: "다른 내 기기가 이미 동기화 중입니다"
+  another_about: "그 기기에서 “기기 연결…”을 선택하고 표시된 코드를 여기에 입력하세요. 이 기기에는 카드가 없어야 합니다."
+  with_phrase: "24개 단어가 있습니다"
+  with_phrase_about: "폴더나 서버를 통해 참여하거나, 다른 기기를 잃어버렸을 때 카드를 복구하는 데 사용합니다."
+  enter_phrase: "입력…"
+  what: "동기화되는 항목"
+  devices: "내 기기"
+  ways: "다른 동기화 방법"
+  ways_about: "선택 사항입니다. 폴더나 서버를 쓰면 기기가 동시에 켜져 있지 않아도 되고, 암호화된 카드 사본이 하나 더 생깁니다."
+  use: "사용…"
+  change: "변경…"
+  stop_using: "사용 중지"
+  start_here: "시작"
+  folder_about: "USB 드라이브, 네트워크 폴더, 또는 Syncthing, Google Drive, OneDrive가 최신으로 유지하는 폴더입니다."
+  leave_title: "이 기기 제외"
+  leave_about: "카드는 여기와 다른 기기에 남지만 변경 사항은 더 이상 전달되지 않습니다."
+  place:
+    title: "기기가 만나는 곳"
+    about: "시작할 방법을 하나 고르세요. 나머지는 나중에 추가할 수 있습니다."
+    lan: "로컬 네트워크로 직접"
+    lan_about: "가장 간단합니다. 두 기기가 켜져 있을 때 동기화되며 다른 곳에는 사본이 없습니다. 모두 잃어버리면 카드도 사라집니다."
+    folder: "폴더에서"
+    folder_about: "USB 드라이브, 네트워크 폴더, 또는 Syncthing, Google Drive, OneDrive가 최신으로 유지하는 폴더입니다."
+    server: "WebDAV 서버에서"
+    server_about: "Nextcloud 같은 WebDAV 서버입니다. 서버가 읽을 수 없는 암호화 파일을 보관합니다."
+  choose_folder: "동기화 폴더 선택"
+  other_user: "이 데이터베이스의 다른 사용자가 이미 동기화를 사용 중입니다. 데이터베이스당 한 명만 사용할 수 있습니다."
+  phrase:
+    title: "복구 문구"
+    body: "이 24개 단어를 순서대로 종이나 비밀번호 관리자에 적어 두세요. 폴더나 서버로 참여할 때 필요하며, 모든 기기를 잃어버렸을 때 돌아올 수 있는 유일한 방법입니다. NoteChest는 단어를 보관하지 않으며 다시 보여 주지 않습니다."
+    copy: "복사"
+    written: "적어 두었습니다"
+    check: "확인을 위해 문구에서 다음 단어를 입력하세요:"
+    word: "%{n}번째 단어"
+    wrong_word: "일치하지 않는 단어가 있습니다. 적어 둔 내용을 확인하세요."
+    enter: "24개 단어, 공백으로 구분"
+    invalid: "올바른 복구 문구가 아닙니다. 철자와 순서를 확인하세요."
+  join_body: "첫 번째 기기에서 동기화를 설정하세요. 그런 다음 여기에 그 기기의 복구 문구를 입력하고 같은 폴더나 서버를 선택하세요. 이 컬렉션은 비어 있어야 하며, 첫 번째 기기의 ID와 카드 비밀번호를 이어받습니다."
+  join_button: "폴더 선택 후 참여…"
+  need_key: "이 기기에 동기화 보관함의 키가 없습니다. 계속 동기화하려면 복구 문구를 입력하세요."
+  unlock: "계속"
+  need_place: "동기화가 설정되어 있지만 이 기기에는 동기화할 폴더, 서버, 다른 기기가 없습니다. 하나를 선택하거나 코드로 연결하세요."
+  key_not_kept: "이 기기의 자격 증명 저장소를 사용할 수 없어, 다음에 NoteChest를 시작할 때 복구 문구가 필요합니다."
+  needs_attention: "동기화에 확인이 필요합니다. 설정 → 동기화를 확인하세요."
+  restored:
+    body: "백업을 복원하여 동기화가 일시 중지되었습니다. 어떤 카드를 기준으로 할까요?"
+    newest: "내 기기에서 최신 내용 가져오기"
+    newest_hint: "백업 이후 변경된 카드가 다른 기기에 있는 상태로 돌아옵니다."
+    backup: "이 백업을 모든 곳에서 사용"
+    backup_hint: "모든 기기가 이 백업으로 돌아갑니다. 나중에 만든 카드는 휴지통으로 이동합니다."
+    backup_confirm: "모든 기기의 카드를 이 백업으로 바꿀까요? 이후의 변경 사항은 모든 기기에서 사라지고, 나중에 만든 카드는 휴지통으로 이동합니다."
+  folder: "폴더"
+  dav:
+    title: "WebDAV 서버"
+    intro: "Nextcloud 같은 WebDAV 서버입니다. 암호화 파일을 보관하므로 카드를 읽을 수는 없지만, 언제 바뀌고 용량이 얼마인지는 알 수 있습니다."
+    used: "%{address} (%{user})"
+    join: "WebDAV 서버로 참여…"
+    body: "Nextcloud는 주소만 있으면 됩니다. 다른 서버는 폴더 주소를 입력하세요. 다른 내용이 들어 있으면 NoteChest가 그 안에 전용 폴더를 만듭니다."
+    address: "주소"
+    user: "사용자 이름"
+    password: "비밀번호"
+    password_hint: "서버에 앱 비밀번호 기능이 있으면 NoteChest용으로 하나 만드세요(Nextcloud: 설정 → 보안). 내 비밀번호를 바꾸지 않고 취소할 수 있습니다. 이 기기에 암호화되어 보관됩니다."
+    connect: "연결"
+    paused: "서버가 계정을 잠그지 않도록 NoteChest는 스스로 다시 시도하지 않습니다. 비밀번호를 바꾸거나 “지금 동기화”를 선택하세요."
+    incomplete: "주소, 사용자 이름, 비밀번호를 입력하세요."
+    unencrypted: "암호화되지 않은 연결"
+    unencrypted_confirm: "이 주소는 http://로 시작하므로 로컬 네트워크의 누군가가 전송 중에 서버 비밀번호를 읽을 수 있습니다. 카드는 어쨌든 암호화되어 있습니다. 그 네트워크를 신뢰할 때만 사용하세요."
+    unencrypted_ok: "그래도 사용"
+    error:
+      bad_address: "웹 주소가 아닙니다. https://cloud.example 같은 형식입니다."
+      unencrypted: "주소는 https://로 시작해야 합니다. http://를 쓰면 전송 중에 비밀번호가 읽힐 수 있어 로컬 네트워크 안에서만 가능합니다."
+      login: "서버가 사용자 이름이나 비밀번호를 받아들이지 않습니다."
+      forbidden: "서버가 이 사용자의 쓰기를 허용하지 않습니다."
+      missing: "서버에 그 폴더가 없습니다. 주소를 확인하세요."
+      not_dav: "그 주소에 WebDAV 폴더가 없거나 서버가 목록 보기를 허용하지 않습니다."
+      moved: "서버가 다른 주소로 안내합니다. 내 주소가 맞으면 이것을 사용하세요: %{address}"
+      full: "서버에 남은 공간이 없습니다. 공간을 확보하면 동기화가 자동으로 계속됩니다."
+      too_large: "서버가 이렇게 큰 파일을 받지 않습니다. 첨부 파일일 가능성이 큽니다. 업로드 제한을 늘리세요."
+      certificate: "서버의 인증서가 유효하지 않아 연결이 안전하지 않을 수 있습니다. 내 서버라면 Let's Encrypt 인증서를 사용하거나 자체 인증 기관을 이 기기에 추가하세요. 자체 서명 인증서로는 부족할 수 있습니다."
+      unreachable: "서버에 연결할 수 없습니다. 가능해지면 동기화가 자동으로 계속됩니다."
+      status: "서버가 오류 %{status}(으)로 응답했습니다. 나중에 다시 시도합니다."
+  lan:
+    intro: "두 기기가 같은 네트워크에서 켜져 있고 NoteChest가 열려 있으면 암호화하여 직접 동기화합니다."
+    turn_off: "로컬 네트워크 사용 중지"
+    show_code: "기기 연결…"
+    enter_code: "코드 입력…"
+    code: "코드 또는 초대"
+    address: "다른 기기의 주소(자동으로 찾지 못할 때만)"
+    link_body: "다른 기기에서 설정 → 동기화를 열고 “기기 연결…”을 선택하세요. 그런 다음 표시된 코드를 입력하거나, 다른 네트워크에 있으면 초대를 붙여 넣으세요. 이 경우 이 기기는 실험적 기능인 인터넷과 상대 기기의 릴레이도 사용합니다. 참여하는 컬렉션은 비어 있어야 하며, 상대의 ID와 카드 비밀번호를 이어받습니다."
+    link_button: "연결"
+    linking: "다른 기기를 찾는 중입니다. 이 기기를 들여보낼지 물으면 그 기기에서 허용하세요."
+    bad_code: "코드는 영문자와 숫자 16자입니다. 확인하세요."
+    bad_address: "주소가 아닙니다. 192.168.1.20 같은 형식입니다."
+    code_body: "다른 기기에서 설정 → 동기화를 열고 “코드 입력…”을 선택한 뒤 이 코드를 입력하세요. 10분 동안 한 기기에만 유효합니다."
+    code_address: "찾지 못하면 이 주소도 입력하세요: %{address}"
+    asks: "“%{name}”이(가) 코드를 알고 있으며 카드를 동기화하려고 합니다. 내 기기인가요?"
+    asks_hint: "모든 카드를 받게 됩니다. 보호된 카드는 비밀번호를 입력할 때까지 암호화되어 있습니다."
+    allow: "들여보내기"
+    deny: "아니요"
+    somebody_asks: "연결을 원하는 기기가 있습니다. 설정 → 동기화를 확인하세요."
+    nobody: "아직 없습니다. 여기서 코드를 표시하고 다른 기기에 입력하거나 그 반대로 하세요. 다른 기기가 이 기기와 폴더나 서버를 함께 쓴다면 그 기기에도 필요합니다."
+    add: "기기 추가"
+    add_about: "여기서 코드를 표시하고 다른 기기에 입력하거나 그 반대로 하세요."
+    off_title: "기기끼리 직접 통신하지 않습니다"
+    off_about: "폴더나 서버에서만 만납니다. 직접 통신하면 변경 사항이 바로 도착합니다."
+    turn_on_here: "켜기"
+    away: "찾을 수 없습니다. 꺼져 있거나, NoteChest가 닫혀 있거나, 다른 네트워크에 있을 수 있습니다."
+    refused: "이 기기를 받아들이지 않습니다. 아직 이 기기를 모르거나 그쪽에서 제거되었습니다. 몇 분 뒤에도 그대로면 다시 연결하세요."
+    remove: "제거"
+    remove_confirm: "“%{name}”과(와)의 동기화를 중지할까요? 다른 기기도 이 사실을 알게 되면 중지합니다. 그 기기는 이미 가진 카드를 유지하며, 폴더나 서버도 사용한다면 그 내용을 계속 읽을 수 있습니다."
+    error:
+      not_found: "기기를 찾지 못했습니다. 두 기기가 같은 네트워크에 있고 다른 기기 화면에 코드가 있는지 확인하세요. 방화벽이 NoteChest(포트 51927)를 차단할 수 있습니다. 주소를 입력하면 도움이 될 수 있습니다."
+      not_accepted: "기기는 있지만 그 코드를 받아들이는 기기가 없습니다. 확인하거나 새 코드를 표시하세요."
+      not_local: "로컬 네트워크 주소가 아닙니다."
+      denied: "다른 기기가 이 기기를 들여보내지 않았습니다."
+  internet:
+    title: "인터넷으로"
+    experimental: "실험적"
+    experimental_body: "인터넷 동기화는 실험적 기능입니다. 일부 네트워크에서는 연결되지 않을 수 있습니다. 카드를 백업해 두세요."
+    intro: "꺼져 있습니다. 연결된 기기는 서로 다른 네트워크에서도 암호화하여 직접 만날 수 있습니다."
+    body: "대부분의 네트워크는 외부 접속을 허용하지 않습니다. 릴레이는 직접 운영할 수 있는 작은 서버(iroh-relay)로, 기기가 서로를 찾게 하고 직접 연결할 수 없을 때 전송 내용을 전달합니다. 내용을 읽을 수는 없지만 어떤 기기가 어디서, 언제, 얼마나 통신하는지는 볼 수 있습니다."
+    relay: "내 릴레이 주소(선택 사항)"
+    token: "릴레이 키(요구하는 경우)"
+    no_relay: "릴레이가 없으면 공인 주소가 있는 기기에만 연결할 수 있습니다. NoteChest가 라우터에 공인 주소를 요청합니다. NoteChest는 다른 회사의 릴레이를 사용하지 않습니다."
+    connect: "연결"
+    relay_on: "내 릴레이에 연결됨: %{relay}"
+    relay_away: "릴레이가 지금 응답하지 않습니다: %{relay}. 자동으로 다시 시도합니다."
+    relay_refused: "릴레이가 이 기기를 들여보내지 않습니다: %{relay}. 키를 확인하세요."
+    direct: "릴레이 없음. 이 기기에 공인 주소가 있어 다른 기기가 연결할 수 있습니다."
+    direct_hidden: "릴레이 없음. 이 네트워크에는 공인 주소가 없어 다른 기기가 이 기기에 연결할 수 없지만, 이 기기는 공인 주소가 있는 기기에 연결할 수 있습니다. 내 릴레이가 있으면 어느 네트워크에서나 작동합니다."
+    invite: "다른 기기가 다른 네트워크에 있으면 초대를 복사하여 코드 대신 그곳에 붙여 넣으세요. 신뢰하는 방법으로만 보내세요. 코드가 들어 있고, 릴레이가 키를 요구하면 그 키도 들어 있습니다."
+    copy_invitation: "초대 복사"
+    error:
+      bad_relay: "릴레이 주소가 아닙니다. https://relay.example 같은 형식이며, http://는 로컬 네트워크 안에서만 가능합니다."
+      not_found: "다른 기기에 연결하지 못했습니다. 켜져 있고 화면에 코드가 있으며 릴레이가 작동하는지 확인하세요."
+      turn_on_first: "다른 네트워크에서 온 초대입니다. 먼저 여기서 “인터넷으로”를 켜세요."
+  now: "지금 동기화"
+  leave: "동기화 중지"
+  leave_confirm: "이 기기에서 동기화를 중지할까요? 카드는 여기와, 사용 중인 폴더나 서버, 다른 기기에 남지만 변경 사항은 더 이상 전달되지 않습니다. 이 기기를 다시 동기화하려면 컬렉션이 비어 있어야 합니다."
+  working: "동기화 중…"
+  never: "아직 동기화하지 않음"
+  last: "마지막 동기화: %{time}"
+  unreadable: "아직 읽을 수 없는 파일(도착 중일 수 있음): %{n}"
+  missing: "폴더나 서버에 없는 다른 기기의 파일: %{n}"
+  missing_attachments: "아직 도착하지 않은 첨부 파일: %{n}"
+  leave_conflicts: "버전을 선택하지 않은 카드가 있습니다(%{n}). 각 카드의 다른 버전은 별도 카드가 됩니다. 보호된 카드의 다른 버전은 이 기기에 보관되지 않으므로, 필요하면 먼저 선택하세요."
+  conflicts: "두 버전 중 선택할 카드: %{n}. 목록에 경고 표시가 있습니다."
+  new_conflicts: "카드 하나가 두 기기에서 변경되었습니다. 열어서 버전을 선택하세요. 사라진 내용은 없습니다."
+  conflict:
+    banner: "이 카드는 다른 기기에서도 변경되었습니다."
+    compare: "비교…"
+    title: "이 카드의 두 버전"
+    shown: "지금 표시된 버전"
+    other: "다른 버전, %{date}"
+    keep: "표시된 버전 유지"
+    use: "다른 버전 사용"
+    both: "둘 다 유지"
+    unlock_body: "버전을 비교하려면 카드 비밀번호를 입력하세요."
+    unreadable: "이 버전은 표시할 수 없습니다."
+  error:
+    no_folder: "동기화 폴더를 사용할 수 없습니다. 드라이브에 있으면 연결하세요. 동기화가 자동으로 계속됩니다."
+    no_vault: "그곳에 동기화 보관함이 없습니다. 다른 도구가 파일을 가져온다면 도착할 때까지 기다리세요."
+    vault_exists: "그곳에 이미 동기화 보관함이 있습니다. 다른 곳을 선택하거나 복구 문구로 참여하세요."
+    other_vault: "그곳은 다른 동기화 보관함의 것입니다."
+    wrong_phrase: "복구 문구가 그곳의 보관함과 일치하지 않습니다."
+    not_empty: "이 컬렉션에 이미 카드나 태그가 있습니다(휴지통도 확인하세요). 섞이지 않도록 빈 컬렉션만 참여할 수 있습니다."
+    newer_format: "다른 기기가 더 새로운 버전의 NoteChest를 사용합니다. 계속 동기화하려면 이 기기를 업데이트하세요."
+    no_such_version: "그 버전은 더 이상 없습니다. 다른 기기에서 이미 결정했습니다."
+    locked: "먼저 카드 잠금을 해제하세요."
+    data_folder: "NoteChest 데이터 폴더 밖의 폴더를 선택하세요."
+    other: "동기화 실패: %{error}"
+
+help:
+  about: "“%{name}” 설명"
+  close: "확인했습니다"
+  language: "메뉴와 메시지의 언어입니다. 카드는 번역하지 않습니다.\n“시스템 언어”를 선택하면 이 기기의 언어를 따르고, 번역이 없으면 영어를 사용합니다. 언어를 직접 고르면 기기의 언어가 바뀌어도 유지됩니다."
+  dictionary: "맞춤법 검사에 쓰는 단어 목록입니다. 언어마다 따로 필요합니다.\n한 번 내려받으면 그 뒤로는 인터넷 없이 작동합니다. 텍스트는 어디로도 전송되지 않습니다."
+  confirm_delete: "카드가 휴지통으로 가기 전에 묻습니다.\n끄면 바로 이동합니다. 휴지통을 비우기 전까지는 되돌릴 수 있습니다."
+  updates: "열릴 때 GitHub에 새 버전이 있는지 확인하고 알려 줍니다. 허락할 때만 설치됩니다.\n꺼도 메뉴에서 확인할 수 있습니다."
+  update_channel: "권장: 완성된 버전으로, 일상적인 사용에 알맞습니다.\n미리 보기: 새 기능을 먼저 써 볼 수 있지만 아직 문제가 있을 수 있습니다. 선택한다면 백업하세요."
+  keymap: "모든 키보드 단축키가 담긴 텍스트 파일을 엽니다. 키를 바꾸고 파일을 저장한 뒤 NoteChest를 다시 시작하세요.\n원래 단축키로 돌아가려면 파일을 삭제하세요."
+  markdown: "입력하는 동안 서식을 적용합니다. 예를 들어 줄 처음의 “# ”은 제목을 만들고, “- ”은 목록을 시작하며, **별표 두 개**는 글자를 굵게 합니다.\n이 문자를 입력한 그대로 두려면 끄세요."
+  spellcheck: "사전에 없는 단어에 밑줄을 긋습니다. 밑줄 친 단어의 메뉴를 열면 제안을 보거나 사전에 추가할 수 있습니다.\n이 기기에서 작동하며 텍스트는 어디로도 전송되지 않습니다."
+  default_lock: "새 카드가 처음 갖는 보호입니다. 어느 카드에서나 위쪽 자물쇠로 바꿀 수 있습니다.\n비공개 카드에는 카드 비밀번호가 필요합니다. 먼저 보안에서 만드세요."
+  history: "편집하는 동안 각 카드의 이전 버전을 저장하여 되돌아갈 수 있게 합니다.\n버전이 많을수록 공간을 더 차지합니다. 0이면 아무 버전도 보관하지 않으며, 카드를 닫은 뒤에는 변경을 취소할 수 없습니다."
+  search_scope: "검색 상자가 찾는 범위입니다. 제목만 검색하면 카드가 적게 나오지만 더 정확합니다.\n비공개 카드와 암호화 카드의 내용은 검색하지 않습니다."
+  ask: "끔: NoteChest가 바로 열리며, 이 기기를 손에 든 누구나 카드를 읽을 수 있습니다. 보호된 카드는 닫혀 있습니다.\n켬: 비밀번호를 입력할 때까지 아무것도 보이지 않습니다. 아직 없으면 지금 만듭니다.\n비밀번호를 잊으면 누구도 대신 복구할 수 없습니다."
+  biometric: "손가락이나 얼굴이 비밀번호 입력을 대신합니다. 비밀번호 자체를 대체하지는 않으며, 기기가 본인을 인식하지 못할 때와 이 기능을 다시 켤 때 필요합니다.\nNoteChest는 손가락이나 얼굴을 보지 않습니다. 시스템이 본인인지 여부만 알려 줍니다.\n비밀번호를 바꾸거나, 휴대전화에서 누군가 다른 손가락이나 얼굴을 추가하면 꺼집니다."
+  auto_lock: "이 시간 동안 아무도 NoteChest를 사용하지 않으면 카드를 닫고 비밀번호나 지문을 다시 묻습니다. 휴대전화에서는 다른 앱을 쓰는 시간도 포함됩니다.\n“사용 안 함”을 선택하면 NoteChest를 닫았다가 다시 열 때만 묻습니다."
+  several: "각자 이름, 비밀번호, 다른 사람에게 보이지 않는 자신의 카드를 가집니다. 카드는 하나씩 공유할 수 있습니다.\n한 사람만 쓰도록 되돌리려면 먼저 다른 계정을 제거하세요."
+  registration: "누구나 자기 계정을 만들 수 있도록 로그인 화면에 버튼을 추가합니다. 그들은 내 카드를 볼 수 없습니다.\n꺼져 있으면 사용자 메뉴에서 나만 사람을 추가할 수 있습니다."
+  protected: "잠금은 두 종류입니다. NoteChest의 잠금은 앱 전체를 닫습니다. 카드의 잠금은 NoteChest가 열려 있어도 그 카드만 닫습니다.\n카드를 보호하려면 카드를 열고 위쪽 자물쇠를 누르세요."
+  cards_password: "비공개 카드와 암호화 카드를 엽니다. 보통 NoteChest를 여는 비밀번호와 같지만, 다른 사람이 그것을 아는 경우처럼 필요하면 다른 비밀번호를 쓸 수 있습니다.\n암호화 카드는 이것 없이는 읽을 수 없습니다. 잊으면 내용이 사라집니다."
+  close_again: "보호된 카드를 연 뒤 입력 없이 이 시간이 지나면 자동으로 닫힙니다. 비밀번호를 다시 입력해야 합니다."
+  letters: "알아볼 수 있도록 비공개 카드 제목을 목록에서 몇 글자 보여 줄지 정합니다. 예를 들어 3이면 “은행계좌 정보”가 “은행계• ••”로 표시됩니다.\n0이면 제목 전체가 숨겨집니다."
+  kinds: "읽기 전용: 실수로 변경하는 것을 막습니다. 아무것도 숨기지 않습니다.\n비공개: NoteChest 안에서 카드를 숨기지만, 데이터베이스 파일을 복사한 사람은 읽을 수도 있습니다.\n암호화: 비밀번호 없이는 파일에서조차 어디서도 내용을 읽을 수 없습니다. 비밀번호나 다른 비밀에 알맞습니다."
+  daily: "NoteChest가 열려 있는 동안 하루에 한 번 자동으로 모든 것의 사본을 만듭니다. 그날 닫혀 있었다면 다음에 열 때 만듭니다.\n무언가 삭제되거나 손상되었을 때 되돌리는 방법입니다."
+  retention: "매일 만드는 사본을 몇 개 보관할지 정합니다. 넘으면 가장 오래된 것을 삭제합니다.\n직접 만든 사본은 삭제되지 않습니다."
+  backup_now: "중요한 변경 전처럼 필요할 때 지금 바로 모든 것의 사본을 만듭니다. 매일 백업을 기다리지 않습니다."
+  restore: "카드, 첨부 파일, 사용자, 비밀번호 등 모든 것이 사본을 만든 때로 돌아갑니다. 이후에 한 일은 합쳐지지 않고 대체됩니다.\n마음이 바뀔 때를 대비해 먼저 지금 상태의 사본을 저장한 뒤 다시 시작합니다."
+  backup_folder: "사본을 저장하는 곳입니다. 카드와 같은 디스크에 있는데 디스크가 고장 나면 둘 다 잃습니다. USB 드라이브나 다른 컴퓨터가 더 안전합니다.\n폴더를 사용할 수 없으면 알려 주고 나중에 다시 시도합니다."
+  export: "다른 프로그램에서 열 수 있는 파일을 만듭니다. Markdown과 HTML은 읽기나 게시용, PDF는 인쇄용, JSON은 프로그램용입니다.\n백업이 아닙니다. 비공개 카드와 암호화 카드는 제외됩니다."
+  where: "카드, 첨부 파일, 설정, 사본 등 NoteChest의 모든 것이 있는 폴더입니다. 건드릴 필요가 없습니다.\n옮기면 모두 새 폴더로 복사하고 그 폴더를 사용합니다. 이전 폴더는 삭제할 때까지 남아 있습니다."
+  portable_copy: "다른 컴퓨터에서 아무것도 설치하지 않고 쓸 수 있도록 프로그램과 모든 카드가 담긴 폴더를 만듭니다.\n별도의 사본이므로 거기에 쓴 내용은 자동으로 여기로 돌아오지 않습니다."
+  empty_bin: "휴지통의 카드와 첨부 파일이 이 기기와 동기화되는 기기에서 영구적으로 삭제됩니다. 백업에서만 되찾을 수 있습니다."
+  ai_services: "도우미에는 생각을 맡을 서비스가 필요합니다. 클라우드 서비스는 웹사이트에서 받은 키가 필요하고 보통 사용량에 따라 요금을 받습니다. 내 컴퓨터의 서비스는 무료이고 비공개이지만 성능 좋은 컴퓨터가 필요합니다.\n클라우드 서비스를 쓰면 도우미가 카드에서 읽은 내용이 그 회사로 전송됩니다."
+  ai_private: "켜면 요청할 때 도우미가 비공개 카드를 읽고 바꿀 수 있으며, 그 내용은 사용 중인 AI 서비스로 전송됩니다.\n암호화 카드는 어떤 경우에도 도우미에게 보이지 않습니다."
+  mcp: "NoteChest가 열려 있는 동안 Claude나 편집기 같은 AI 프로그램이 카드를 검색하고 바꿀 수 있게 합니다. 아래에서 만드는 키가 필요합니다.\n이 컴퓨터 안에서만 작동합니다. 용도를 모르면 꺼 두세요."
+  mcp_port: "다른 프로그램이 이 컴퓨터에서 NoteChest를 찾는 번호입니다. 다른 프로그램이 이미 쓰고 있을 때만 바꾸고, 그 프로그램들에서도 함께 바꾸세요."
+  ai_keys: "프로그램마다 들어오려면 키가 필요합니다. 각각 하나씩 만들면 다른 프로그램에 영향 없이 하나만 취소할 수 있습니다.\n“읽기 전용”은 아무것도 바꿀 수 없습니다. 키는 한 번만 표시됩니다."
+  sync_first: "아직 동기화하는 기기가 없으면 선택하세요. NoteChest가 카드의 마스터 키인 24개 단어를 알려 줍니다. 종이에 적어 두세요.\n그런 다음 기기가 만날 곳을 고르고 다른 기기를 추가합니다."
+  sync_another: "이미 있는 기기에 이 기기를 추가하려면 선택하세요. 그중 하나에서 설정 → 동기화를 열고 “기기 연결…”을 선택하면 코드가 표시됩니다. 여기에 입력하세요.\n이 기기에 이미 카드가 있으면 백업하세요. 비어 있을 때만 참여할 수 있습니다."
+  sync_phrase: "24개 단어는 첫 번째 기기를 설정할 때 NoteChest가 알려 준 것입니다. 기기가 폴더나 서버에서 만나거나 모든 기기를 잃어버렸을 때 필요합니다.\n네트워크로 동기화하는 기기가 아직 있다면 그 기기의 코드를 쓰는 편이 더 쉽습니다."
+  sync_devices: "기기가 켜져 있고 같은 네트워크에 있으며 NoteChest가 열려 있으면 중간에 아무도 없이 직접 통신합니다.\n하나가 꺼져 있으면 변경 사항이 나중에 도착합니다. 언제나 쓸 수 있는 사본을 원하면 폴더나 서버를 추가하세요."
+  sync_folder: "모든 기기가 볼 수 있는 폴더에 NoteChest가 암호화 파일을 남깁니다. Syncthing, Google Drive, OneDrive 같은 프로그램이 전달을 맡을 수 있습니다.\n폴더를 보는 사람도 카드를 읽을 수 없습니다. NoteChest가 데이터를 보관하는 폴더는 선택하지 마세요."
+  sync_server: "WebDAV는 Nextcloud와 많은 서버가 지원하는 파일 저장 방식입니다. 주소, 사용자 이름, 비밀번호가 필요합니다. Nextcloud에서는 NoteChest용 앱 비밀번호를 만드세요.\n카드는 이 기기를 떠나기 전에 암호화됩니다."
+  sync_internet: "실험적 기능입니다. 일부 네트워크에서는 연결되지 않을 수 있고 이후 버전에서 바뀔 수 있습니다. 백업해 두고, 안정적인 방법이 필요하면 폴더나 서버를 사용하세요.\n서로 다른 곳에 있는 기기가 서로를 찾게 해 줍니다. 기기를 이어 주는 내 작은 서버인 릴레이가 있을 때 가장 잘 작동합니다.\n기기가 이미 Tailscale 같은 사설 네트워크로 서로 연결된다면 필요 없습니다."
+  relay: "릴레이는 공인 주소가 있는 서버에 직접 설치하는 iroh-relay라는 프로그램입니다. 기기를 서로 소개하고, 직접 연결할 수 없을 때 전송 내용을 읽지 못한 채 전달합니다.\n없으면 비워 두세요. 기기 중 하나에 공인 주소가 있을 때만 작동합니다."
+  relay_key: "다른 사람이 사용하지 못하도록 릴레이에서 “access.shared_token”으로 설정한 텍스트입니다. 릴레이에 설정하지 않았다면 비워 두세요."
+  tailscale: "Tailscale은 기기를 사설 네트워크로 묶는 앱입니다. 기기가 이를 통해 연결되는데 꺼져 있으면 동기화할 수 없습니다.\nNoteChest가 물어보거나, 자동으로 연결하거나, 아무것도 하지 않게 할 수 있습니다."
+  sync_leave: "이 기기가 변경 사항을 주고받는 것을 멈추고 키를 잊습니다. 여기 있는 카드와 다른 기기의 카드는 남습니다.\n다시 사용하려면 카드가 없는 상태로 다시 참여해야 합니다."

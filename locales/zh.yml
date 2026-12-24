@@ -8,13 +8,15 @@ app:
     body: "无法保存打开的卡片：%{error}。如果现在退出，上次保存后的更改将会丢失。"
     quit: "不保存并退出"
   name: NoteChest
+  db_error_title: "NoteChest 无法打开数据库"
   db_error_body: "无法打开数据库 %{path}：%{error}"
   open_keymap_failed: "无法打开快捷键文件：%{error}"
-  db_error_title: "NoteChest 无法打开数据库"
 test:
   greeting: "你好，%{name}！"
 
 editor:
+  a11y:
+    content: "卡片正文"
   placeholder: "开始书写…"
   link:
     title: 插入链接
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: 缩小
     larger: 放大
-    fit: 适应宽度
+    fit: "适应视图"
     keep_ratio: "恢复比例"
+    remove: "移除图片"
   menu:
     cut: 剪切
     copy: 复制
@@ -98,16 +101,16 @@ editor:
     replace_all: 全部替换
   media:
     open_external: "在系统播放器中打开"
-
+    unsupported: "此格式无法在此处播放"
+    malformed: "此文件似乎已损坏"
     failed: "无法开始播放"
     loading: "正在加载…"
-    malformed: "此文件似乎已损坏"
-    unsupported: "此格式无法在此处播放"
   size_units:
     bytes: "%{n} 字节"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: 返回
   next: 下一步
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: 由于程序文件夹不可写，便携模式不可用。
   security:
     none: 无密码
-    none_desc: NoteChest 直接打开。最适合个人电脑。
+    none_desc: "NoteChest 会直接打开。最适合只有你使用此设备的情况。"
     single: 密码
     single_desc: 一个受密码保护的账户。
     multi: 多用户
@@ -194,13 +197,13 @@ wizard:
     display_name: 显示名称
     password: 密码
     confirm: 确认密码
-    lock_password: 锁定密码（可选）
+    lock_password: "卡片密码（可选）"
     lock_password_hint: 用于解锁私密卡片和加密卡片。您可以稍后在设置中设定。
     allow_registration: 允许新用户在登录界面创建账户
   protection:
     intro: 选择卡片可以使用哪些保护级别。
     default: 新卡片的保护级别
-    needs_password: 私密卡片和加密卡片需要锁定密码。请返回设置一个，或稍后在设置中设置。
+    needs_password: "私密和加密卡片需要密码。请返回创建，或稍后在“设置”中创建。"
   appearance:
     intro: 选择一个主题。您可以随时在设置中更改。
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: 密码至少需要 4 个字符。
     password_mismatch: 两次输入的密码不一致。
     portable: 无法启用便携模式
+
+biometric:
+  name:
+    phone: "指纹或面容"
+    windows: "Windows Hello"
+    linux: "指纹"
+  unlock: "使用%{name}解锁"
+  use: "使用%{name}"
+  touch: "请触摸指纹读取器…"
+  hint: "代替输入密码；密码始终可用。密码只保存在此设备上，由硬件密封，直到识别出你。"
+  hint_linux: "代替输入密码。在 Linux 上，NoteChest 无法安全保存密码，因此每次启动 NoteChest 后输入一次，之后即可使用手指。"
+  hint_cards: "用于打开受保护的卡片。NoteChest 本身无需验证即可打开：要更改，请开启“打开时要求密码”。"
+  at_start: "打开 NoteChest 时也要求验证"
+  missing: "此设备尚未设置，或不支持。请在系统设置中设置。"
+  no_password: "目前没有需要解锁的内容。请先开启“打开时要求密码”。"
+  turn_on: "开启"
+  turn_on_body: "输入密码以开启。"
+  done: "完成。从现在起也可以这样解锁。"
+  no_match: "未能识别。请重试，或输入密码。"
+  changed: "%{name}解锁已关闭：你的密码或此设备识别的内容已更改。请输入密码，然后在“设置 → 安全”中重新开启。"
+  again: "由于密码已更改，%{name}解锁已关闭。你可以在“设置 → 安全”中重新开启。"
+  failed: "目前不可用。请输入密码。"
+  prompt: "解锁 NoteChest"
+  use_password: "使用密码"
+
+tailscale:
+  title: "Tailscale 未连接"
+  is_off: "此设备通过 Tailscale 连接“%{name}”，而它现在已关闭。连接之前，你的卡片不会同步。"
+  connect: "连接 Tailscale"
+  always: "以后自动连接"
+  connecting: "正在连接 Tailscale…"
+  failed: "Tailscale 未能连接。请打开它查看需要什么：可能要求你登录，也可能尚未安装。"
+  failed_linux: "Tailscale 未能连接。在 Linux 上它只听从其操作者：请在终端中运行一次“sudo tailscale set --operator=$USER”，然后重试。"
+  when: "Tailscale 未连接时"
+  when_hint: "你通过它连接部分设备。"
+  ask: "询问我"
+  by_itself: "连接"
+  nothing: "什么都不做"
 
 login:
   title: 登录
@@ -249,6 +290,27 @@ welcome:
     - [ ] 创建您的第一张卡片
     - [ ] 试用标签来整理卡片
 
+  body_phone: |
+    ## 入门
+
+    NoteChest 以**卡片**的形式保存你的笔记。点按 **+** 按钮创建一张。
+
+    - 使用工具栏设置文本格式：滑动可查看全部按钮。
+    - 输入 `# ` 创建标题，输入 `- ` 创建列表，输入 `[] ` 创建待办清单。
+    - 长按列表中的卡片可置顶、导出或移动。
+    - 左上角的菜单中有标签、回收站和设置。
+
+    ## 保护你的卡片
+
+    使用卡片顶部的锁，可将其设为*只读*、*私密*或*加密*。
+
+    ## 你的其他设备
+
+    在*设置 → 同步*中，你可以与电脑等其他设备同步，而无需把笔记交给任何人。
+
+    - [ ] 创建第一张卡片
+    - [ ] 试试用标签整理卡片
+
 search:
   placeholder: 搜索卡片
   focus: 搜索卡片
@@ -257,17 +319,23 @@ nav:
   all: 全部卡片
   favorites: 收藏
   recycle_bin: 回收站
-  tags: 标签
+  open: "打开菜单"
+  tags: "标签"
   shared: "与我共享"
 
 list:
   count: "%{n} 张卡片"
+  count_one: "1 张卡片"
   empty: 这里还没有卡片。
+  empty_favorites: "你标为收藏的卡片会显示在这里。"
+  empty_recycle: "你删除的卡片会留在这里，直到清空回收站。"
+  empty_shared: "其他人与你共享的卡片会显示在这里。"
   no_results: 没有与搜索匹配的卡片。
 
 sort:
   title: 排序
   manual: 手动（拖动以重新排序）
+  manual_phone: "自定义顺序"
   updated: 最近修改
   created: 创建日期
   title_asc: 标题
@@ -279,6 +347,8 @@ card:
   delete_body: "将“%{title}”移到回收站？您之后可以将其恢复。"
   restore: 恢复
   pin: 置顶
+  move_up: "上移"
+  move_down: "下移"
   unpin: 取消置顶
   favorite: 添加到收藏
   unfavorite: 从收藏中移除
@@ -292,7 +362,12 @@ card:
   invalid_content: "无法读取此卡片已保存的内容。为避免被覆盖，卡片以只读方式显示；请从历史记录恢复一个版本后再编辑。"
   saving: 正在保存…
   updated: "已保存 %{date}"
+  save_failed: "无法保存卡片：%{error}。更改仍保留在编辑器中，下次编辑时会再次尝试保存。"
+  not_unlocked: "加密卡片尚未解锁。"
+  delete_failed: "无法将卡片移至回收站：%{error}"
+  restore_failed: "无法恢复卡片：%{error}"
   words: "%{n} 字"
+  words_one: "1 字"
   unlock:
     private: 此卡片为私密卡片
     encrypted: 此卡片已加密
@@ -300,12 +375,12 @@ card:
     button: 解锁
     hint: 一段时间无操作后，卡片会再次锁定。
     wrong: 密码错误。
-    no_password: 尚未设置锁定密码。请在 设置 → 安全 中设置。
+    no_password: "卡片还没有密码。请在“设置 → 安全”中创建。"
     no_key: "此卡片未与您的密钥共享。请让卡片所有者重新共享。"
   protect:
     tooltip: 卡片保护
     unlock_first: 请先解锁卡片。
-    needs_password: 请先在 设置 → 安全 中设置锁定密码。
+    needs_password: "请先在“设置 → 安全”中创建卡片密码。"
     encrypt_title: 加密卡片
     encrypt_body: 输入密码以加密此卡片。没有密码将无法打开该卡片。
     failed: "无法更改保护级别：%{error}"
@@ -317,10 +392,6 @@ card:
     failed: "无法删除卡片：%{error}"
   updated_by: "%{name} 于 %{date} 编辑"
 
-  delete_failed: "无法将卡片移至回收站：%{error}"
-  not_unlocked: "加密卡片尚未解锁。"
-  restore_failed: "无法恢复卡片：%{error}"
-  save_failed: "无法保存卡片：%{error}。更改仍保留在编辑器中，下次编辑时会再次尝试保存。"
 tags:
   new: 新建标签…
   edit: 编辑标签
@@ -339,8 +410,8 @@ recycle:
   empty: 清空回收站
   empty_title: 清空回收站
   empty_body: 回收站中的所有卡片都将被永久删除。
-
   empty_failed: "无法清空回收站：%{error}"
+
 export:
   markdown: 导出为 Markdown
   html: 导出为 HTML
@@ -353,6 +424,7 @@ export:
 
 backup:
   done: "备份已保存到 %{path}"
+  done_phone: "备份已保存"
 
 menu:
   settings: 设置
@@ -409,41 +481,52 @@ settings:
   never: 从不
   "off": "关闭"
   seconds: "%{n} 秒"
+  minute: "1 分钟"
   minutes: "%{n} 分钟"
   tab:
     general: 常规
     editor: 编辑器
     security: 安全
     users: 用户
-    data: 数据
     ai_services: "AI 服务"
     ai_assistant: "助手"
     mcp: "AI 应用（MCP）"
     diagnostics: "诊断"
+    sync: "同步"
+    backups: "备份与文件"
   general:
+    looks: "外观"
+    cards: "卡片"
+    updates: "更新"
+    keyboard: "键盘"
     theme: 主题
     language: 语言
+    language_system: "系统语言（%{name}）"
     font_size: 编辑器文字大小
     confirm_delete: 删除卡片前询问
     check_updates: 启动时检查更新
     check_updates_hint: 仅向 GitHub 查询是否有新版本，不会发送任何数据。
-    keymap: 键盘快捷键
-    keymap_hint: 编辑 keymap.json 可更改任意快捷键。重启后生效。
-    dictionary: "拼写词典"
-    dictionary_failed: "无法安装词典：%{error}"
-    dictionary_installed: "拼写词典已安装。"
-    dictionary_missing: "尚未安装 %{language} 的词典。将从 github.com/wooorm/dictionaries 下载。"
-    install_dictionary: "安装"
-    installing_dictionary: "正在安装…"
     update_channel: "更新渠道"
     update_channel_hint: "选择推荐版本，或包含可能仍有错误的预览版本。切换渠道不会安装更早的版本。"
     update_latest: "推荐版本（Latest）"
     update_prerelease: "预览版本（Prerelease）"
+    keymap: 键盘快捷键
+    keymap_hint: 编辑 keymap.json 可更改任意快捷键。重启后生效。
+    dictionary: "拼写词典"
+    dictionary_missing: "尚未安装 %{language} 的词典。将从 github.com/wooorm/dictionaries 下载。"
+    install_dictionary: "安装"
+    installing_dictionary: "正在安装…"
+    dictionary_installed: "拼写词典已安装。"
+    dictionary_failed: "无法安装词典：%{error}"
   editor:
+    text: "文本"
+    spelling: "拼写"
+    cards: "卡片"
     markdown_shortcuts: Markdown 快捷输入
     markdown_shortcuts_hint: "输入 # 、- 、[] 、**粗体** 等内容会自动设置文字格式。"
     spellcheck: 拼写检查
     spellcheck_hint: 拼写错误的单词会加下划线。右键单击可查看建议。
+    spellcheck_hint_phone: "拼写错误的单词会加下划线。长按单词可查看建议。"
     no_dictionaries: 未安装词典。
     spell_language: 词典
     search_scope: 搜索范围
@@ -455,31 +538,57 @@ settings:
     history: 每张卡片保留的版本数
     history_hint: 编辑时，最多每 5 分钟保存一个版本。
   security:
+    now_asks: "NoteChest 打开时会要求输入密码。"
+    now_open: "NoteChest 打开时不会询问。使用此设备的任何人都能阅读你未保护的卡片。"
+    opening: "打开 NoteChest"
+    opening_about: "在此设备上进入所需的条件。"
+    ask: "打开时要求密码"
+    ask_about: "不知道密码的人看不到任何卡片。"
+    ask_several: "多人使用此 NoteChest 时始终开启。"
+    password: "密码"
     auto_lock: 无操作后锁定
     auto_lock_hint: 在此时间内无操作后，会再次要求输入密码。
-    relock: 隐藏已解锁私密卡片的时间
-    relock_hint: 私密卡片和加密卡片在此时间内未编辑后会再次锁定。
-    mask: 私密标题的可见字符数
-    mask_hint: 列表中标题的其余部分会被遮盖。
-    lock_modes: 可用的保护级别
-    auth_mode: 登录模式
-    auth_mode_hint: 在这台电脑上打开 NoteChest 的方式。
-    auth_one_user: 切换到单账户模式前，请先移除其他用户账户。
-    auth_needs_password: 请先在下方设置密码。
-    auth_changed: 登录模式已更改，将在下次启动 NoteChest 时生效。
+    several: "多人使用"
+    stop_asking: "不再要求密码"
+    stop_asking_body: "使用此设备的任何人都将能打开 NoteChest 并阅读你未保护的卡片。受保护的卡片仍会要求密码。"
+    stop_asking_ok: "不再要求"
+    cards: "受保护的卡片"
+    cards_about: "你用卡片顶部的锁标为私密或加密的卡片。即使 NoteChest 已打开，它们也保持关闭。"
+    cards_password: "卡片密码"
+    cards_password_none: "尚未创建。保护卡片时需要。"
+    cards_password_set: "用于打开受保护的卡片。"
+    cards_password_same: "与打开 NoteChest 的密码相同。"
+    cards_password_own: "与打开 NoteChest 的密码不同。"
+    close_again: "多久后重新关闭"
+    close_again_about: "从你最后一次在卡片中输入时算起。"
+    letters: "私密标题的可见字数"
+    letters_about: "其余部分在卡片列表中隐藏。"
+    kinds: "保护类型"
+    kinds_about: "可为卡片选择的类型。关闭某一类型不会改变已使用它的卡片。"
+    kind:
+      read_only: "编辑前先询问，避免意外更改。不需要密码。"
+      private: "在你输入密码之前隐藏标题和内容。"
+      encrypted: "还会以加密形式保存内容。如果忘记密码，没有人能恢复。"
+    create: "创建…"
+    change: "更改…"
+    use_another: "使用其他密码…"
+    create_password: "创建密码"
+    create_body_opening: "它将用于打开 NoteChest 和受保护的卡片。请记在安全的地方：没有人能替你恢复。"
+    create_body_cards: "它将用于打开受保护的卡片。请记在安全的地方：没有人能替你恢复。"
     change_password: 更改密码
-    lock_password: 锁定密码
-    password_hint: 此密码用于解锁私密卡片和加密卡片。更改密码时，加密卡片会重新加密。
+    change_body_both: "用于打开 NoteChest 和受保护的卡片。"
+    change_body_opening: "用于打开 NoteChest。受保护的卡片使用另一个密码。"
+    change_cards_password: "卡片密码"
+    change_body_cards: "用于打开受保护的卡片。"
+    change_body_own: "用于打开受保护的卡片。若想所有地方使用同一个密码，请将打开 NoteChest 的密码设为新密码。"
+    change_body_same: "从现在起，受保护的卡片将有自己的密码，NoteChest 仍使用现在的密码打开。当前密码是打开 NoteChest 的密码。"
     current_password: 当前密码
     new_password: 新密码
     save_password: 保存密码
-    password_saved: 密码已更改。
-    current_lock_password: "当前锁定密码"
-    new_lock_password: "新锁定密码"
-    save_lock_password: "保存锁定密码"
-    lock_hint_same: "私密卡片和加密卡片使用您的登录密码解锁。在此设置不同的密码即可使用单独的锁定密码；再次输入登录密码则恢复为同一个密码。"
-    lock_hint_separate: "您为私密卡片和加密卡片使用了单独的锁定密码。将登录密码输入为新锁定密码，即可两者共用一个密码。"
-    lock_hint_nopw: "此密码用于保护您的私密卡片和加密卡片。每位用户都有自己的密码。"
+    password_saved: "密码已保存。"
+    auth_one_user: 切换到单账户模式前，请先移除其他用户账户。
+    auth_needs_password: 请先在下方设置密码。
+    auth_changed: "已保存。下次打开 NoteChest 时生效。"
   users:
     admin: 管理员
     add: 添加用户
@@ -490,17 +599,34 @@ settings:
   data:
     moved: "自定义文件夹，已从默认位置移出。"
     command_line: "启动 NoteChest 时通过 --data-dir 指定的文件夹。"
-    location: 数据文件夹
     portable: 便携模式已启用。
     standard: 标准模式。
-    files: "你的卡片和设置保存在 notechest.db 中，快捷键保存在 keymap.json 中，二者都在此文件夹内。复制或同步整个文件夹即可保留全部内容。"
+    phone: "你的笔记保存在应用的私有存储中，其他应用无法读取。卸载应用会删除它们：请保存副本或使用同步以保留。"
+    files: "卡片和设置在 notechest.db 中，快捷键在 keymap.json 中，两者都在此文件夹里。要移动全部内容，请在 NoteChest 关闭时复制整个文件夹。"
     export: 导出
+    backups: "备份"
+    backups_about: "备份是所有内容的副本：卡片、附件和用户。加密卡片在其中仍然加密，其余内容可被拥有该文件的人阅读。"
+    daily_about: "NoteChest 打开期间每 24 小时进行一次。"
+    backup_now: "立即备份"
+    backup_make: "备份"
+    restore: "恢复到某个备份"
+    restore_about: "会替换你现在的所有内容。NoteChest 会先保存一份副本。"
+    restore_choose: "选择…"
+    backup_folder: "备份文件夹"
+    backup_folder_usual: "在卡片所在的文件夹内。放在另一个磁盘上更安全。"
+    change_folder: "更改…"
+    where: "卡片的保存位置"
+    portable_copy: "放在 U 盘中携带"
+    portable_copy_about: "创建一个包含 NoteChest 和所有卡片的文件夹，无需安装即可在任何电脑上使用。"
+    portable_copy_make: "创建…"
+    empty: "清空"
+    empty_about: "永久删除其中的卡片。"
     export_hint: 导出所有非私密、非加密的卡片。
   group:
     app: "应用"
     privacy: "隐私与安全"
     ai: "AI"
-    data: "数据"
+    cards: "你的卡片"
 
 telemetry:
   ask_title: "帮助改进 NoteChest？"
@@ -569,12 +695,12 @@ ai:
     get_key: "获取 API 密钥"
     test: "测试连接"
     test_ok: "已连接，服务已响应。"
+    remove_confirm: "移除 %{name}？其密钥也会被删除。"
     incomplete: "请填写名称、URL 和模型。"
     not_ready: "缺少设置（API 密钥、URL 或模型）"
     active: "使用中"
     use: "使用"
   chat:
-    title: "助手"
     allow_private: "允许助手读取和编辑私密卡片"
     encrypted_note: "加密卡片永远不会提供给任何 AI。"
   mcp:
@@ -606,6 +732,7 @@ ai:
     empty: "AI 尚未进行任何更改。"
   services:
     yours: "您的 AI 服务"
+    none_phone: "还没有 AI 服务。请在下方选择一个：需要提供商的 API 密钥。"
     none: "尚未添加 AI 服务。请在下方选择一个：云端服务需要服务商提供的 API 密钥；本地服务在本机上免费运行。"
     ready: "就绪"
     ready_local: "就绪（在本机上）"
@@ -636,6 +763,21 @@ chat:
   close: "隐藏助手"
   thinking: "处理中…"
   no_provider: "请先在“设置 → AI”中配置 AI 服务。"
+  step_limit: "助手执行过多步骤后仍未完成，已停止。需要时请让它继续。"
+  error:
+    start: "无法启动助手。"
+    generic: "助手无法回答。"
+    network: "无法连接到 AI 服务。请检查网络连接。"
+    timeout: "AI 服务响应时间过长。请重试。"
+    auth: "AI 服务拒绝了 API 密钥。请在“设置 → AI”中检查。"
+    insecure_url: "此 AI 服务在另一台计算机上使用 http://，这会以未加密的方式发送你的密钥和卡片。请使用 https://（http:// 仅允许用于 localhost）。"
+  approval:
+    title: "允许助手执行此操作吗？"
+    approve: "允许"
+    approve_all: "在此对话中全部允许"
+    reject: "拒绝"
+    declined: "未获允许"
+    more: "以及另外 %{count} 个"
   empty: "关于您的卡片，尽管提问。例如："
   example1: "“找到我关于旅行的笔记，并给它们加上‘旅行’标签。”"
   example2: "“把会议记录卡片整理成清晰的清单。”"
@@ -656,50 +798,266 @@ chat:
     delete_card: "已移到回收站"
     restore_card: "已恢复卡片"
 
-  step_limit: "助手执行过多步骤后仍未完成，已停止。需要时请让它继续。"
-  error:
-    start: "无法启动助手。"
-    generic: "助手无法回答。"
-    network: "无法连接到 AI 服务。请检查网络连接。"
-    timeout: "AI 服务响应时间过长。请重试。"
-    auth: "AI 服务拒绝了 API 密钥。请在“设置 → AI”中检查。"
-    insecure_url: "此 AI 服务在另一台计算机上使用 http://，这会以未加密的方式发送你的密钥和卡片。请使用 https://（http:// 仅允许用于 localhost）。"
-  approval:
-    title: "允许助手执行此操作吗？"
-    approve: "允许"
-    approve_all: "在此对话中全部允许"
-    reject: "拒绝"
-    declined: "未获允许"
-    more: "以及另外 %{count} 个"
 attachment:
-  no_app: "本机上没有可以打开“%{name}”的应用程序。请安装支持此文件类型的程序（视频可使用 VLC 等媒体播放器），然后重试。"
   not_found: "未找到附件。"
+  no_app: "此设备上没有应用能打开“%{name}”。请安装适用于此类文件的程序（视频可用 VLC 等播放器），然后重试。"
+
 data_operations:
   move_button: "移动…"
+  save_copy: "保存副本…"
+  from_file: "从文件…"
   move_tooltip: "将数据库、备份和设置复制到另一个文件夹，并从此使用该文件夹"
   move: "移动数据文件夹"
   choose_move: "选择数据文件夹的新位置"
   move_confirm: "NoteChest 会将数据库、其备份和你的设置复制到 %{path}，然后使用该文件夹重新启动。当前文件夹保持不变：确认新文件夹中内容齐全后，请自行删除它。"
   move_unavailable: "便携版的数据文件夹或通过 --data-dir 指定的文件夹无法在此移动。"
   admin_required: "只有管理员可以备份整个集合。"
-  backups: "数据库备份"
-  busy: "正在准备集合，请稍候…"
   choose_backup: "选择备份文件夹"
-  choose_portable: "选择用于存放 NoteChest portable 的上级文件夹"
-  choose_restore: "选择 NoteChest 数据库备份"
-  contents: "备份包含所有用户、附件和加密卡片。现有加密会保留，但不会加密原本未加密的内容。不包含保存在系统凭据库中的 AI 密钥。"
-  daily: "每日自动备份"
-  daily_hint: "NoteChest 打开期间每 24 小时备份一次。错过的备份会在登录后执行；无法访问的目标会每小时重试。"
   default_backup: "使用默认文件夹"
-  destination_exists: "目标已存在。请选择其他上级文件夹；现有数据不会被覆盖。"
-  failed: "操作失败：%{error}"
-  invalid_destination: "目标不是有效的文件夹。"
-  nested_destination: "请选择当前数据文件夹及程序词典目录以外的位置。"
-  open_backup: "打开备份文件夹"
-  portable: "创建便携副本"
-  portable_confirm: "要将所有用户、卡片和附件复制到新建的 'NoteChest portable' 文件夹吗？副本中的 MCP 和自动备份将被关闭。在其他计算机上，需要重新输入保存在系统凭据库中的 AI 密钥。切换计算机前，请关闭 NoteChest 并等待 OneDrive 同步完成。"
-  portable_unsupported: "请从 https://github.com/FittyAr/NoteChest/releases 下载便携压缩包，以复制此商店或软件包管理器安装的版本。"
-  protection_busy: "请等待卡片保护设置更改完成，然后重试。"
+  daily: "每日自动备份"
+  retention: "保留的自动备份数量"
+  choose_restore: "选择 NoteChest 数据库备份"
+  not_a_backup: "此文件不是 NoteChest 备份。"
   restore: "恢复备份"
   restore_confirm: "要使用此备份替换所有用户、卡片、附件和权限吗？NoteChest 会先创建安全副本，然后重新启动。请使用恢复后的账户和密码登录。集合不会合并。"
-  retention: "保留的自动备份数量"
+  portable: "创建便携副本"
+  portable_confirm: "要将所有用户、卡片和附件复制到新建的 'NoteChest portable' 文件夹吗？副本中的 MCP 和自动备份将被关闭。在其他计算机上，需要重新输入保存在系统凭据库中的 AI 密钥。切换计算机前，请关闭 NoteChest；如果有 OneDrive 等服务在同步该文件夹，请等待其完成。"
+  choose_portable: "选择用于存放 NoteChest portable 的上级文件夹"
+  portable_unsupported: "请从 https://github.com/FittyAr/NoteChest/releases 下载便携压缩包，以复制此商店或软件包管理器安装的版本。"
+  destination_exists: "目标已存在。请选择其他上级文件夹；现有数据不会被覆盖。"
+  invalid_destination: "目标不是有效的文件夹。"
+  nested_destination: "请选择当前数据文件夹及程序词典目录以外的位置。"
+  protection_busy: "请等待卡片保护设置更改完成，然后重试。"
+  busy: "正在准备集合，请稍候…"
+  failed: "操作失败：%{error}"
+
+sync:
+  intro: "你的设备会相互通信，或在你选择的位置为彼此留下加密文件。NoteChest 没有服务器，其他人都不会得到你的卡片。"
+  intro_phone: "你的设备会相互通信，或在你选择的服务器上为彼此留下加密文件。NoteChest 没有服务器，其他人都不会得到你的卡片。"
+  scope: "会同步卡片、标签、附件和卡片密码。设置、历史记录、AI 密钥以及打开 NoteChest 的密码留在各自的设备上。"
+  now_off: "已关闭。此设备的卡片只在这里。"
+  start: "开始同步"
+  first: "这是第一台设备"
+  first_about: "从你在这里的卡片开始。其他设备稍后加入。"
+  set_up: "设置…"
+  another: "我的另一台设备已在同步"
+  another_about: "在那台设备上选择“关联设备…”，然后在这里输入它显示的代码。此设备上不能有卡片。"
+  with_phrase: "我有 24 个单词"
+  with_phrase_about: "用于通过文件夹或服务器加入，或在丢失其他设备时恢复卡片。"
+  enter_phrase: "输入…"
+  what: "同步的内容"
+  devices: "你的设备"
+  ways: "其他同步方式"
+  ways_about: "可选。使用文件夹或服务器时，设备无需同时开启，并且会多一份加密的卡片副本。"
+  use: "使用…"
+  change: "更改…"
+  stop_using: "停止使用"
+  start_here: "开始"
+  folder_about: "U 盘、网络文件夹，或由 Syncthing、Google Drive 或 OneDrive 保持更新的文件夹。"
+  leave_title: "移出此设备"
+  leave_about: "卡片仍留在此设备和其他设备上，但更改不再传送。"
+  place:
+    title: "设备在哪里会合"
+    about: "选择一种方式开始。其他方式可以稍后添加。"
+    lan: "直接通过局域网"
+    lan_about: "最简单。两台设备同时开启时同步，其他地方没有副本：如果全部丢失，卡片也会丢失。"
+    folder: "在文件夹中"
+    folder_about: "U 盘、网络文件夹，或由 Syncthing、Google Drive 或 OneDrive 保持更新的文件夹。"
+    server: "在 WebDAV 服务器上"
+    server_about: "任何 WebDAV 服务器，例如 Nextcloud。它保存自己无法读取的加密文件。"
+  choose_folder: "选择同步文件夹"
+  other_user: "此数据库的另一位用户已在使用同步。每个数据库只能有一位用户使用。"
+  phrase:
+    title: "你的恢复短语"
+    body: "请按顺序将这 24 个单词写在纸上或存入密码管理器。通过文件夹或服务器加入时需要它们；如果丢失所有设备，它们也是唯一的恢复途径。NoteChest 不会保存，也不会再次显示。"
+    copy: "复制"
+    written: "我已写下"
+    check: "为确认无误，请输入短语中的以下单词："
+    word: "第 %{n} 个单词"
+    wrong_word: "有单词不匹配。请检查你写下的内容。"
+    enter: "24 个单词，用空格分隔"
+    invalid: "这不是有效的恢复短语。请检查拼写和顺序。"
+  join_body: "请在第一台设备上设置同步。然后在这里输入它的恢复短语，并选择相同的文件夹或服务器。此集合必须为空；它将采用第一台设备的身份和卡片密码。"
+  join_button: "选择文件夹并加入…"
+  need_key: "此设备没有你的同步保险库的密钥。请输入恢复短语以继续同步。"
+  unlock: "继续"
+  need_place: "同步已设置，但此设备没有可同步的文件夹、服务器或其他设备。请选择一种，或用代码关联。"
+  key_not_kept: "此设备的凭据存储不可用，因此下次启动 NoteChest 时需要恢复短语。"
+  needs_attention: "同步正在等你处理：请查看“设置 → 同步”。"
+  restored:
+    body: "已恢复一个备份，因此同步已暂停。以哪些卡片为准？"
+    newest: "从我的设备获取最新内容"
+    newest_hint: "备份之后更改的卡片会恢复为其他设备上的样子。"
+    backup: "在所有设备上使用此备份"
+    backup_hint: "所有设备都会回到此备份。之后创建的卡片会移到回收站。"
+    backup_confirm: "用此备份替换所有设备上的卡片？之后的更改会在每台设备上丢失，之后创建的卡片会移到回收站。"
+  folder: "文件夹"
+  dav:
+    title: "WebDAV 服务器"
+    intro: "任何 WebDAV 服务器，例如 Nextcloud。它保存加密文件：无法阅读你的卡片，但能看到更改时间和占用空间。"
+    used: "%{address} (%{user})"
+    join: "通过 WebDAV 服务器加入…"
+    body: "对于 Nextcloud，输入其地址即可。对于其他服务器，请输入文件夹的地址。如果其中有其他内容，NoteChest 会在里面创建自己的文件夹。"
+    address: "地址"
+    user: "用户名"
+    password: "密码"
+    password_hint: "如果服务器支持应用密码，请为 NoteChest 创建一个（在 Nextcloud 中：设置 → 安全）：可以单独撤销，无需更改你的密码。它以加密形式保存在此设备上。"
+    connect: "连接"
+    paused: "NoteChest 不会自动重试，以免服务器锁定你的账户：请更改密码，或选择“立即同步”。"
+    incomplete: "请填写地址、用户名和密码。"
+    unencrypted: "未加密的连接"
+    unencrypted_confirm: "此地址以 http:// 开头，因此局域网中的任何人都可能在传输途中读取服务器密码。卡片仍然是加密的。仅在你信任该网络时使用。"
+    unencrypted_ok: "仍然使用"
+    error:
+      bad_address: "这不是网址。它的形式类似 https://cloud.example。"
+      unencrypted: "地址必须以 https:// 开头。使用 http:// 时密码可能在途中被读取；仅可在局域网内使用。"
+      login: "服务器不接受该用户名或密码。"
+      forbidden: "服务器不允许此用户在那里写入。"
+      missing: "服务器上没有该文件夹。请检查地址。"
+      not_dav: "该地址没有 WebDAV 文件夹，或服务器不允许列出内容。"
+      moved: "服务器指向另一个地址。如果那是你的，请使用：%{address}"
+      full: "服务器空间已满。释放一些空间后，同步会自动继续。"
+      too_large: "服务器不接受这么大的文件，可能是某个附件。请提高其上传限制。"
+      certificate: "服务器的证书无效，因此连接可能不安全。如果是你自己的服务器，请使用 Let's Encrypt 的证书，或将你自己的证书颁发机构添加到此设备；自签名证书可能不够。"
+      unreachable: "无法连接服务器。条件允许时，同步会自动继续。"
+      status: "服务器返回错误 %{status}。稍后重试。"
+  lan:
+    intro: "当两台设备在同一网络中开启且 NoteChest 已打开时，它们会直接加密同步。"
+    turn_off: "停止使用局域网"
+    show_code: "关联设备…"
+    enter_code: "输入代码…"
+    code: "代码或邀请"
+    address: "另一台设备的地址（仅在未自动找到时需要）"
+    link_body: "在另一台设备上打开“设置 → 同步”，选择“关联设备…”。然后输入它显示的代码；如果它在另一个网络中，请粘贴其邀请：此设备随后也会使用互联网（实验性功能）以及对方的中继。加入的集合必须为空；它将采用对方的身份和卡片密码。"
+    link_button: "关联"
+    linking: "正在查找另一台设备。当它询问是否允许此设备加入时，请在那边同意。"
+    bad_code: "代码由 16 个字母和数字组成。请检查。"
+    bad_address: "这不是地址。它的形式类似 192.168.1.20。"
+    code_body: "在另一台设备上打开“设置 → 同步”，选择“输入代码…”，然后输入此代码。有效期 10 分钟，仅限一台设备。"
+    code_address: "如果找不到，请同时输入此地址：%{address}"
+    asks: "“%{name}”知道代码，并想同步你的卡片。它是你的设备吗？"
+    asks_hint: "它将获得你的所有卡片。受保护的卡片在输入密码之前仍保持加密。"
+    allow: "允许加入"
+    deny: "否"
+    somebody_asks: "有设备想要关联：请查看“设置 → 同步”。"
+    nobody: "还没有。在这里显示代码并在另一台设备上输入，或反过来。如果其他设备与此设备共用文件夹或服务器，它们也需要这样做。"
+    add: "添加设备"
+    add_about: "在这里显示代码并在另一台设备上输入，或反过来。"
+    off_title: "你的设备之间没有直接通信"
+    off_about: "它们只在你的文件夹或服务器中会合。直接通信时，更改会立即到达。"
+    turn_on_here: "开启"
+    away: "未找到：它可能已关机、NoteChest 已关闭，或在另一个网络中。"
+    refused: "它不接受此设备：可能还不知道此设备，或已在那边将其移除。如果几分钟后仍无变化，请重新关联。"
+    remove: "移除"
+    remove_confirm: "停止与“%{name}”同步？你的其他设备得知后也会停止。它会保留已有的卡片；如果它也使用该文件夹或服务器，仍可读取其中的内容。"
+    error:
+      not_found: "未找到设备。请确认两台设备在同一网络中，且另一台屏幕上显示着代码。防火墙可能阻止了 NoteChest（端口 51927）；输入地址可能有帮助。"
+      not_accepted: "找到了设备，但没有一台接受该代码。请检查，或显示新的代码。"
+      not_local: "该地址不属于局域网。"
+      denied: "另一台设备没有允许此设备加入。"
+  internet:
+    title: "通过互联网"
+    experimental: "实验性"
+    experimental_body: "通过互联网同步是实验性功能。在某些网络中可能无法连接。请保留卡片的备份。"
+    intro: "已关闭。已关联的设备也可以从不同网络找到彼此，直接并加密地通信。"
+    body: "大多数网络不允许外部进入。中继是一台可以自行搭建的小型服务器（iroh-relay），帮助设备找到彼此，并在无法直接连接时转发它们发送的内容。它无法读取内容，但能看到哪些设备连接、来自哪里、何时以及数据量。"
+    relay: "你的中继地址（可选）"
+    token: "中继的密钥（如果需要）"
+    no_relay: "没有中继时，只能呼叫拥有公网地址的设备；NoteChest 会向路由器请求一个。NoteChest 不使用其他公司的中继。"
+    connect: "连接"
+    relay_on: "已连接到你的中继：%{relay}"
+    relay_away: "中继暂无响应：%{relay}。正在自动重试。"
+    relay_refused: "中继不允许此设备进入：%{relay}。请检查密钥。"
+    direct: "没有中继。此设备有公网地址，因此其他设备可以呼叫它。"
+    direct_hidden: "没有中继。此网络不提供公网地址：其他设备无法呼叫此设备，但它可以呼叫拥有公网地址的设备。使用你自己的中继，就能在任何网络中工作。"
+    invite: "如果另一台设备在其他网络中，请复制邀请并在那边粘贴，代替代码。只用你信任的方式发送：其中包含代码，如果中继需要密钥，还包含该密钥。"
+    copy_invitation: "复制邀请"
+    error:
+      bad_relay: "这不是中继的地址。它的形式类似 https://relay.example；http:// 仅可在局域网内使用。"
+      not_found: "无法连接到另一台设备。请确认它已开启、屏幕上显示着代码，且其中继工作正常。"
+      turn_on_first: "该邀请来自另一个网络。请先在这里开启“通过互联网”。"
+  now: "立即同步"
+  leave: "停止同步"
+  leave_confirm: "停止在此设备上同步？卡片会留在这里、你使用的文件夹或服务器中，以及其他设备上，但更改不再传送。若要再次同步此设备，其集合必须为空。"
+  working: "正在同步…"
+  never: "尚未同步"
+  last: "上次同步：%{time}"
+  unreadable: "暂时无法读取的文件，可能仍在传送：%{n}"
+  missing: "另一台设备的文件不在文件夹或服务器中：%{n}"
+  missing_attachments: "尚未到达的附件：%{n}"
+  leave_conflicts: "有些卡片尚未选择版本（%{n}）。每张卡片的另一个版本将成为单独的卡片。受保护卡片的另一版本不会保留在此设备上：如需保留，请先选择。"
+  conflicts: "有两个版本待选择的卡片：%{n}。它们在列表中带有警告标志。"
+  new_conflicts: "一张卡片在两台设备上都被更改。请打开它选择版本；没有丢失任何内容。"
+  conflict:
+    banner: "此卡片在另一台设备上也被更改。"
+    compare: "比较…"
+    title: "此卡片的两个版本"
+    shown: "当前显示"
+    other: "另一个版本，%{date}"
+    keep: "保留当前显示的"
+    use: "使用另一个"
+    both: "两个都保留"
+    unlock_body: "输入卡片密码以比较版本。"
+    unreadable: "无法显示此版本。"
+  error:
+    no_folder: "同步文件夹不可用。如果它在某个驱动器上，请连接该驱动器；同步会自动继续。"
+    no_vault: "那里没有同步保险库。如果由其他工具传送文件，请等待它们到达。"
+    vault_exists: "那里已有同步保险库。请选择其他位置，或用其恢复短语加入。"
+    other_vault: "该位置属于另一个同步保险库。"
+    wrong_phrase: "恢复短语与那里的保险库不匹配。"
+    not_empty: "此集合已有卡片或标签（也请查看回收站）。只有空集合才能加入，以免混在一起。"
+    newer_format: "另一台设备使用更新版本的 NoteChest。请更新此设备以继续同步。"
+    no_such_version: "该版本已不存在：已在另一台设备上作出选择。"
+    locked: "请先解锁卡片。"
+    data_folder: "请选择 NoteChest 数据文件夹之外的文件夹。"
+    other: "同步失败：%{error}"
+
+help:
+  about: "“%{name}”的作用"
+  close: "知道了"
+  language: "菜单和消息的语言。不会翻译你的卡片。\n选择“系统语言”时，NoteChest 会跟随此设备的语言；如果没有对应翻译，则使用英语。如果你选择了某种语言，即使设备语言改变也会保持不变。"
+  dictionary: "拼写检查使用的单词表。每种语言都需要自己的单词表。\n只需下载一次，之后无需联网。你的文本绝不会发送到任何地方。"
+  confirm_delete: "卡片移到回收站之前先询问你。\n如果关闭，卡片会立即移到那里。在清空回收站之前仍可取回。"
+  updates: "打开时，NoteChest 会向 GitHub 查询是否有新版本并通知你。只有你同意时才会安装。\n如果关闭，仍可从菜单中检查。"
+  update_channel: "推荐：完成的版本，适合日常使用。\n预览：抢先体验新功能，但可能仍有问题。如果选择它，请做好备份。"
+  keymap: "打开包含所有键盘快捷键的文本文件。修改按键，保存文件并重新启动 NoteChest。\n要恢复原来的快捷键，请删除该文件。"
+  markdown: "输入时自动设置格式。例如，行首的“# ”创建标题，“- ”开始列表，**两个星号**使文字加粗。\n如果希望这些字符保持原样，请关闭。"
+  spellcheck: "在词典中没有的单词下加下划线。打开带下划线单词的菜单，可查看建议或将其添加到你的词典。\n在此设备上运行；你的文本不会发送到任何地方。"
+  default_lock: "每张新卡片的初始保护。可在任何卡片中用顶部的锁更改。\n私密卡片需要卡片密码。请先在“安全”中创建。"
+  history: "编辑时，NoteChest 会保存每张卡片的早期版本，以便你返回。\n版本越多，占用空间越大。设为 0 时不保留任何版本，关闭卡片后无法撤销更改。"
+  search_scope: "搜索框的查找范围。仅标题时找到的卡片较少，但更准确。\n私密和加密卡片的内容永远不会被搜索。"
+  ask: "关闭：NoteChest 立即打开，拿到此设备的任何人都能阅读你的卡片。受保护的卡片仍保持关闭。\n开启：输入密码之前什么都看不到。如果还没有密码，现在就创建。\n如果忘记密码，没有人能替你恢复。"
+  biometric: "用手指或面容代替输入密码。它不能取代密码本身：当设备无法识别你，或要重新开启此功能时，仍需要密码。\nNoteChest 永远看不到你的指纹或面容：系统只告诉它是不是你。\n如果你更改密码，或有人在手机上添加了其他指纹或面容，此功能会关闭。"
+  auto_lock: "如果这么长时间没有人使用 NoteChest，它会关闭卡片并再次要求密码或指纹。在手机上，你使用其他应用的时间也计算在内。\n选择“从不”时，只在关闭并重新打开 NoteChest 时要求。"
+  several: "每个人都有自己的名称、密码和卡片，其他人看不到。可以逐张共享卡片。\n要恢复为单人使用，请先移除其他账户。"
+  registration: "在登录界面添加一个按钮，让任何人都能创建自己的账户。他们看不到你的卡片。\n如果关闭，只有你能在“用户”中添加人员。"
+  protected: "有两种不同的锁。NoteChest 的锁会关闭整个应用。卡片的锁只关闭该卡片，即使 NoteChest 已打开。\n要保护卡片，请打开它并点按顶部的锁。"
+  cards_password: "用于打开私密和加密卡片。通常与打开 NoteChest 的密码相同，但也可以使用另一个，例如当其他人知道前者时。\n没有它就无法阅读加密卡片。如果忘记，其内容将丢失。"
+  close_again: "打开受保护的卡片后，如果这么长时间没有在其中输入，它会自动关闭。你需要再次输入密码。"
+  letters: "私密卡片的标题在列表中显示多少个字，以便你辨认。例如设为 3 时，“我的银行账户”显示为“我的银•••”。\n设为 0 时隐藏整个标题。"
+  kinds: "只读：避免意外更改。不隐藏任何内容。\n私密：在 NoteChest 中隐藏卡片，但复制数据库文件的人可能读到它。\n加密：没有密码，在任何地方都无法阅读内容，即使从文件中也不行。适合密码和其他秘密。"
+  daily: "NoteChest 打开期间，每天自动为所有内容制作一次副本。如果当天没有打开，会在下次打开时制作。\n如果有内容被删除或损坏，这就是恢复的途径。"
+  retention: "保留多少份每日副本。超过数量时，会删除最旧的一份。\n你手动制作的副本永远不会被删除。"
+  backup_now: "立即为所有内容制作副本，例如在重要更改之前。不必等待每日备份。"
+  restore: "一切都会恢复到制作副本时的状态：卡片、附件、用户和密码。之后所做的内容会被替换，而不是合并。\nNoteChest 会先保存当前内容的副本，以防你改变主意，然后重新启动。"
+  backup_folder: "副本的保存位置。如果与卡片在同一磁盘上而磁盘损坏，两者都会丢失。U 盘或另一台电脑更安全。\n如果文件夹不可用，NoteChest 会通知你并稍后重试。"
+  export: "创建其他程序可以打开的文件。Markdown 和 HTML 用于阅读或发布，PDF 用于打印，JSON 供程序使用。\n这不是备份：不包含私密和加密卡片。"
+  where: "包含 NoteChest 所有内容的文件夹：卡片、附件、设置和副本。你无需改动它。\n如果移动它，NoteChest 会把所有内容复制到新文件夹并使用新文件夹。旧文件夹会保留，直到你将其删除。"
+  portable_copy: "创建一个包含程序和所有卡片的文件夹，无需安装即可在另一台电脑上使用。\n它是单独的副本：你在其中写的内容不会自动回到这里。"
+  empty_bin: "回收站中的卡片及其附件会在此设备以及与其同步的设备上永久删除。只能从备份中恢复。"
+  ai_services: "助手需要一个负责思考的服务。云端服务需要从其网站获取密钥，通常按使用量收费。你电脑上的服务免费且私密，但需要性能强大的电脑。\n使用云端服务时，助手从卡片中读取的内容会发送给该公司。"
+  ai_private: "如果开启，当你向助手提出要求时，它可以阅读和更改私密卡片，其内容会发送到你使用的 AI 服务。\n在任何情况下都不会向它展示加密卡片。"
+  mcp: "允许其他带 AI 的程序（例如 Claude 或编辑器）在 NoteChest 打开期间搜索和更改卡片。它们需要密钥，可在下方创建。\n仅在此电脑内部有效。如果不知道它的用途，请保持关闭。"
+  mcp_port: "其他程序在此电脑上查找 NoteChest 所用的编号。仅当其他程序已占用时才更改，并在那些程序中一并更改。"
+  ai_keys: "每个程序都需要密钥才能进入。请为每个程序分别创建，这样可以单独撤销而不影响其他程序。\n“只读”不允许它更改任何内容。密钥只显示一次。"
+  sync_first: "如果你的设备都还没有同步，请选择此项。NoteChest 会给你 24 个单词，它们是卡片的主钥匙：请写在纸上。\n然后选择设备会合的位置，并添加其他设备。"
+  sync_another: "选择此项可将此设备加入你已有的设备。在其中一台上打开“设置 → 同步”，选择“关联设备…”。它会显示代码：请在这里输入。\n如果此设备已有卡片，请先备份：只有为空时才能加入。"
+  sync_phrase: "这 24 个单词是设置第一台设备时 NoteChest 给你的。如果设备通过文件夹或服务器会合，或者你丢失了所有设备，就需要它们。\n如果你仍有一台通过网络与其他设备同步的设备，使用它的代码更方便。"
+  sync_devices: "设备开启、处于同一网络且 NoteChest 已打开时，会直接相互通信，没有任何中间方。\n如果其中一台关闭，更改会稍后到达。若想随时都有可用的副本，请添加文件夹或服务器。"
+  sync_folder: "NoteChest 会把加密文件放在所有设备都能看到的文件夹中。可由 Syncthing、Google Drive 或 OneDrive 等程序负责传送。\n看到该文件夹的人无法阅读你的卡片。请勿选择 NoteChest 存放数据的文件夹。"
+  sync_server: "WebDAV 是 Nextcloud 和许多其他服务器都支持的文件存储方式。你需要地址、用户名和密码；在 Nextcloud 中，请为 NoteChest 创建应用密码。\n卡片在离开此设备之前就会加密。"
+  sync_internet: "这是实验性功能：在某些网络中可能无法连接，并且可能在以后的版本中改变。请保留备份；如果需要可靠的方式，请使用文件夹或服务器。\n它让位于不同地方的设备能够找到彼此。配合中继（你自己的一台小型服务器，负责牵线）效果最好。\n如果设备已能通过 Tailscale 等专用网络互相连接，则不需要它。"
+  relay: "中继是一个名为 iroh-relay 的程序，由你安装在拥有公网地址的服务器上。它让设备彼此相识，并在无法直接连接时转发它们发送的内容，但无法读取。\n如果没有中继，请留空：只有在某台设备拥有公网地址时才有效。"
+  relay_key: "你在中继中设为“access.shared_token”的文本，以免其他人使用它。如果你的中继没有设置，请留空。"
+  tailscale: "Tailscale 是把你的设备连接到同一私有网络的应用。如果设备通过它相互连接而它已关闭，就无法同步。\nNoteChest 可以询问你、自动连接它，或什么都不做。"
+  sync_leave: "此设备停止接收和发送更改，并忘记密钥。这里的卡片会保留，其他设备上的也是。\n要重新使用，它必须在没有卡片的情况下再次加入。"

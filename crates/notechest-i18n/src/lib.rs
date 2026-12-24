@@ -6,7 +6,7 @@
 rust_i18n::i18n!("../../locales", fallback = "en");
 
 mod visual;
-pub use visual::{has_rtl, visual};
+pub use visual::{has_rtl, is_visual, visual, visual_words};
 
 /// Locales written right to left.
 const RTL_LOCALES: &[&str] = &["ar", "fa", "he", "ur"];
@@ -37,6 +37,11 @@ pub fn t(key: &str) -> String {
 /// titles, the welcome card) rather than shown directly.
 pub fn t_raw(key: &str) -> String {
     rust_i18n::t!(key).into_owned()
+}
+
+/// [`t_raw`] in a given language.
+pub fn t_raw_in(locale: &str, key: &str) -> String {
+    rust_i18n::t!(key, locale = locale).into_owned()
 }
 
 /// Translate `key`, substitute `%{name}` placeholders and prepare it for display.
@@ -81,12 +86,34 @@ pub fn locale() -> String {
     rust_i18n::locale().to_string()
 }
 
-/// The compiled-in locale closest to the operating system's language, or `"en"`.
-/// Used before anyone has chosen a language (the first-run wizard, sign-in).
+/// What a user who has not chosen a language has: the one of the system.
+pub const SYSTEM_LANGUAGE: &str = "";
+
+static SYSTEM_TAGS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+
+/// Say which languages the user of the system prefers, best first, as BCP 47 tags. For
+/// phones, where only the system's own interfaces know all of them. The first call counts.
+pub fn set_system_languages(tags: Vec<String>) {
+    let _ = SYSTEM_TAGS.set(tags);
+}
+
+/// The compiled-in locale closest to the operating system's languages, or `"en"`.
 pub fn system_locale() -> String {
-    sys_locale::get_locales()
-        .find_map(|tag| best_match(&tag, &available_locales()))
+    let available = available_locales();
+    let told = SYSTEM_TAGS.get().into_iter().flatten().cloned();
+    told.chain(sys_locale::get_locales())
+        .find_map(|tag| best_match(&tag, &available))
         .unwrap_or_else(|| "en".to_owned())
+}
+
+/// The locale for the language of a user: the one they chose, or the one of the system if
+/// they chose none (or one that this version does not have).
+pub fn resolve(language: &str) -> String {
+    if language != SYSTEM_LANGUAGE && available_locales().iter().any(|l| l == language) {
+        language.to_owned()
+    } else {
+        system_locale()
+    }
 }
 
 /// The locale in `available` for a BCP 47 tag such as `es-AR`, `pt_PT` or
@@ -162,6 +189,30 @@ pub fn available_locales() -> Vec<String> {
     v
 }
 
+/// Relative time like "5 min ago" for lists.
+pub fn relative_time(millis: i64) -> String {
+    let now = jiff::Timestamp::now().as_millisecond();
+    let secs = (now - millis).max(0) / 1000;
+    match secs {
+        0..=59 => t("time.just_now"),
+        60..=3599 => t_args("time.minutes_ago", &[("n", &(secs / 60).to_string())]),
+        3600..=86_399 => t_args("time.hours_ago", &[("n", &(secs / 3600).to_string())]),
+        86_400..=604_799 => t_args("time.days_ago", &[("n", &(secs / 86_400).to_string())]),
+        _ => format_date(millis),
+    }
+}
+
+/// `YYYY-MM-DD HH:MM` in local time.
+pub fn format_date(millis: i64) -> String {
+    jiff::Timestamp::from_millisecond(millis)
+        .map(|ts| {
+            ts.to_zoned(jiff::tz::TimeZone::system())
+                .strftime("%Y-%m-%d %H:%M")
+                .to_string()
+        })
+        .unwrap_or_default()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -197,11 +248,64 @@ mod tests {
     }
 
     #[test]
+    fn a_chosen_language_wins_over_the_one_of_the_system() {
+        set_system_languages(vec!["sw-KE".into(), "fr-CA".into(), "de".into()]);
+        // The first one that there is a translation for.
+        assert_eq!(system_locale(), "fr");
+        assert_eq!(resolve(SYSTEM_LANGUAGE), "fr");
+        assert_eq!(resolve("es"), "es");
+        assert_eq!(resolve("en"), "en");
+        assert_eq!(resolve("xx"), "fr");
+    }
+
+    #[test]
     fn substitution_is_single_pass() {
         let args = [("title", "%{count} cards"), ("count", "3")];
         assert_eq!(substitute("%{title}: %{count}", &args), "%{count} cards: 3");
         // Unknown and unterminated placeholders stay as they are.
         assert_eq!(substitute("%{nope} %{count", &args), "%{nope} %{count");
         assert_eq!(substitute("100%{count}%", &args), "1003%");
+    }
+
+    /// The names between `%{` and `}`, sorted.
+    fn placeholders(text: &str) -> Vec<&str> {
+        let mut names: Vec<&str> = text
+            .split("%{")
+            .skip(1)
+            .filter_map(|rest| rest.split_once('}').map(|(name, _)| name))
+            .collect();
+        names.sort_unstable();
+        names
+    }
+
+    #[test]
+    fn every_language_has_every_text() {
+        let messages = |locale: &str| -> std::collections::BTreeMap<String, String> {
+            _rust_i18n_backend()
+                .messages_for_locale(locale)
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(key, text)| (key.into_owned(), text.into_owned()))
+                .collect()
+        };
+        let english = messages("en");
+        assert!(english.len() > 500);
+        let mut wrong = Vec::new();
+        for locale in available_locales() {
+            let texts = messages(&locale);
+            for (key, text) in &english {
+                match texts.get(key) {
+                    None => wrong.push(format!("{locale}: {key} is missing")),
+                    Some(own) if placeholders(own) != placeholders(text) => {
+                        wrong.push(format!("{locale}: {key} has other placeholders"));
+                    }
+                    Some(_) => {}
+                }
+            }
+            for key in texts.keys().filter(|key| !english.contains_key(*key)) {
+                wrong.push(format!("{locale}: {key} is not in English"));
+            }
+        }
+        assert!(wrong.is_empty(), "{}", wrong.join("\n"));
     }
 }

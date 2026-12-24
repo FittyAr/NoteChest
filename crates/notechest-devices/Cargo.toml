@@ -1,0 +1,31 @@
+[package]
+name = "notechest-devices"
+description = "Setting up and running sync on a device, for the desktop and mobile apps of NoteChest"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+gethostname.workspace = true
+notechest-core.workspace = true
+notechest-db.workspace = true
+notechest-i18n.workspace = true
+notechest-sync.workspace = true
+notechest-transport.workspace = true
+parking_lot.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+uuid.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

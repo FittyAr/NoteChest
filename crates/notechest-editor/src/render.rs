@@ -1,23 +1,24 @@
 //! Rendering of the document blocks.
 
-use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu};
+use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, CursorStyle, Entity, ExternalPaths, Hsla,
-    ImageSource, InteractiveElement, IntoElement, MouseButton, ObjectFit, ParentElement, Pixels,
-    Render, SharedString, StatefulInteractiveElement, Styled, StyledImage, TextAlign, Window,
-    canvas, div, img, px,
+    AccessibleAction, AnyElement, App, AppContext as _, Context, CursorStyle, Entity,
+    ExternalPaths, Hsla, ImageSource, InteractiveElement, IntoElement, LongPressEvent, MouseButton,
+    ObjectFit, ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement,
+    Styled, StyledImage, TextAlign, TouchDragEvent, TouchPhase, Window, canvas, div, img, px,
 };
 use notechest_doc::{Align, Attachment, Block, BlockKind, Image, RichText, Table};
 use notechest_i18n::t;
 
 use crate::drag::{DragPreview, DraggedBlock};
 use crate::editor::*;
-use crate::element::{SlotElement, SlotStyle};
+use crate::element::{Access, SlotElement, SlotStyle};
 use crate::media::MediaColors;
-use crate::pos::Slot;
+use crate::pos::{Slot, Slots as _};
+use crate::touch::{self, FitMenu as _, TouchMenu as _};
 
 /// Theme colors and fonts resolved once per frame.
 #[derive(Clone)]
@@ -113,6 +114,7 @@ impl RichEditor {
                 text_align(block.align)
             },
             placeholder: None,
+            access: Access::of(&block.kind, None),
         }
     }
 
@@ -137,6 +139,7 @@ impl RichEditor {
     ) -> AnyElement {
         let selected = self.is_atom_selected(ix);
         let mut style = self.slot_style(block, pal, false);
+        style.access = Access::of(&block.kind, number);
         let indent = px(f32::from(block.indent) * INDENT_PX);
         match &block.kind {
             BlockKind::Paragraph | BlockKind::Heading(_) => {
@@ -239,8 +242,15 @@ impl RichEditor {
             BlockKind::CheckList { checked } => {
                 let checked = *checked;
                 let ent = entity.clone();
+                let access_ent = entity.clone();
                 div()
                     .id(("check", ix))
+                    .role(Role::CheckBox)
+                    .aria_label(block.text.text.clone())
+                    .aria_toggled(checked.into())
+                    .on_a11y_action(AccessibleAction::Click, move |_, _, cx| {
+                        access_ent.update(cx, |e, cx| e.toggle_check(ix, cx));
+                    })
                     .size(px(15.))
                     .mt((lh - px(15.)) / 2.)
                     .rounded(px(3.))
@@ -310,8 +320,14 @@ impl RichEditor {
     ) -> AnyElement {
         let ent = entity.clone();
         let dragged = DraggedBlock::new(entity.entity_id(), ix, block);
+        let alt = match &block.kind {
+            BlockKind::Image(image) => image.alt.clone(),
+            _ => String::new(),
+        };
         div()
             .id(("image", ix))
+            .role(Role::Image)
+            .aria_label(alt)
             .flex()
             .when(block.align == Align::Center, |d| d.justify_center())
             .when(block.align == Align::Right, |d| d.justify_end())
@@ -322,6 +338,8 @@ impl RichEditor {
             .child(
                 div()
                     .id(("image-drag", ix))
+                    .max_w_full()
+                    .min_w_0()
                     .border_2()
                     .rounded(px(4.))
                     .border_color(if selected {
@@ -346,6 +364,8 @@ impl RichEditor {
                             |_, _, _, _| {},
                         )
                         .absolute()
+                        .top_0()
+                        .left_0()
                         .size_full()
                     })
                     .when(selected && !self.is_read_only(), |d| {
@@ -368,25 +388,33 @@ impl RichEditor {
             .map_or((image.width, image.height), |(w, h)| (Some(w), h));
         match loaded {
             Some(data) => {
-                let el = img(ImageSource::Image(data)).max_w_full();
-                match (width, height) {
-                    // Stretched: show exactly the chosen box.
-                    // An explicit ratio stops GPUI from imposing the image's own.
-                    (Some(w), Some(h)) => el
-                        .object_fit(ObjectFit::Fill)
-                        .aspect_ratio(w / h.max(1.))
-                        .w(px(w))
-                        .h(px(h))
-                        .into_any_element(),
-                    (Some(w), None) => el
-                        .object_fit(ObjectFit::Contain)
-                        .w(px(w))
-                        .into_any_element(),
-                    _ => el
-                        .object_fit(ObjectFit::Contain)
-                        .w_full()
-                        .into_any_element(),
-                }
+                let el = img(ImageSource::Image(data.data));
+                // The box to fill: the chosen one, or the picture's own.
+                let (w, h) = match (width, height, data.size) {
+                    (Some(w), Some(h), _) => (w, h),
+                    (Some(w), None, Some((nw, nh))) => (w, w * nh / nw),
+                    (None, _, Some(own)) => {
+                        crate::image_resize::visible_size(own, self.window_height)
+                    }
+                    (w, _, None) => {
+                        return el
+                            .object_fit(ObjectFit::Contain)
+                            .max_w_full()
+                            .map(|el| match w {
+                                Some(w) => el.w(px(w)),
+                                None => el.w_full(),
+                            })
+                            .into_any_element();
+                    }
+                };
+                // GPUI fixes the height of a picture from its own pixels, so one wider than
+                // the card would overflow it or lose its shape: the box around it shrinks.
+                div()
+                    .w(px(w))
+                    .max_w_full()
+                    .aspect_ratio(w / h.max(1.))
+                    .child(el.object_fit(ObjectFit::Fill).size_full())
+                    .into_any_element()
             }
             None => div()
                 .p(px(16.))
@@ -433,8 +461,18 @@ impl RichEditor {
         }
         let ent = entity.clone();
         let ent2 = entity.clone();
+        let access_ent = entity.clone();
         h_flex()
             .id(("attachment", ix))
+            .role(Role::Button)
+            .aria_label(format!(
+                "{}, {}",
+                att.file_name,
+                crate::util::format_size(att.size)
+            ))
+            .on_a11y_action(AccessibleAction::Click, move |_, _, cx| {
+                access_ent.update(cx, |e, cx| e.open_attachment(ix, cx));
+            })
             .when_some(dragged, |d, dragged| {
                 d.on_drag(dragged, |d: &DraggedBlock, _, _, cx| {
                     cx.new(|_| DragPreview(d.label.clone()))
@@ -449,7 +487,9 @@ impl RichEditor {
             .cursor(CursorStyle::PointingHand)
             .on_mouse_down(MouseButton::Left, move |ev, window, cx| {
                 cx.stop_propagation();
-                if ev.click_count >= 2 {
+                // On a phone a tap opens it. Selecting it would only bring the keyboard over
+                // it; Backspace from the next line still removes it.
+                if ev.click_count >= 2 || touch::PHONE {
                     ent2.update(cx, |e, cx| e.open_attachment(ix, cx));
                 } else {
                     ent.update(cx, |e, cx| e.select_atom(ix, window, cx));
@@ -483,7 +523,12 @@ impl RichEditor {
             let header = r == 0 && table.header;
             let mut line = h_flex().w_full().items_stretch();
             for (c, cell) in row.iter().enumerate() {
-                let st = self.slot_style(&Block::paragraph(""), pal, header);
+                let mut st = self.slot_style(&Block::paragraph(""), pal, header);
+                st.access.role = if header {
+                    Role::ColumnHeader
+                } else {
+                    Role::Cell
+                };
                 line = line.child(
                     div()
                         .flex_1()
@@ -497,17 +542,27 @@ impl RichEditor {
             }
             rows = rows.child(
                 div()
+                    .id(("table-row", r))
+                    .role(Role::Row)
                     .when(r > 0, |d| d.border_t_1().border_color(pal.border))
                     .child(line),
             );
         }
-        div().ml(indent).py(px(4.)).child(rows).into_any_element()
+        div()
+            .id(("table", ix))
+            .role(Role::Table)
+            .ml(indent)
+            .py(px(4.))
+            .child(rows)
+            .into_any_element()
     }
 
     /// The three resize handles of a selected image.
     fn resize_handles(ix: usize, color: Hsla, entity: &Entity<Self>) -> Vec<AnyElement> {
         use crate::image_resize::{HANDLE, Handle};
-        let half = HANDLE / 2.;
+        // What answers is larger than what is drawn where fingers point.
+        let area = touch::target(f32::from(HANDLE));
+        let half = area / 2.;
         [
             (Handle::Right, "resize-r", CursorStyle::ResizeLeftRight),
             (Handle::Bottom, "resize-b", CursorStyle::ResizeUpDown),
@@ -520,15 +575,58 @@ impl RichEditor {
         .into_iter()
         .map(|(handle, id, cursor)| {
             let ent = entity.clone();
+            let touched = entity.clone();
             let el = div()
                 .id((id, ix))
                 .absolute()
-                .size(HANDLE)
-                .rounded(px(2.))
-                .bg(color)
-                .border_1()
-                .border_color(gpui_kit::white())
+                .size(area)
+                .flex()
+                .items_center()
+                .justify_center()
                 .cursor(cursor)
+                .child(
+                    div()
+                        .size(if touch::touch() { HANDLE * 1.6 } else { HANDLE })
+                        .rounded(px(2.))
+                        .bg(color)
+                        .border_1()
+                        .border_color(gpui_kit::white()),
+                )
+                .child(
+                    // Claim the finger before the window turns its movement into scrolling.
+                    canvas(
+                        |_, _, _| {},
+                        move |bounds, _, window, _| {
+                            window.on_mouse_event(move |ev: &TouchDragEvent, phase, window, cx| {
+                                let started = ev.phase == TouchPhase::Started;
+                                if !phase.bubble()
+                                    || (started
+                                        && (window.default_prevented()
+                                            || !bounds.contains(&ev.start_position)))
+                                {
+                                    return;
+                                }
+                                if touched.update(cx, |e, cx| {
+                                    e.touch_image_handle(
+                                        ix,
+                                        handle,
+                                        ev.phase,
+                                        ev.start_position,
+                                        ev.position,
+                                        cx,
+                                    )
+                                }) {
+                                    window.prevent_default();
+                                    cx.stop_propagation();
+                                }
+                            });
+                        },
+                    )
+                    .absolute()
+                    .top_0()
+                    .left_0()
+                    .size_full(),
+                )
                 .on_mouse_down(MouseButton::Left, move |ev, _, cx| {
                     cx.stop_propagation();
                     ent.update(cx, |e, cx| e.start_image_drag(ix, handle, ev.position, cx));
@@ -541,6 +639,30 @@ impl RichEditor {
             .into_any_element()
         })
         .collect()
+    }
+
+    /// A long press opens the menu without a click before it: what the menu is about has to be
+    /// what the finger is on. The menu is built after every listener ran.
+    fn long_press(entity: &Entity<Self>) -> impl IntoElement + use<> {
+        let entity = entity.clone();
+        canvas(
+            |_, _, _| {},
+            move |bounds, _, window, _| {
+                window.on_mouse_event(move |ev: &LongPressEvent, phase, window, cx| {
+                    if phase.bubble()
+                        && ev.phase == TouchPhase::Started
+                        && !window.default_prevented()
+                        && bounds.contains(&ev.start_position)
+                    {
+                        entity.update(cx, |e, cx| e.point_menu_at(ev.start_position, window, cx));
+                    }
+                });
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
     }
 
     /// Wrap a block so images and attachments can be dropped before it.
@@ -560,62 +682,72 @@ impl RichEditor {
     fn context_menu(editor: &Entity<RichEditor>, menu: PopupMenu, cx: &App) -> PopupMenu {
         let e = editor.read(cx);
         let mut menu = menu.action_context(e.focus_handle.clone());
-        if let Some((_, suggestions)) = e.spelling_suggestions() {
+        if !e.is_read_only()
+            && let Some((_, suggestions)) = e.spelling_suggestions()
+        {
             if suggestions.is_empty() {
                 menu = menu.label(t("editor.menu.no_suggestions"));
             }
             for s in suggestions {
-                menu = menu.menu(s.clone(), Box::new(ReplaceWord(s)));
+                menu = menu.entry(s.clone(), Box::new(ReplaceWord(s)));
             }
             menu = menu
-                .menu(
+                .entry(
                     t("editor.menu.add_to_dictionary"),
                     Box::new(AddWordToDictionary),
                 )
                 .separator();
         }
+        if !e.is_read_only() && e.selected_image() {
+            menu = menu
+                .entry(t("editor.image.smaller"), Box::new(ImageSmaller))
+                .entry(t("editor.image.larger"), Box::new(ImageLarger))
+                .entry(t("editor.image.fit"), Box::new(ImageFit))
+                .entry(t("editor.image.keep_ratio"), Box::new(ImageKeepRatio))
+                .entry(t("editor.image.remove"), Box::new(Backspace))
+                .separator();
+        }
+        // What cannot be changed offers no changes.
+        let edits = !e.is_read_only();
         menu = menu
-            .menu(t("editor.menu.cut"), Box::new(Cut))
-            .menu(t("editor.menu.copy"), Box::new(Copy))
-            .menu(t("editor.menu.paste"), Box::new(Paste))
-            .menu(t("editor.menu.paste_plain"), Box::new(PastePlain))
+            .when(edits, |m| m.entry(t("editor.menu.cut"), Box::new(Cut)))
+            .entry(t("editor.menu.copy"), Box::new(Copy))
+            .when(edits, |m| {
+                m.entry(t("editor.menu.paste"), Box::new(Paste))
+                    .entry(t("editor.menu.paste_plain"), Box::new(PastePlain))
+            })
             .separator()
-            .menu(t("editor.menu.select_all"), Box::new(SelectAll));
+            .entry(t("editor.menu.select_all"), Box::new(SelectAll));
         if e.link_at_caret().is_some() {
             menu = menu
                 .separator()
-                .menu(t("editor.menu.open_link"), Box::new(OpenLinkAtCaret))
-                .menu(t("editor.toolbar.remove_link"), Box::new(RemoveLink));
+                .entry(t("editor.menu.open_link"), Box::new(OpenLinkAtCaret))
+                .when(edits, |m| {
+                    m.entry(t("editor.toolbar.remove_link"), Box::new(RemoveLink))
+                });
         }
-        if e.in_table() {
+        if edits && e.in_table() {
             menu = menu
                 .separator()
-                .menu(t("editor.table.row_above"), Box::new(TableInsertRowAbove))
-                .menu(t("editor.table.row_below"), Box::new(TableInsertRowBelow))
-                .menu(t("editor.table.col_left"), Box::new(TableInsertColumnLeft))
-                .menu(
+                .entry(t("editor.table.row_above"), Box::new(TableInsertRowAbove))
+                .entry(t("editor.table.row_below"), Box::new(TableInsertRowBelow))
+                .entry(t("editor.table.col_left"), Box::new(TableInsertColumnLeft))
+                .entry(
                     t("editor.table.col_right"),
                     Box::new(TableInsertColumnRight),
                 )
-                .menu(t("editor.table.delete_row"), Box::new(TableDeleteRow))
-                .menu(t("editor.table.delete_col"), Box::new(TableDeleteColumn))
-                .menu(t("editor.table.toggle_header"), Box::new(TableToggleHeader))
-                .menu(t("editor.table.delete"), Box::new(TableDelete));
-        }
-        if e.selected_image() {
-            menu = menu
-                .separator()
-                .menu(t("editor.image.smaller"), Box::new(ImageSmaller))
-                .menu(t("editor.image.larger"), Box::new(ImageLarger))
-                .menu(t("editor.image.fit"), Box::new(ImageFit))
-                .menu(t("editor.image.keep_ratio"), Box::new(ImageKeepRatio));
+                .entry(t("editor.table.delete_row"), Box::new(TableDeleteRow))
+                .entry(t("editor.table.delete_col"), Box::new(TableDeleteColumn))
+                .entry(t("editor.table.toggle_header"), Box::new(TableToggleHeader))
+                .entry(t("editor.table.delete"), Box::new(TableDelete));
         }
         menu
     }
 }
 
 impl Render for RichEditor {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+        self.window_height = window.viewport_size().height;
         self.refresh_spelling(cx);
         // Drop layouts of slots that no longer exist; paint refills the rest.
         self.prune_layouts();
@@ -689,8 +821,32 @@ impl Render for RichEditor {
             .track_scroll(&self.scroll)
             .child(content);
 
+        // While editing, the value is the caret's paragraph, so a screen reader echoes what is
+        // typed without reading the whole card again.
+        let value = (!read_only && window.is_a11y_active())
+            .then(|| self.model.doc.slot_text(self.model.caret().slot))
+            .flatten()
+            .map(|text| text.text.clone());
+        let access_ent = entity.clone();
         let root = div()
             .id("rich-editor")
+            .role(if read_only {
+                Role::Document
+            } else if self.single_line {
+                Role::TextInput
+            } else {
+                Role::MultilineTextInput
+            })
+            .aria_label(
+                self.accessible_name
+                    .clone()
+                    .unwrap_or_else(|| t("editor.a11y.content")),
+            )
+            .when_some(value, |d, value| d.aria_value(value))
+            .on_a11y_action(AccessibleAction::Focus, move |_, window, cx| {
+                let focus = access_ent.read(cx).focus_handle.clone();
+                focus.focus(window, cx);
+            })
             .key_context(KEY_CONTEXT)
             .track_focus(&self.focus_handle)
             .relative()
@@ -706,6 +862,7 @@ impl Render for RichEditor {
                 this.insert_files(paths.paths().to_vec(), cx);
             }))
             .child(scroll)
+            .child(Self::long_press(&entity))
             .when(!self.single_line, |root| {
                 root.vertical_scrollbar(&self.scroll)
             })
@@ -713,7 +870,7 @@ impl Render for RichEditor {
         let root = root.children(self.render_slash(cx));
         let editor = entity.clone();
         let root = Self::bind_actions(root, cx)
-            .context_menu(move |menu, _window, cx| Self::context_menu(&editor, menu, cx));
+            .touch_menu(move |menu, _window, cx| Self::context_menu(&editor, menu, cx));
         v_flex()
             .size_full()
             .children(self.render_find_bar(cx))

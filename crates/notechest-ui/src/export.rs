@@ -10,6 +10,7 @@ use notechest_doc::{Document, MarkdownOptions};
 use notechest_i18n::{t, t_args};
 use serde::Serialize;
 
+use crate::host::Host;
 use crate::state::{AppState, DbBlobs};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -108,6 +109,16 @@ pub fn export_card(
     window: &mut Window,
     cx: &mut App,
 ) {
+    if let Some(host) = crate::host::get() {
+        let blobs = DbBlobs::new(AppState::db(cx));
+        let task = cx.background_spawn(async move {
+            let bytes = render(format, &title, &doc, &blobs, false)?;
+            let name = format!("{}.{}", file_name(&title), format.extension());
+            hand_over(host, &name, &bytes)
+        });
+        tell_when_done(task, window, cx);
+        return;
+    }
     let dir = directories::UserDirs::new()
         .and_then(|d| d.document_dir().map(Path::to_owned))
         .unwrap_or_else(|| PathBuf::from("."));
@@ -128,8 +139,69 @@ pub fn export_card(
         .detach();
 }
 
-/// Export every live card of the user into a folder. Encrypted and private cards are skipped.
+/// Let the user of a phone keep `bytes` as a file, wherever they choose. `None` if they
+/// changed their mind. Blocks.
+fn hand_over(host: &Host, name: &str, bytes: &[u8]) -> anyhow::Result<Option<PathBuf>> {
+    let mut file = tempfile::NamedTempFile::new_in(&host.cache)?;
+    std::io::Write::write_all(&mut file, bytes)?;
+    let kept = (host.save_file)(file.path(), name).map_err(anyhow::Error::msg)?;
+    Ok(kept.then(|| name.into()))
+}
+
+fn tell_when_done(
+    task: gpui_kit::Task<anyhow::Result<Option<PathBuf>>>,
+    window: &mut Window,
+    cx: &mut App,
+) {
+    window
+        .spawn(cx, async move |cx| {
+            if let Some(result) = task.await.transpose() {
+                let _ = cx.update(|window, cx| notify_done(window, cx, result));
+            }
+        })
+        .detach();
+}
+
+/// `dir` as one file.
+fn zipped(dir: &Path) -> anyhow::Result<Vec<u8>> {
+    fn add(
+        zip: &mut zip::ZipWriter<std::io::Cursor<Vec<u8>>>,
+        dir: &Path,
+        inside: &str,
+    ) -> anyhow::Result<()> {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let name = format!("{inside}{}", entry.file_name().to_string_lossy());
+            if entry.file_type()?.is_dir() {
+                add(zip, &entry.path(), &format!("{name}/"))?;
+            } else {
+                zip.start_file(name, zip::write::SimpleFileOptions::default())?;
+                std::io::Write::write_all(zip, &std::fs::read(entry.path())?)?;
+            }
+        }
+        Ok(())
+    }
+    let mut zip = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    add(&mut zip, dir, "")?;
+    Ok(zip.finish()?.into_inner())
+}
+
+/// Export every live card of the user into a folder, or into one file on a phone, which has
+/// no folders to give. Encrypted and private cards are skipped.
 pub fn export_all(owner: UserId, format: Format, window: &mut Window, cx: &mut App) {
+    if let Some(host) = crate::host::get() {
+        let db = AppState::db(cx);
+        let task = cx.background_spawn(async move {
+            let base = tempfile::tempdir_in(&host.cache)?;
+            let (dir, _) = export_into(&db, owner, format, base.path())?;
+            let name = dir
+                .file_name()
+                .map_or_else(|| "NoteChest".into(), |n| n.to_string_lossy());
+            hand_over(host, &format!("{name}.zip"), &zipped(&dir)?)
+        });
+        tell_when_done(task, window, cx);
+        return;
+    }
     let rx = cx.prompt_for_paths(PathPromptOptions {
         files: false,
         directories: true,
@@ -145,75 +217,7 @@ pub fn export_all(owner: UserId, format: Format, window: &mut Window, cx: &mut A
             let Some(base) = paths.into_iter().next() else {
                 return;
             };
-            let task = cx.background_spawn(async move {
-                let stamp = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
-                let dir = base.join(format!("NoteChest export {stamp}"));
-                std::fs::create_dir_all(&dir)?;
-                let blobs = DbBlobs::new(db.clone());
-                let tags = db.list_tags(owner)?;
-                let summaries = db.list_cards(owner, &CardFilter::default())?;
-                let mut skipped = 0;
-                let mut json_cards = Vec::new();
-                let mut docs = Vec::new();
-                for s in &summaries {
-                    if s.lock_mode.hides_content() {
-                        skipped += 1;
-                        continue;
-                    }
-                    let card = db.card(s.id)?;
-                    let doc = Document::from_json(&card.content).unwrap_or_default();
-                    docs.push((card, doc));
-                }
-                let mut used = std::collections::HashSet::new();
-                for (card, doc) in &docs {
-                    if format == Format::Json {
-                        json_cards.push(JsonCard {
-                            id: card.id.to_string(),
-                            title: &card.title,
-                            created_at: card.created_at,
-                            updated_at: card.updated_at,
-                            tags: tags
-                                .iter()
-                                .filter(|t| card.tags.contains(&t.id))
-                                .map(|t| t.name.clone())
-                                .collect(),
-                            document: doc,
-                        });
-                        continue;
-                    }
-                    let mut name = file_name(&card.title);
-                    let mut n = 2;
-                    // Windows and macOS file names are case-insensitive.
-                    while !used.insert(name.to_lowercase()) {
-                        name = format!("{} ({n})", file_name(&card.title));
-                        n += 1;
-                    }
-                    let bytes =
-                        render(format, &card.title, doc, &blobs, format == Format::Markdown)?;
-                    std::fs::write(dir.join(format!("{name}.{}", format.extension())), bytes)?;
-                    if format == Format::Markdown {
-                        for id in doc.blob_ids() {
-                            if let Some((_, data)) = blobs.read(&id)? {
-                                let bdir = dir.join("blobs");
-                                std::fs::create_dir_all(&bdir)?;
-                                std::fs::write(
-                                    bdir.join(notechest_doc::blob_file_name(&id)),
-                                    data,
-                                )?;
-                            }
-                        }
-                    }
-                }
-                if format == Format::Json {
-                    let json = serde_json::to_vec_pretty(&serde_json::json!({
-                        "format": "notechest-export",
-                        "version": 1,
-                        "cards": json_cards,
-                    }))?;
-                    std::fs::write(dir.join("cards.json"), json)?;
-                }
-                anyhow::Ok((dir, skipped))
-            });
+            let task = cx.background_spawn(async move { export_into(&db, owner, format, &base) });
             let result = task.await;
             let _ = cx.update(|window, cx| match result {
                 Ok((dir, skipped)) => {
@@ -234,9 +238,82 @@ pub fn export_all(owner: UserId, format: Format, window: &mut Window, cx: &mut A
         .detach();
 }
 
+/// Write the cards in a new folder of `base`. Returns it, and how many cards were skipped.
+/// Blocks.
+fn export_into(
+    db: &notechest_db::Database,
+    owner: UserId,
+    format: Format,
+    base: &Path,
+) -> anyhow::Result<(PathBuf, usize)> {
+    let stamp = jiff::Zoned::now().strftime("%Y-%m-%d").to_string();
+    let dir = base.join(format!("NoteChest export {stamp}"));
+    std::fs::create_dir_all(&dir)?;
+    let blobs = DbBlobs::new(db.clone());
+    let tags = db.list_tags(owner)?;
+    let summaries = db.list_cards(owner, &CardFilter::default())?;
+    let mut skipped = 0;
+    let mut json_cards = Vec::new();
+    let mut docs = Vec::new();
+    for s in &summaries {
+        if s.lock_mode.hides_content() {
+            skipped += 1;
+            continue;
+        }
+        let card = db.card(s.id)?;
+        let doc = Document::from_json(&card.content).unwrap_or_default();
+        docs.push((card, doc));
+    }
+    let mut used = std::collections::HashSet::new();
+    for (card, doc) in &docs {
+        if format == Format::Json {
+            json_cards.push(JsonCard {
+                id: card.id.to_string(),
+                title: &card.title,
+                created_at: card.created_at,
+                updated_at: card.updated_at,
+                tags: tags
+                    .iter()
+                    .filter(|t| card.tags.contains(&t.id))
+                    .map(|t| t.name.clone())
+                    .collect(),
+                document: doc,
+            });
+            continue;
+        }
+        let mut name = file_name(&card.title);
+        let mut n = 2;
+        // Windows and macOS file names are case-insensitive.
+        while !used.insert(name.to_lowercase()) {
+            name = format!("{} ({n})", file_name(&card.title));
+            n += 1;
+        }
+        let bytes = render(format, &card.title, doc, &blobs, format == Format::Markdown)?;
+        std::fs::write(dir.join(format!("{name}.{}", format.extension())), bytes)?;
+        if format == Format::Markdown {
+            for id in doc.blob_ids() {
+                if let Some((_, data)) = blobs.read(&id)? {
+                    let bdir = dir.join("blobs");
+                    std::fs::create_dir_all(&bdir)?;
+                    std::fs::write(bdir.join(notechest_doc::blob_file_name(&id)), data)?;
+                }
+            }
+        }
+    }
+    if format == Format::Json {
+        let json = serde_json::to_vec_pretty(&serde_json::json!({
+            "format": "notechest-export",
+            "version": 1,
+            "cards": json_cards,
+        }))?;
+        std::fs::write(dir.join("cards.json"), json)?;
+    }
+    Ok((dir, skipped))
+}
+
 /// Parent of the per-session folders where attachments are written to be opened.
 fn attachments_root() -> PathBuf {
-    std::env::temp_dir().join("notechest-attachments")
+    crate::host::temp_dir().join("notechest-attachments")
 }
 
 /// This process's folder under [`attachments_root`]: removing it never touches
@@ -298,9 +375,7 @@ pub fn open_attachment(blob: String, file_name: String, window: &mut Window, cx:
         std::fs::create_dir_all(dir)?;
         let path = dir.join(self::file_name(&file_name));
         std::fs::write(&path, data)?;
-        // `that` (not `that_detached`) reports when no application is associated with
-        // the file type, e.g. a video format and no media player installed.
-        open::that(&path).map_err(|e| {
+        crate::host::open_file(&path).map_err(|e| {
             tracing::warn!("open {}: {e}", path.display());
             anyhow::anyhow!(notechest_i18n::t_args(
                 "attachment.no_app",
@@ -323,6 +398,20 @@ pub fn open_attachment(blob: String, file_name: String, window: &mut Window, cx:
 #[cfg(test)]
 mod tests {
     use super::file_name;
+
+    #[test]
+    fn a_folder_becomes_one_file() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir(dir.path().join("blobs")).unwrap();
+        std::fs::write(dir.path().join("Café.md"), "text").unwrap();
+        std::fs::write(dir.path().join("blobs/a.png"), "image").unwrap();
+        let bytes = super::zipped(dir.path()).unwrap();
+        let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+        let mut text = String::new();
+        std::io::Read::read_to_string(&mut zip.by_name("Café.md").unwrap(), &mut text).unwrap();
+        assert_eq!(text, "text");
+        assert!(zip.by_name("blobs/a.png").is_ok());
+    }
 
     #[test]
     fn sanitizes_names() {

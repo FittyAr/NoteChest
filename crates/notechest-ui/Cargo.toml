@@ -23,14 +23,19 @@ notechest-ai.workspace = true
 notechest-core.workspace = true
 notechest-crypto.workspace = true
 notechest-db.workspace = true
+notechest-devices.workspace = true
 notechest-doc.workspace = true
 notechest-editor.workspace = true
 notechest-i18n.workspace = true
 notechest-mcp.workspace = true
+notechest-sync.workspace = true
 notechest-telemetry.workspace = true
+notechest-transport.workspace = true
 notechest-media.workspace = true
 notechest-updater.workspace = true
+base64.workspace = true
 directories.workspace = true
+gethostname.workspace = true
 jiff.workspace = true
 parking_lot.workspace = true
 semver.workspace = true
@@ -42,10 +47,24 @@ tracing.workspace = true
 ureq.workspace = true
 zeroize.workspace = true
 open.workspace = true
-keyring.workspace = true
 image.workspace = true
 uuid.workspace = true
 tempfile.workspace = true
+zip.workspace = true
+
+[target.'cfg(not(target_os = "android"))'.dependencies]
+keyring.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+futures-lite.workspace = true
+zbus.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+windows.workspace = true
+
+[target.'cfg(target_os = "android")'.dependencies]
+keyring-core.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
+gpui-pre = { workspace = true, features = ["test-support"] }

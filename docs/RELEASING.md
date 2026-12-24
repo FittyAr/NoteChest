@@ -13,6 +13,7 @@ regenerate; edit the file directly only for the hardening below.
 | `install.ps1` / `install.sh` (repo root, not a release asset) | maintainers | One-line installers served from `main`; they always pick the newest release, so they need no change per release. PowerShell uses `NoteChest-<version>-setup-<arch>.exe`; shell uses `notechest-<target>.tar.xz`. They rely on `SHA256SUMS` and the minisign trusted comment `NoteChest <tag> release file: <name>` |
 | `NoteChest-<version>-setup-<arch>.exe` | `package.yml` | Inno Setup installer, also used by winget |
 | `NoteChest-<version>-<arch>.msix` | `package.yml` | For Microsoft Store submission (the Store signs it) |
+| `NoteChest-<version>-android-arm64.apk` | `package.yml` | Android app, signed with the key below. The app bundle (`.aab`) for Google Play is the `google-play-bundle` artifact of the same run, not a release file |
 | `.deb`, `.rpm`, `.AppImage` | `package.yml` | Linux packages for x86_64 and aarch64 |
 | `SHA256SUMS`, `*.minisig` | `sign.yml` | Checksums and minisign signatures of every file above, attached together with them when the release is created |
 
@@ -46,7 +47,8 @@ runs of `release.yml` (which only run `dist plan`) therefore never get a writabl
 the `announce` job of `release.yml` has `contents: write`, because it creates the GitHub
 Release. Reusable workflows get only the secrets they use, declared under
 `on.workflow_call.secrets`: `sign.yml` receives `MINISIGN_SECRET_KEY`, `winget.yml` receives
-`WINGET_TOKEN` and `package.yml` receives none (`vars` still reach it).
+`WINGET_TOKEN` and `package.yml` receives `ANDROID_KEYSTORE_BASE64` and
+`ANDROID_KEYSTORE_PASSWORD`.
 
 ### Regenerating release.yml
 
@@ -64,7 +66,7 @@ file and `dist generate` does not overwrite it. The flip side: dist no longer ke
 2. Re-apply the hand edits, which are marked with a comment above `permissions:`:
    - workflow-level `permissions: "contents": "read"`;
    - `permissions: "contents": "write"` on the `announce` job;
-   - no `secrets:` on `custom-package`;
+   - the two `ANDROID_KEYSTORE_…` secrets on `custom-package`;
    - `secrets: MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}` on `custom-sign`;
    - `secrets: WINGET_TOKEN: ${{ secrets.WINGET_TOKEN }}` on `custom-winget`.
 3. Review the diff: anything else that changed came from dist.
@@ -234,6 +236,22 @@ signed with a test certificate.
 
 
 The MSIX build detects that it runs from `WindowsApps` and turns off NoteChest's own updater; the Store handles updates.
+
+### 4. Android
+
+- **Key.** A PKCS#12 file with one RSA 4096 key, alias `notechest`, kept by the maintainer outside
+  the repository. SHA-256 of its certificate:
+  `7D:07:EA:24:D2:64:81:50:5B:01:F9:55:81:C1:60:DE:0D:20:3B:CF:01:C6:6B:62:FC:1D:84:FE:89:5B:2B:66`.
+  Android only updates an app signed with the same key: **whoever loses it cannot update the APK
+  people installed from GitHub**.
+- **Secrets.** `ANDROID_KEYSTORE_BASE64` (the file, in base64) and `ANDROID_KEYSTORE_PASSWORD`.
+- **By hand.** With both values in `NOTECHEST_KEYSTORE_BASE64` and `NOTECHEST_KEYSTORE_PASSWORD`,
+  `scripts/android.sh run mobile/android/build.sh --release` leaves both files in `packaging/out`.
+- **Version code.** Worked out from the version, so that it always grows (`versionCodeOf` in
+  `mobile/android/project/app/build.gradle.kts`).
+- **Google Play.** The texts are in `docs/store/play`. Upload the `.aab`. With Play App Signing,
+  Google signs what Play delivers: unless its key is replaced by this one when the app is created,
+  the versions from Play and from GitHub cannot update each other.
 
 ## Cutting a release
 

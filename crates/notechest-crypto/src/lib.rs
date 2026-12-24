@@ -17,11 +17,15 @@ use thiserror::Error;
 use zeroize::Zeroizing;
 
 mod keys;
+mod linking;
+mod vault;
 pub use keys::{
     CardKey, KEYED_PAYLOAD_VERSION, UserSecret, decrypt_with_key, encrypt_with_key,
     generate_user_keys, open_user_secret, reencrypt_with_key, seal_user_secret, unwrap_card_key,
     wrap_card_key,
 };
+pub use linking::{LinkCode, LinkKey};
+pub use vault::{RecoveryPhrase, VaultKey};
 
 /// Envelope format version written to [`EncryptedPayload::v`].
 pub const PAYLOAD_VERSION: u32 = 1;

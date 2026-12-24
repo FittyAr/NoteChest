@@ -1,0 +1,6 @@
+/third_party/
+/project/.gradle/
+/project/build/
+/project/out/
+/project/app/src/main/assets/
+/project/app/src/main/java/

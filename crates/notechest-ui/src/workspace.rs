@@ -4,22 +4,24 @@ use std::time::Duration;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, FocusHandle, Focusable,
-    FontWeight, Global, HighlightStyle, InteractiveElement as _, IntoElement, ParentElement as _,
-    Render, ScrollStrategy, SharedString, StatefulInteractiveElement as _, Styled as _, StyledText,
-    Subscription, Task, UniformListScrollHandle, WeakEntity, Window, div, img, px, uniform_list,
+    Anchor, AnyElement, App, AppContext as _, Context, Div, Entity, EventEmitter, FocusHandle,
+    Focusable, FontWeight, Global, HighlightStyle, InteractiveElement as _, IntoElement,
+    ParentElement as _, Pixels, Render, ScrollStrategy, SharedString, Stateful,
+    StatefulInteractiveElement as _, Styled as _, StyledText, Subscription, Task,
+    UniformListScrollHandle, WeakEntity, Window, div, img, px, uniform_list,
 };
 use notechest_core::{
     AuthMode, CardAccess, CardFilter, CardId, CardSummary, LockMode, SortOrder, Tag, TagId,
     mask_title,
 };
+use notechest_editor::touch::{self, Fit as _, FitMenu as _, ListMenu as _, TouchMenu as _};
 use notechest_i18n::{t, t_args};
 
 use crate::card_pane::{CardPane, CardPaneEvent};
@@ -71,6 +73,8 @@ pub struct Workspace {
     view: View,
     search: Entity<InputState>,
     cards: Vec<CardSummary>,
+    /// The list was read at least once: until then it is not empty, only unknown.
+    listed: bool,
     tags: Vec<Tag>,
     selected: Option<CardId>,
     pane: Entity<CardPane>,
@@ -79,6 +83,12 @@ pub struct Workspace {
     search_task: Option<Task<()>>,
     /// All, favorites, recycle bin, shared with me.
     counts: (usize, usize, usize, usize),
+    /// In a narrow window: the card is shown, not the list.
+    card_open: bool,
+    /// In a narrow window: the sidebar is out, over the rest.
+    drawer: bool,
+    /// In a narrow window: Settings, which has no room as a dialog.
+    settings: Option<Entity<crate::settings::SettingsView>>,
     /// The assistant panel, created the first time it is shown.
     chat: Option<Entity<ChatPanel>>,
     /// Last [`crate::mcp_host::DATA_VERSION`] seen, to notice changes made by AI clients.
@@ -114,11 +124,22 @@ impl Focusable for Workspace {
     }
 }
 
-const ITEM_HEIGHT: f32 = 74.;
+/// The height of a card in the list, with room for the larger text of a phone.
+fn item_height() -> Pixels {
+    px(if touch::touch() { 88. } else { 74. })
+}
 
 impl Workspace {
     pub fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
-        let search = cx.new(|cx| InputState::new(window, cx).placeholder(t("search.placeholder")));
+        if touch::PHONE && AppState::user_settings(cx).ai_panel_open {
+            // There it takes the whole screen: the app starts with the cards.
+            AppState::update_user_settings(cx, |s| s.ai_panel_open = false);
+        }
+        let search = cx.new(|cx| {
+            InputState::new(window, cx)
+                .autocorrect(true)
+                .placeholder(t("search.placeholder"))
+        });
         let pane = cx.new(|cx| CardPane::new(window, cx));
         let subs = vec![
             cx.subscribe_in(
@@ -146,7 +167,15 @@ impl Workspace {
                 &pane,
                 window,
                 |this, pane, ev: &CardPaneEvent, window, cx| match ev {
-                    CardPaneEvent::Saved => this.reload(window, cx),
+                    CardPaneEvent::Saved => {
+                        this.reload(window, cx);
+                        crate::sync::saved(window, cx);
+                    }
+                    CardPaneEvent::Replaced(card) => {
+                        this.reload(window, cx);
+                        crate::sync::saved(window, cx);
+                        this.reveal(*card, window, cx);
+                    }
                     CardPaneEvent::ListChanged => {
                         // The card may have been deleted, purged or closed.
                         this.selected = pane.read(cx).card_id();
@@ -158,6 +187,11 @@ impl Workspace {
                     ),
                 },
             ),
+            cx.observe_global_in::<crate::app::LanguageChanged>(window, |this, window, cx| {
+                this.search.update(cx, |s, cx| {
+                    s.set_placeholder(t("search.placeholder"), window, cx)
+                });
+            }),
             cx.observe_global_in::<crate::tags::TagsChanged>(window, |this, window, cx| {
                 this.reload(window, cx)
             }),
@@ -167,6 +201,7 @@ impl Workspace {
             view: View::All,
             search,
             cards: Vec::new(),
+            listed: false,
             tags: Vec::new(),
             selected: None,
             pane,
@@ -174,6 +209,9 @@ impl Workspace {
             load_task: None,
             search_task: None,
             counts: (0, 0, 0, 0),
+            card_open: false,
+            drawer: false,
+            settings: None,
             chat: None,
             data_version: crate::mcp_host::DATA_VERSION.load(std::sync::atomic::Ordering::Relaxed),
             _watch: None,
@@ -314,6 +352,7 @@ impl Workspace {
             };
             let _ = this.update_in(cx, |this, _window, cx| {
                 this.cards = cards;
+                this.listed = true;
                 this.counts = counts;
                 this.pane.update(cx, |p, cx| p.set_tags(tags.clone(), cx));
                 this.tags = tags;
@@ -323,20 +362,24 @@ impl Workspace {
     }
 
     pub fn select(&mut self, id: CardId, window: &mut Window, cx: &mut Context<Self>) {
-        self.select_then(id, |_, _, _| {}, window, cx);
+        self.select_then(id, |_, _, _| {}, true, window, cx);
     }
 
     /// Select card `id` and run `then` on the pane once that card is open in it,
-    /// so per-card commands (context menu) act on the card that was clicked.
+    /// so per-card commands (context menu) act on the card that was clicked. `show`: go to
+    /// the card if the window has no room for it beside the list.
     fn select_then(
         &mut self,
         id: CardId,
         then: impl FnOnce(&mut CardPane, &mut Window, &mut Context<CardPane>) + 'static,
+        show: bool,
         window: &mut Window,
         cx: &mut Context<Self>,
     ) {
         if self.selected == Some(id) && self.pane.read(cx).card_id() == Some(id) {
             self.pane.update(cx, |p, cx| then(p, window, cx));
+            self.card_open |= show;
+            cx.notify();
             return;
         }
         self.selected = Some(id);
@@ -354,6 +397,8 @@ impl Workspace {
                             p.open(Some(card), access, window, cx);
                             then(p, window, cx);
                         });
+                        this.card_open |= show;
+                        cx.notify();
                     }
                 });
             }
@@ -379,7 +424,9 @@ impl Workspace {
                     if this.pane.read(cx).card_id() != Some(id) {
                         return;
                     }
+                    // Going on typing brings a card back from the recycle bin.
                     let deleted_elsewhere = card.is_deleted()
+                        && !this.pane.read(cx).has_unsaved_changes(cx)
                         && !this.pane.read(cx).card().is_some_and(|c| c.is_deleted());
                     this.pane.update(cx, |p, cx| {
                         if deleted_elsewhere {
@@ -396,7 +443,9 @@ impl Workspace {
             Err(_) => {
                 // Purged or unshared meanwhile.
                 let _ = this.update_in(cx, |this, window, cx| {
-                    if this.pane.read(cx).card_id() != Some(id) {
+                    if this.pane.read(cx).card_id() != Some(id)
+                        || this.pane.read(cx).has_unsaved_changes(cx)
+                    {
                         return;
                     }
                     this.pane
@@ -416,7 +465,101 @@ impl Workspace {
 
     fn set_view(&mut self, view: View, window: &mut Window, cx: &mut Context<Self>) {
         self.view = view;
+        self.drawer = false;
         self.reload(window, cx);
+    }
+
+    /// Show Settings instead of the rest: a narrow window has no room for the dialog.
+    pub(crate) fn open_settings(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let view = cx.new(|cx| crate::settings::SettingsView::new(window, cx));
+        self.show_settings(view, window, cx);
+    }
+
+    pub(crate) fn show_settings(
+        &mut self,
+        view: Entity<crate::settings::SettingsView>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        self.drawer = false;
+        // Nothing to type yet: the keyboard of a phone goes away.
+        self.focus.focus(window, cx);
+        self.settings = Some(view);
+        cx.notify();
+    }
+
+    /// The screen a narrow window shows.
+    fn screen(&self, cx: &App) -> NarrowScreen {
+        let settings = AppState::user_settings(cx);
+        if self.settings.is_some() {
+            NarrowScreen::Settings
+        } else if settings.ai_panel_open && crate::ai_settings::has_active_provider(cx) {
+            NarrowScreen::Chat
+        } else if self.card_open && self.pane.read(cx).card_id().is_some() {
+            NarrowScreen::Card
+        } else {
+            NarrowScreen::List
+        }
+    }
+
+    /// The screen of a narrow window, by name.
+    #[cfg(test)]
+    pub(crate) fn shown(&self, cx: &App) -> &'static str {
+        match self.screen(cx) {
+            NarrowScreen::List => "list",
+            NarrowScreen::Card => "card",
+            NarrowScreen::Chat => "chat",
+            NarrowScreen::Settings => "settings",
+        }
+    }
+
+    /// Back, from the button of a screen, the Escape key or the system of a phone.
+    fn back(&mut self, _: &Back, window: &mut Window, cx: &mut Context<Self>) {
+        if !touch::compact() {
+            cx.propagate();
+            return;
+        }
+        if self.drawer {
+            self.drawer = false;
+        } else {
+            match self.screen(cx) {
+                NarrowScreen::Settings => {
+                    let stays = self
+                        .settings
+                        .as_ref()
+                        .is_some_and(|s| s.update(cx, |s, cx| s.back(window, cx)));
+                    if !stays {
+                        self.settings = None;
+                    }
+                }
+                NarrowScreen::Chat => {
+                    AppState::update_user_settings(cx, |s| s.ai_panel_open = false);
+                }
+                NarrowScreen::Card => {
+                    self.pane.update(cx, |p, cx| p.leave(cx));
+                    self.card_open = false;
+                }
+                NarrowScreen::List => {
+                    if !self.search.read(cx).value().is_empty() {
+                        self.search.update(cx, |s, cx| s.set_value("", window, cx));
+                        self.reload(window, cx);
+                    } else if self.view != View::All {
+                        self.set_view(View::All, window, cx);
+                    } else if let Some(host) = crate::host::get() {
+                        (host.leave)(cx);
+                    }
+                }
+            }
+        }
+        // What had the focus may be gone, and with it the keyboard of a phone goes away.
+        self.focus.focus(window, cx);
+        cx.notify();
+    }
+
+    /// Show what is behind the drawer of a narrow window.
+    pub fn close_drawer(&mut self, cx: &mut Context<Self>) {
+        self.drawer = false;
+        cx.notify();
     }
 
     fn new_card(&mut self, _: &NewCard, window: &mut Window, cx: &mut Context<Self>) {
@@ -426,6 +569,7 @@ impl Workspace {
         if matches!(self.view, View::RecycleBin | View::Shared) {
             self.view = View::All;
         }
+        self.drawer = false;
         let settings = AppState::user_settings(cx);
         // Content-hiding modes need a password; fall back to no protection otherwise.
         let mut lock = settings.default_lock_mode;
@@ -463,10 +607,12 @@ impl Workspace {
                     this.selected = Some(card.id);
                     this.pane.update(cx, |p, cx| {
                         p.open(Some(card), CardAccess::Owner, window, cx);
+                        // Whatever protects it by default, there is nothing to hide yet.
+                        p.start_open(window, cx);
                     });
-                    // A brand-new card is open for editing even if read-only by default.
+                    this.card_open = true;
                     this.reload(window, cx);
-                    window.focus_next(cx);
+                    this.pane.update(cx, |p, cx| p.focus_title(window, cx));
                 });
             }
         })
@@ -627,6 +773,10 @@ impl Workspace {
         self.pane.update(cx, |p, cx| p.delete(window, cx));
     }
     fn focus_search(&mut self, _: &FocusSearch, window: &mut Window, cx: &mut Context<Self>) {
+        self.card_open = false;
+        self.settings = None;
+        self.drawer = false;
+        cx.notify();
         let focus = self.search.focus_handle(cx);
         focus.focus(window, cx);
     }
@@ -755,9 +905,10 @@ impl Workspace {
             .gap(px(8.))
             .px(px(10.))
             .py(px(6.))
+            .when(touch::touch(), |d| d.min_h(px(touch::TOUCH)))
             .rounded(px(6.))
             .cursor_pointer()
-            .text_size(px(14.))
+            .text_size(touch::text(14.))
             .when(active, |d| {
                 d.bg(th.sidebar_accent).font_weight(FontWeight::MEDIUM)
             })
@@ -771,7 +922,7 @@ impl Workspace {
             .child(div().flex_1().child(label))
             .children(count.map(|n| {
                 div()
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.muted_foreground)
                     .child(n.to_string())
             }))
@@ -779,15 +930,19 @@ impl Workspace {
     }
 
     fn render_sidebar(&self, cx: &mut Context<Self>) -> AnyElement {
+        // The account of a phone was made without asking for a name.
+        let phone = crate::host::get()
+            .filter(|_| AppState::get(cx).app.auth_mode != notechest_core::AuthMode::MultiUser);
         let display_name = AppState::session(cx)
             .map(|s| s.user.display_name.clone())
             .unwrap_or_default();
+        let display_name = phone.map_or(display_name, |h| h.device_name.clone());
         let multi = AppState::get(cx).app.auth_mode != AuthMode::NoPassword;
         let multi_user = AppState::get(cx).app.auth_mode == AuthMode::MultiUser;
         let tags = self.tag_list(cx);
         let th = cx.theme();
         v_flex()
-            .w(px(220.))
+            .w(px(if touch::compact() { 300. } else { 220. }))
             .h_full()
             .flex_shrink_0()
             .bg(th.sidebar)
@@ -807,14 +962,8 @@ impl Workspace {
                             .child(t("app.name")),
                     ),
             )
-            .child(
-                div().px(px(10.)).pb(px(8.)).child(
-                    Input::new(&self.search)
-                        .small()
-                        .prefix(gpui_kit::component::Icon::new(IconName::Search).size_4())
-                        .cleanable(true),
-                ),
-            )
+            // A narrow window has it over the list.
+            .when(!touch::compact(), |d| d.child(self.search_box()))
             .child(self.nav_items(multi_user, cx))
             .child(
                 h_flex()
@@ -822,13 +971,13 @@ impl Workspace {
                     .px(px(16.))
                     .pt(px(16.))
                     .pb(px(4.))
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(cx.theme().muted_foreground)
                     .child(t("nav.tags"))
                     .child(
                         Button::new("add-tag")
                             .ghost()
-                            .xsmall()
+                            .fit_tiny()
                             .icon(IconName::Plus)
                             .tooltip(t("tags.new"))
                             .on_click(|_, window, cx| crate::tags::new_tag_dialog(window, cx)),
@@ -842,8 +991,66 @@ impl Workspace {
                     .child(tags)
                     .overflow_y_scrollbar(),
             )
+            .when(touch::compact(), |d| {
+                d.child(
+                    div().px(px(6.)).py(px(4.)).child(
+                        h_flex()
+                            .id("nav-settings")
+                            .gap(px(8.))
+                            .px(px(10.))
+                            .min_h(px(touch::TOUCH))
+                            .rounded(px(6.))
+                            .text_size(touch::text(14.))
+                            .on_click(cx.listener(|this, _, window, cx| {
+                                this.open_settings(window, cx);
+                            }))
+                            .child(
+                                gpui_kit::component::Icon::new(IconName::Settings)
+                                    .size_4()
+                                    .text_color(cx.theme().muted_foreground),
+                            )
+                            .child(t("menu.settings")),
+                    ),
+                )
+            })
             .child(Self::sidebar_footer(display_name, multi, cx))
             .into_any_element()
+    }
+
+    fn search_box(&self) -> Div {
+        div().px(px(10.)).pb(px(8.)).child(
+            touch::input(&self.search)
+                .when(!touch::touch(), |i| i.small())
+                .prefix(gpui_kit::component::Icon::new(IconName::Search).size_4())
+                .cleanable(true),
+        )
+    }
+
+    /// What an empty list says: why, and what to do about it.
+    fn empty_list(&self, cx: &Context<Self>) -> Div {
+        // In a box as wide as the list: text on its own does not wrap.
+        let say = |col: Div, key: &str| {
+            col.child(div().w_full().min_w_0().whitespace_normal().child(t(key)))
+        };
+        let col = v_flex().w_full().min_w_0().items_center().gap(px(12.));
+        if !self.listed {
+            return col;
+        }
+        if !self.search.read(cx).value().is_empty() {
+            return say(col, "list.no_results");
+        }
+        match self.view {
+            View::Favorites => say(col, "list.empty_favorites"),
+            View::RecycleBin => say(col, "list.empty_recycle"),
+            View::Shared => say(col, "list.empty_shared"),
+            _ => say(col, "list.empty").child(
+                Button::new("first-card")
+                    .primary()
+                    .fit()
+                    .label(t("card.new"))
+                    .on_click(|_, window, cx| window.dispatch_action(Box::new(NewCard), cx)),
+            ),
+        }
     }
 
     /// The fixed views: all cards, favorites, shared with me and the recycle bin.
@@ -908,9 +1115,10 @@ impl Workspace {
             .gap(px(8.))
             .px(px(10.))
             .py(px(5.))
+            .when(touch::touch(), |d| d.min_h(px(touch::TOUCH)))
             .rounded(px(6.))
             .cursor_pointer()
-            .text_size(px(14.))
+            .text_size(touch::text(14.))
             .when(active, |d| d.bg(th.sidebar_accent))
             .hover(|d| d.bg(th.sidebar_accent.opacity(0.6)))
             .on_click(
@@ -918,16 +1126,14 @@ impl Workspace {
             )
             .child(div().size(px(9.)).rounded_full().bg(color))
             .child(notechest_editor::bidi::display(&tag.name))
-            .context_menu(move |menu, _, _| {
+            .touch_menu(move |menu, _, _| {
                 let edit = tag_clone.clone();
                 let del = tag_clone.clone();
-                menu.item(
-                    PopupMenuItem::new(t("tags.edit")).on_click(move |_, window, cx| {
-                        crate::tags::edit_tag_dialog(Some(edit.clone()), window, cx);
-                    }),
-                )
+                menu.item(touch::item(t("tags.edit")).on_click(move |_, window, cx| {
+                    crate::tags::edit_tag_dialog(Some(edit.clone()), window, cx);
+                }))
                 .item(
-                    PopupMenuItem::new(t("tags.delete")).on_click(move |_, window, cx| {
+                    touch::item(t("tags.delete")).on_click(move |_, window, cx| {
                         let id = del.id;
                         crate::dialogs::confirm(
                             t("tags.delete"),
@@ -954,28 +1160,50 @@ impl Workspace {
     fn user_menu(multi: bool) -> impl IntoElement {
         Button::new("user-menu")
             .ghost()
-            .small()
-            .icon(IconName::Settings)
-            .tooltip(t("menu.settings"))
-            .dropdown_menu(move |menu, _, _| {
-                let mut menu = menu
-                    .menu(t("menu.settings"), Box::new(OpenSettings))
-                    .menu(t("menu.command_palette"), Box::new(CommandPalette))
-                    .separator()
-                    .menu(t("menu.export_all"), Box::new(ExportAll))
-                    .menu(t("menu.backup"), Box::new(BackupNow))
-                    .menu(t("menu.open_data_folder"), Box::new(OpenDataFolder))
-                    .separator()
-                    .menu(t("menu.check_updates"), Box::new(CheckForUpdates))
-                    .menu(t("menu.about"), Box::new(About));
-                if multi {
-                    menu = menu
-                        .separator()
-                        .menu(t("menu.lock"), Box::new(LockApp))
-                        .menu(t("menu.sign_out"), Box::new(SignOut));
-                }
-                menu.separator().menu(t("menu.quit"), Box::new(Quit))
+            .fit()
+            .icon(if touch::compact() {
+                IconName::Ellipsis
+            } else {
+                IconName::Settings
             })
+            .tooltip(t("menu.settings"))
+            .dropdown_menu_with_anchor(
+                // Over the button: under it are the bars of the system.
+                if touch::compact() {
+                    Anchor::BottomRight
+                } else {
+                    Anchor::TopLeft
+                },
+                move |menu, _, _| {
+                    let mut menu = menu
+                        .entry(t("menu.settings"), Box::new(OpenSettings))
+                        .entry(t("menu.command_palette"), Box::new(CommandPalette))
+                        .separator()
+                        .entry(t("menu.export_all"), Box::new(ExportAll))
+                        .entry(t("menu.backup"), Box::new(BackupNow));
+                    // On a phone there are no folders to open, the store brings the updates
+                    // and apps are not quit.
+                    if !touch::PHONE {
+                        menu = menu.entry(t("menu.open_data_folder"), Box::new(OpenDataFolder));
+                    }
+                    menu = menu.separator();
+                    if !touch::PHONE {
+                        menu = menu.entry(t("menu.check_updates"), Box::new(CheckForUpdates));
+                    }
+                    menu = menu.entry(t("menu.about"), Box::new(About));
+                    if multi {
+                        menu = menu
+                            .separator()
+                            .entry(t("menu.lock"), Box::new(LockApp))
+                            .entry(t("menu.sign_out"), Box::new(SignOut));
+                    }
+                    if touch::PHONE {
+                        menu
+                    } else {
+                        menu.separator().entry(t("menu.quit"), Box::new(Quit))
+                    }
+                },
+            )
     }
 
     /// The signed-in user's name and the settings menu.
@@ -991,7 +1219,12 @@ impl Workspace {
                     .gap(px(6.))
                     .min_w_0()
                     .child(gpui_kit::component::Icon::new(IconName::User).size_4())
-                    .child(div().text_size(px(13.)).truncate().child(display_name)),
+                    .child(
+                        div()
+                            .text_size(touch::text(13.))
+                            .truncate()
+                            .child(display_name),
+                    ),
             )
             .child(Self::user_menu(multi))
     }
@@ -1017,17 +1250,24 @@ impl Workspace {
         let sort = settings.sort;
         let sort_menu = Button::new("sort")
             .ghost()
-            .xsmall()
+            .fit_tiny()
             .icon(IconName::ArrowDownUp)
             .tooltip(t("sort.title"))
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu("sort", move |mut menu, _, _| {
                 for (s, key) in [
-                    (SortOrder::Manual, "sort.manual"),
+                    (
+                        SortOrder::Manual,
+                        if touch::PHONE {
+                            "sort.manual_phone"
+                        } else {
+                            "sort.manual"
+                        },
+                    ),
                     (SortOrder::UpdatedDesc, "sort.updated"),
                     (SortOrder::CreatedDesc, "sort.created"),
                     (SortOrder::TitleAsc, "sort.title_asc"),
                 ] {
-                    menu = menu.item(PopupMenuItem::new(t(key)).checked(sort == s).on_click(
+                    menu = menu.item(touch::item(t(key)).checked(sort == s).on_click(
                         move |_, window, cx| {
                             AppState::update_user_settings(cx, |u| u.sort = s);
                             window.dispatch_action(Box::new(crate::keymap::ShowAllCards), cx);
@@ -1043,14 +1283,40 @@ impl Workspace {
             .py(px(10.))
             .border_b_1()
             .border_color(cx.theme().border)
+            .when(touch::compact(), |d| {
+                d.pl(px(4.)).pr(px(8.)).py(px(6.)).gap(px(8.)).child(
+                    Button::new("drawer")
+                        .ghost()
+                        .fit()
+                        .icon(IconName::Menu)
+                        .accessibility_label(t("nav.open"))
+                        .on_click(cx.listener(|this, _, window, cx| {
+                            this.drawer = true;
+                            this.focus.focus(window, cx);
+                            cx.notify();
+                        })),
+                )
+            })
             .child(
                 v_flex()
-                    .child(div().font_weight(FontWeight::SEMIBOLD).child(title))
+                    .when(touch::compact(), |d| {
+                        d.flex_1().min_w_0().text_size(px(17.))
+                    })
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .font_weight(FontWeight::SEMIBOLD)
+                            .truncate()
+                            .child(title),
+                    )
+                    .child(
+                        div()
+                            .text_size(touch::text(12.))
                             .text_color(cx.theme().muted_foreground)
-                            .child(t_args("list.count", &[("n", &count.to_string())])),
+                            .child(if count == 1 {
+                                t("list.count_one")
+                            } else {
+                                t_args("list.count", &[("n", &count.to_string())])
+                            }),
                     ),
             )
             .child(
@@ -1060,7 +1326,7 @@ impl Workspace {
                         d.child(
                             Button::new("assistant")
                                 .ghost()
-                                .xsmall()
+                                .fit_tiny()
                                 .icon(IconName::Bot)
                                 .tooltip(t("chat.toggle"))
                                 .on_click(|_, window, cx| {
@@ -1073,7 +1339,7 @@ impl Workspace {
                         d.child(
                             Button::new("empty-bin")
                                 .ghost()
-                                .xsmall()
+                                .fit_tiny()
                                 .icon(IconName::Delete)
                                 .tooltip(t("recycle.empty"))
                                 .on_click(|_, window, cx| {
@@ -1085,7 +1351,7 @@ impl Workspace {
                         d.child(
                             Button::new("new-card")
                                 .primary()
-                                .xsmall()
+                                .fit_tiny()
                                 .icon(IconName::Plus)
                                 .tooltip(t("card.new"))
                                 .on_click(|_, window, cx| {
@@ -1104,11 +1370,7 @@ impl Workspace {
                 .p(px(20.))
                 .text_center()
                 .text_color(cx.theme().muted_foreground)
-                .child(if self.search.read(cx).value().is_empty() {
-                    t("list.empty")
-                } else {
-                    t("list.no_results")
-                })
+                .child(self.empty_list(cx))
                 .into_any_element()
         } else {
             let list = uniform_list(
@@ -1132,13 +1394,20 @@ impl Workspace {
                 .into_any_element()
         };
         v_flex()
-            .w(px(settings.list_width.clamp(220., 520.)))
-            .flex_shrink_0()
+            .map(|d| {
+                if touch::compact() {
+                    d.w_full()
+                } else {
+                    d.w(px(settings.list_width.clamp(220., 520.)))
+                        .flex_shrink_0()
+                        .border_r_1()
+                }
+            })
             .h_full()
-            .border_r_1()
             .border_color(cx.theme().border)
             .bg(cx.theme().background)
             .child(header)
+            .when(touch::compact(), |d| d.child(self.search_box().pt(px(8.))))
             .child(list)
             .into_any_element()
     }
@@ -1188,6 +1457,13 @@ impl Workspace {
             title: title.clone().into(),
         };
         let mut flags = h_flex().gap(px(4.)).flex_shrink_0();
+        if crate::sync::has_conflict(cx, card.id) {
+            flags = flags.child(
+                gpui_kit::component::Icon::new(IconName::TriangleAlert)
+                    .size_3()
+                    .text_color(th.warning),
+            );
+        }
         if card.is_pinned {
             flags = flags.child(
                 gpui_kit::component::Icon::new(IconName::Pin)
@@ -1234,7 +1510,7 @@ impl Workspace {
             .id(("card", ix))
             .w_full()
             .overflow_hidden()
-            .h(px(ITEM_HEIGHT))
+            .h(item_height())
             .px(px(14.))
             .py(px(8.))
             .gap(px(2.))
@@ -1257,7 +1533,7 @@ impl Workspace {
                             .min_w_0()
                             .truncate()
                             .font_weight(FontWeight::MEDIUM)
-                            .text_size(px(14.))
+                            .text_size(touch::text(14.))
                             .child(title),
                     )
                     .child(flags),
@@ -1268,7 +1544,7 @@ impl Workspace {
                         .flex_1()
                         .min_w_0()
                         .truncate()
-                        .text_size(px(12.))
+                        .text_size(touch::text(12.))
                         .text_color(th.muted_foreground)
                         .child(secondary),
                 ),
@@ -1276,7 +1552,7 @@ impl Workspace {
             .child(
                 h_flex()
                     .justify_between()
-                    .text_size(px(11.))
+                    .text_size(touch::text(11.))
                     .text_color(th.muted_foreground.opacity(0.8))
                     .child(relative_time(card.deleted_at.unwrap_or(card.updated_at)))
                     .child(tag_dots),
@@ -1294,7 +1570,8 @@ impl Workspace {
                     },
                 ));
         }
-        if manual {
+        // A finger that drags a card scrolls the list: the menu moves it there.
+        if manual && !touch::PHONE {
             let primary = th.primary;
             item = item
                 .on_drag(dragged, |d, _, _, cx| {
@@ -1312,12 +1589,22 @@ impl Workspace {
             owner: card.access.is_owner(),
             pinned: card.is_pinned,
             favorite: card.is_favorite,
+            moves: (manual && touch::touch()).then_some((ix, self.cards.len())),
             can_share: card.access.is_owner()
                 && AppState::get(cx).app.auth_mode == AuthMode::MultiUser,
         };
-        item.context_menu(move |m, _, _| menu.build(m))
+        item.touch_menu(move |m, _, _| menu.build(m))
             .into_any_element()
     }
+}
+
+/// What a window too narrow for everything shows.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum NarrowScreen {
+    List,
+    Card,
+    Chat,
+    Settings,
 }
 
 /// What the right-click menu of a card in the list needs to know.
@@ -1330,6 +1617,8 @@ struct CardMenu {
     pinned: bool,
     favorite: bool,
     can_share: bool,
+    /// Its place in the list and how many cards there are, if it can be moved from here.
+    moves: Option<(usize, usize)>,
 }
 
 impl CardMenu {
@@ -1340,9 +1629,17 @@ impl CardMenu {
         f: impl Fn(&mut CardPane, &mut Window, &mut Context<CardPane>) + Clone + 'static,
     ) -> PopupMenuItem {
         let (ws, id) = (self.ws.clone(), self.id);
-        PopupMenuItem::new(label).on_click(move |_, window, cx| {
+        touch::item(label).on_click(move |_, window, cx| {
             let f = f.clone();
-            ws.update(cx, |ws, cx| ws.select_then(id, f, window, cx));
+            ws.update(cx, |ws, cx| ws.select_then(id, f, false, window, cx));
+        })
+    }
+
+    /// A menu item that puts the card at another place of the list.
+    fn place(&self, key: &str, at: usize) -> PopupMenuItem {
+        let (ws, id) = (self.ws.clone(), self.id);
+        touch::item(t(key)).on_click(move |_, window, cx| {
+            ws.update(cx, |ws, cx| ws.move_card(id, at, window, cx));
         })
     }
 
@@ -1375,6 +1672,15 @@ impl CardMenu {
         } else {
             menu
         };
+        let menu = match self.moves {
+            Some((ix, count)) if count > 1 => menu
+                .when(ix > 0, |m| m.item(self.place("card.move_up", ix - 1)))
+                .when(ix + 1 < count, |m| {
+                    m.item(self.place("card.move_down", ix + 1))
+                })
+                .separator(),
+            _ => menu,
+        };
         let menu = if self.can_share {
             menu.item(self.item(t("share.button"), |p, w, cx| p.share(w, cx)))
         } else {
@@ -1400,16 +1706,15 @@ impl CardMenu {
 
 impl Render for Workspace {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let sidebar = self.render_sidebar(cx);
-        let list = self.render_list(cx);
         let settings = AppState::user_settings(cx);
         // The assistant exists only when an AI service is configured.
         let chat = (settings.ai_panel_open && crate::ai_settings::has_active_provider(cx))
             .then(|| self.ensure_chat(window, cx));
         let chat_width = settings.ai_panel_width.clamp(280., 640.);
         let border = cx.theme().border;
-        h_flex()
+        let root = h_flex()
             .id("workspace")
+            .on_action(cx.listener(Self::back))
             .key_context(WORKSPACE)
             .track_focus(&self.focus)
             .size_full()
@@ -1429,8 +1734,17 @@ impl Render for Workspace {
             .on_action(cx.listener(Self::empty_recycle_bin))
             .on_action(cx.listener(Self::toggle_assistant))
             .on_action(cx.listener(Self::share_card))
-            .on_action(cx.listener(Self::show_shared))
-            .child(sidebar)
+            .on_action(cx.listener(Self::show_shared));
+        if touch::compact() {
+            return self.render_narrow(root, chat, cx);
+        }
+        if self.settings.take().is_some() {
+            // The window grew: there is room for the dialog.
+            window.dispatch_action(Box::new(OpenSettings), cx);
+        }
+        let sidebar = self.render_sidebar(cx);
+        let list = self.render_list(cx);
+        root.child(sidebar)
             .child(list)
             .child(div().flex_1().min_w_0().h_full().child(self.pane.clone()))
             .children(chat.map(|chat| {
@@ -1442,6 +1756,49 @@ impl Render for Workspace {
                     .border_color(border)
                     .child(chat)
             }))
+    }
+}
+
+impl Workspace {
+    /// One thing at a time, with the sidebar over it when it is asked for.
+    fn render_narrow(
+        &mut self,
+        root: Stateful<Div>,
+        chat: Option<Entity<ChatPanel>>,
+        cx: &mut Context<Self>,
+    ) -> Stateful<Div> {
+        let screen = match (self.screen(cx), &self.settings, chat) {
+            (NarrowScreen::Settings, Some(settings), _) => settings.clone().into_any_element(),
+            (NarrowScreen::Chat, _, Some(chat)) => chat.into_any_element(),
+            (NarrowScreen::Card, ..) => self.pane.clone().into_any_element(),
+            _ => self.render_list(cx),
+        };
+        let drawer = self.drawer.then(|| {
+            let close = cx.listener(|this, _, _, cx| {
+                this.drawer = false;
+                cx.notify();
+            });
+            div()
+                .id("drawer-layer")
+                .absolute()
+                .inset_0()
+                .occlude()
+                .bg(gpui_kit::black().opacity(0.4))
+                .on_click(close)
+                .child(
+                    div()
+                        .id("drawer-panel")
+                        .h_full()
+                        .w(px(300.))
+                        .max_w_full()
+                        .occlude()
+                        .on_click(|_, _, cx| cx.stop_propagation())
+                        .child(self.render_sidebar(cx)),
+                )
+        });
+        root.relative()
+            .child(div().size_full().min_w_0().child(screen))
+            .children(drawer)
     }
 }
 

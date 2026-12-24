@@ -1,7 +1,7 @@
 //! Version history dialog for a card.
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Entity, InteractiveElement as _, ParentElement as _,
@@ -10,6 +10,7 @@ use gpui_kit::{
 use notechest_core::{Card, LockMode};
 use notechest_crypto::CardKey;
 use notechest_doc::Document;
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::t;
 
 use crate::card_pane::CardPane;
@@ -79,11 +80,18 @@ fn show(entries: Vec<Entry>, pane: Entity<CardPane>, window: &mut Window, cx: &m
     window.open_dialog(cx, move |dialog, _, cx| {
         let th = cx.theme();
         let sel = *selected.read(cx);
+        let narrow = touch::compact();
         let mut list = v_flex()
-            .w(px(200.))
+            .id("revisions")
             .gap(px(2.))
-            .h(px(380.))
-            .overflow_hidden();
+            .map(|d| {
+                if narrow {
+                    d.w_full().h(px(170.))
+                } else {
+                    d.w(px(200.)).h(px(380.))
+                }
+            })
+            .overflow_y_scroll();
         for (i, e) in entries.iter().enumerate() {
             let selected = selected.clone();
             list = list.child(
@@ -101,16 +109,20 @@ fn show(entries: Vec<Entry>, pane: Entity<CardPane>, window: &mut Window, cx: &m
                             cx.notify();
                         })
                     })
-                    .child(div().text_size(px(13.)).child(format_date(e.created_at)))
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(touch::text(13.))
+                            .child(format_date(e.created_at)),
+                    )
+                    .child(
+                        div()
+                            .text_size(touch::text(11.))
                             .text_color(th.muted_foreground)
                             .child(e.title.clone()),
                     )
                     .children(e.author.clone().map(|a| {
                         div()
-                            .text_size(px(11.))
+                            .text_size(touch::text(11.))
                             .text_color(th.muted_foreground)
                             .child(notechest_i18n::t_args("history.by", &[("name", &a)]))
                     })),
@@ -120,18 +132,27 @@ fn show(entries: Vec<Entry>, pane: Entity<CardPane>, window: &mut Window, cx: &m
             .get(sel)
             .map(|e| notechest_doc::to_plain_text(&e.doc))
             .unwrap_or_else(|| t("history.empty"));
-        let body = h_flex().gap(px(12.)).items_start().child(list).child(
-            div()
-                .id("rev-preview")
-                .w(px(420.))
-                .h(px(380.))
-                .p(px(10.))
-                .rounded(px(6.))
-                .bg(th.muted)
-                .text_size(px(13.))
-                .overflow_y_scroll()
-                .child(preview),
-        );
+        let body = if narrow { v_flex() } else { h_flex() }
+            .gap(px(12.))
+            .items_start()
+            .child(list)
+            .child(
+                div()
+                    .id("rev-preview")
+                    .map(|d| {
+                        if narrow {
+                            d.w_full().h(px(240.))
+                        } else {
+                            d.w(px(420.)).h(px(380.))
+                        }
+                    })
+                    .p(px(10.))
+                    .rounded(px(6.))
+                    .bg(th.muted)
+                    .text_size(touch::text(13.))
+                    .overflow_y_scroll()
+                    .child(preview),
+            );
         let entries2 = entries.clone();
         let pane = pane.clone();
         dialog
@@ -142,7 +163,7 @@ fn show(entries: Vec<Entry>, pane: Entity<CardPane>, window: &mut Window, cx: &m
                 h_flex().justify_end().gap(px(8.)).child(
                     Button::new("restore-rev")
                         .primary()
-                        .small()
+                        .fit()
                         .label(t("history.restore"))
                         .disabled_when(entries2.is_empty())
                         .on_click(move |_, window, cx| {

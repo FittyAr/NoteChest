@@ -88,6 +88,12 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo clippy --locked --workspace --all-targets -- -D warnings
       - run: cargo test --locked --workspace
+      - name: Sync against real WebDAV servers
+        if: runner.os == 'Linux'
+        run: ./scripts/webdav-servers.sh test
+      - name: Sync between two networks
+        if: runner.os == 'Linux'
+        run: ./scripts/relay-networks.sh test
 
   pr-title:
     if: github.event_name == 'pull_request'

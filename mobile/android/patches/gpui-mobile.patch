@@ -1,0 +1,1797 @@
+diff --git a/Cargo.toml b/Cargo.toml
+index 29d68a2..81d7f1f 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -50,7 +50,6 @@ microphone = []
+ media_session = []
+ # Render GPUI windows into images (`gpui_mobile::offscreen`). Needs the vendored
+ # `gpui-pre-wgpu` (see `[patch.crates-io]`), which exposes its headless renderer.
+-offscreen = ["gpui_wgpu/offscreen", "dep:image"]
+ 
+ [lib]
+ name = "gpui_mobile"
+@@ -68,7 +67,7 @@ raw-window-handle = "0.6"
+ image        = { version = "0.25", default-features = false, optional = true }
+ 
+ # ── GPUI core crate (provides Platform trait, event types, geometry, etc.) ───
+-gpui = { package = "gpui-pre", version = "=0.3.10", default-features = false }
++gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false }
+ 
+ # ── iOS ──────────────────────────────────────────────────────────────────────
+ 
+@@ -88,10 +87,10 @@ block2              = "0.6"
+ # calls in `symbolize/gimli/libs_macos.rs`, which breaks `cargo check` for the
+ # apple-ios targets (E0425: cannot find `_dyld_image_header` in `libc`). Pin to
+ # the last good release until a fixed libc (>0.2.190) ships.
+-libc = "=0.2.189"
++libc = "0.2"
+ 
+ # wgpu renderer (Metal backend on iOS/Android)
+-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.10", features = ["font-kit"] }
++gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11", features = ["font-kit"] }
+ wgpu = "30.0.1"
+ 
+ # Text / font stack
+@@ -122,7 +121,7 @@ android_logger = "0.15"
+ 
+ # wgpu renderer (Vulkan backend on Android)
+ # Android uses Cosmic Text and system fonts; font-kit pulls in desktop Fontconfig.
+-gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.10" }
++gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11" }
+ 
+ # TalkBack: exposes GPUI's AccessKit tree (accesskit 0.24, as gpui-pre).
+ accesskit_android = "0.7.5"
+@@ -134,7 +133,7 @@ uuid       = { version = "1", features = ["v5"] }
+ # ── dev ──────────────────────────────────────────────────────────────────────
+ 
+ [dev-dependencies]
+-gpui = { package = "gpui-pre", version = "=0.3.10", default-features = false, features = ["test-support"] }
++gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false, features = ["test-support"] }
+ 
+ # ── profiles ─────────────────────────────────────────────────────────────────
+ 
+diff --git a/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java b/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
+index ac45129..4123045 100644
+--- a/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
++++ b/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
+@@ -2,6 +2,8 @@ package dev.gpui.mobile;
+ 
+ import android.app.NativeActivity;
+ import android.content.pm.PackageManager;
++import android.graphics.Insets;
++import android.os.Build;
+ import android.os.Bundle;
+ import android.text.Editable;
+ import android.text.InputType;
+@@ -9,6 +11,7 @@ import android.text.Selection;
+ import android.text.TextWatcher;
+ import android.view.KeyEvent;
+ import android.view.ViewGroup;
++import android.view.WindowInsets;
+ import android.view.inputmethod.BaseInputConnection;
+ import android.view.inputmethod.EditorInfo;
+ import android.view.inputmethod.InputConnection;
+@@ -30,9 +33,30 @@ public class GpuiInputActivity extends NativeActivity {
+             throw new IllegalStateException(error);
+         }
+         super.onCreate(state);
++        getWindow().getDecorView().setOnApplyWindowInsetsListener((view, insets) -> {
++            reportInsets(insets);
++            return view.onApplyWindowInsets(insets);
++        });
+     }
+ 
+-    public void gpuiShowKeyboard(int keyboardType, long session) {
++    /** Edge-to-edge windows are never resized, so GPUI has to know what covers them. */
++    @SuppressWarnings("deprecation")
++    private static void reportInsets(WindowInsets insets) {
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
++            Insets bars = insets.getInsets(
++                    WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
++            int ime = insets.getInsets(WindowInsets.Type.ime()).bottom;
++            nativeInsets(bars.left, bars.top, bars.right, bars.bottom, ime);
++        } else {
++            // Older versions fold the keyboard into the bottom inset.
++            nativeInsets(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
++                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom(), 0);
++        }
++    }
++
++    private static native void nativeInsets(int left, int top, int right, int bottom, int ime);
++
++    public void gpuiShowKeyboard(int keyboardType, int flags, long session) {
+         runOnUiThread(() -> {
+             if (input == null) {
+                 input = new InputProxy();
+@@ -40,8 +64,9 @@ public class GpuiInputActivity extends NativeActivity {
+                 input.setPadding(0, 0, 0, 0);
+                 addContentView(input, new ViewGroup.LayoutParams(1, 1));
+             }
+-            input.reset(session);
+-            int type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE;
++            input.reset(session, "", 0, 0);
++            input.plain = keyboardType == 0;
++            int type = plainType(flags);
+             switch (keyboardType) {
+                 case 1: type = InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS; break;
+                 case 2: type = InputType.TYPE_CLASS_PHONE; break;
+@@ -50,7 +75,7 @@ public class GpuiInputActivity extends NativeActivity {
+                 case 5: type = InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL; break;
+             }
+             input.setInputType(type);
+-            input.setImeOptions(EditorInfo.IME_FLAG_NO_EXTRACT_UI);
++            input.setImeOptions(imeOptions(flags));
+             input.requestFocus();
+             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+             imm.restartInput(input);
+@@ -61,28 +86,55 @@ public class GpuiInputActivity extends NativeActivity {
+     public void gpuiHideKeyboard(long session) {
+         runOnUiThread(() -> {
+             if (input == null) return;
+-            input.reset(session);
++            input.reset(session, "", 0, 0);
+             InputMethodManager imm = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+             imm.hideSoftInputFromWindow(input.getWindowToken(), 0);
+             input.clearFocus();
+         });
+     }
+ 
+-    public void gpuiResetComposition(long session) {
++    /** What is typed where no help is wanted (passwords, keys, phrases) is not to be learned. */
++    private static int imeOptions(int flags) {
++        boolean secret = (flags & InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS) != 0;
++        return EditorInfo.IME_FLAG_NO_EXTRACT_UI
++                | (secret ? EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING : 0);
++    }
++
++    private static int plainType(int flags) {
++        return InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_MULTI_LINE | flags;
++    }
++
++    /** The text around the caret, which the keyboard needs for capitals and corrections. */
++    public void gpuiSetText(long session, String text, int start, int end, int flags,
++            boolean later) {
+         runOnUiThread(() -> {
+             if (input == null) return;
+-            input.reset(session);
+-            ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).restartInput(input);
++            input.removeCallbacks(input.newText);
++            input.newText = () -> {
++                input.reset(session, text, start, end);
++                if (input.plain && input.getInputType() != plainType(flags)) {
++                    input.setInputType(plainType(flags));
++                    input.setImeOptions(imeOptions(flags));
++                }
++                ((InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)).restartInput(input);
++            };
++            if (later) input.postDelayed(input.newText, 1000); else input.newText.run();
+         });
+     }
+ 
+     private final class InputProxy extends EditText {
+         private long session;
+         private int depth;
+-        private boolean marked;
++        private boolean plain = true;
++        private Runnable newText;
++        /** What native heard last. */
++        private String sentText = "";
++        private int sentStart, sentEnd, sentComposing = -1, sentComposingEnd = -1;
+ 
+         InputProxy() {
+             super(GpuiInputActivity.this);
++            // It is one pixel wide: do not wrap.
++            setHorizontallyScrolling(true);
+             addTextChangedListener(new TextWatcher() {
+                 public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+                 public void onTextChanged(CharSequence s, int start, int before, int count) {}
+@@ -95,36 +147,55 @@ public class GpuiInputActivity extends NativeActivity {
+         }
+ 
+         @Override public boolean onKeyDown(int code, KeyEvent event) {
+-            if (code == KeyEvent.KEYCODE_DEL && getText().length() == 0 && !marked) {
+-                nativeIme(session, 3, "", 1, 0);
++            if (code == KeyEvent.KEYCODE_DEL && atStart()) {
++                nativeIme(session, 7, "", 0, 0);
+                 return true;
+             }
+             return super.onKeyDown(code, event);
+         }
+ 
+-        void reset(long nextSession) {
++        void reset(long nextSession, String text, int start, int end) {
++            removeCallbacks(newText);
+             depth++;
+-            getText().clear();
+-            marked = false;
++            // Marks the old connection as stale before the text changes under it.
+             session = nextSession;
++            BaseInputConnection.removeComposingSpans(getText());
++            // Not setText(), which would open one more connection halfway.
++            beginBatchEdit();
++            getText().replace(0, getText().length(), text);
++            Selection.setSelection(getText(), start, end);
++            endBatchEdit();
+             depth = 0;
++            remember(text, start, end, -1, -1);
++        }
++
++        private void remember(String text, int start, int end, int composing, int composingEnd) {
++            sentText = text;
++            sentStart = start;
++            sentEnd = end;
++            sentComposing = composing;
++            sentComposingEnd = composingEnd;
++        }
++
++        /** Nothing before the caret here, but there may be another paragraph above. */
++        private boolean atStart() {
++            Editable text = getText();
++            return Selection.getSelectionStart(text) <= 0 && Selection.getSelectionEnd(text) <= 0;
+         }
+ 
+         private void endEdit() {
+             if (--depth != 0) return;
+             Editable text = getText();
+-            boolean composing = BaseInputConnection.getComposingSpanStart(text) >= 0;
+-            if (composing || marked || text.length() > 0) {
+-                nativeIme(session, composing ? 0 : 1, text.toString(),
+-                        Math.max(0, Selection.getSelectionStart(text)),
+-                        Math.max(0, Selection.getSelectionEnd(text)));
+-                marked = composing;
+-                if (!composing) {
+-                    depth++;
+-                    text.clear();
+-                    depth--;
+-                }
+-            }
++            int composing = BaseInputConnection.getComposingSpanStart(text);
++            int composingEnd = BaseInputConnection.getComposingSpanEnd(text);
++            int start = Math.max(0, Selection.getSelectionStart(text));
++            int end = Math.max(0, Selection.getSelectionEnd(text));
++            String now = text.toString();
++            if (now.equals(sentText) && start == sentStart && end == sentEnd
++                    && composing == sentComposing && composingEnd == sentComposingEnd) return;
++            remember(now, start, end, composing, composingEnd);
++            nativeImeState(session, now, start, end,
++                    Math.min(composing, composingEnd), Math.max(composing, composingEnd));
+         }
+ 
+         @Override public boolean onKeyPreIme(int code, KeyEvent event) {
+@@ -182,8 +253,8 @@ public class GpuiInputActivity extends NativeActivity {
+                 }
+                 @Override public boolean deleteSurroundingText(int before, int after) {
+                     if (connectionSession != session) return false;
+-                    if (getText().length() == 0 && !marked) {
+-                        nativeIme(session, 2, "", before, after);
++                    if (before > 0 && atStart()) {
++                        nativeIme(session, 7, "", 0, 0);
+                         return true;
+                     }
+                     depth++;
+@@ -192,8 +263,8 @@ public class GpuiInputActivity extends NativeActivity {
+                 }
+                 @Override public boolean deleteSurroundingTextInCodePoints(int before, int after) {
+                     if (connectionSession != session) return false;
+-                    if (getText().length() == 0 && !marked) {
+-                        nativeIme(session, 3, "", before, after);
++                    if (before > 0 && atStart()) {
++                        nativeIme(session, 7, "", 0, 0);
+                         return true;
+                     }
+                     depth++;
+@@ -203,7 +274,14 @@ public class GpuiInputActivity extends NativeActivity {
+                 @Override public boolean sendKeyEvent(KeyEvent event) {
+                     if (connectionSession != session) return false;
+                     if (event.getKeyCode() == KeyEvent.KEYCODE_DEL) {
+-                        if (event.getAction() == KeyEvent.ACTION_DOWN) deleteSurroundingText(1, 0);
++                        if (event.getAction() == KeyEvent.ACTION_DOWN) {
++                            Editable text = getText();
++                            if (Selection.getSelectionStart(text) != Selection.getSelectionEnd(text)) {
++                                commitText("", 1);
++                            } else {
++                                deleteSurroundingTextInCodePoints(1, 0);
++                            }
++                        }
+                         return true;
+                     }
+                     if (event.getKeyCode() == KeyEvent.KEYCODE_ENTER) {
+@@ -226,4 +304,7 @@ public class GpuiInputActivity extends NativeActivity {
+     }
+ 
+     private static native void nativeIme(long session, int kind, String text, int start, int end);
++
++    private static native void nativeImeState(long session, String text, int start, int end,
++            int composingStart, int composingEnd);
+ }
+diff --git a/src/android/host.rs b/src/android/host.rs
+index 27e7c39..743a22e 100644
+--- a/src/android/host.rs
++++ b/src/android/host.rs
+@@ -761,6 +761,7 @@ pub fn ime_event(session: u64, kind: i32, text: String, start: usize, end: usize
+         text,
+         start,
+         end,
++        composing: None,
+     });
+ }
+ 
+diff --git a/src/android/jni.rs b/src/android/jni.rs
+index c72bf2f..f06b34b 100644
+--- a/src/android/jni.rs
++++ b/src/android/jni.rs
+@@ -85,6 +85,9 @@ static RESUME_PENDING: AtomicBool = AtomicBool::new(false);
+ static TERM_WINDOW_PENDING: AtomicBool = AtomicBool::new(false);
+ static INIT_WINDOW_PENDING: AtomicBool = AtomicBool::new(false);
+ static WINDOW_RESIZED_PENDING: AtomicBool = AtomicBool::new(false);
++/// Insets reported by `GpuiInputActivity`: left, top, right, bottom, keyboard (physical px).
++static PENDING_INSETS: std::sync::Mutex<Option<[f32; 5]>> = std::sync::Mutex::new(None);
++static INSETS_REPORTED: AtomicBool = AtomicBool::new(false);
+ static CONFIG_CHANGED_PENDING: AtomicBool = AtomicBool::new(false);
+ 
+ use android_activity::{AndroidApp, MainEvent, PollEvent};
+@@ -982,10 +985,14 @@ pub fn run_event_loop(app: &AndroidApp) {
+                         // Trigger GPUI resize so layout adapts to new dimensions.
+                         existing.handle_resize();
+ 
+-                        let cr = app.content_rect();
+-                        existing.update_safe_area_from_content_rect(
+-                            cr.left, cr.top, cr.right, cr.bottom,
+-                        );
++                        // A recreated window starts with an empty content rect; keep what the
++                        // Activity reported, which it repeats only when it changes.
++                        if !INSETS_REPORTED.load(Ordering::Acquire) {
++                            let cr = app.content_rect();
++                            existing.update_safe_area_from_content_rect(
++                                cr.left, cr.top, cr.right, cr.bottom,
++                            );
++                        }
+ 
+                         INIT_WINDOW_DONE.store(true, Ordering::Relaxed);
+                     } else {
+@@ -1013,14 +1020,37 @@ pub fn run_event_loop(app: &AndroidApp) {
+             drain_events(app);
+         }
+ 
++        // 2b. Window insets. Kept until a window exists to receive them.
++        if let Some(win) = PLATFORM.get().and_then(|p| p.primary_window()) {
++            if let Some([left, top, right, bottom, ime]) =
++                PENDING_INSETS.lock().expect("poisoned").take()
++            {
++                win.update_window_insets(
++                    super::window::SafeAreaInsets {
++                        top,
++                        bottom,
++                        left,
++                        right,
++                    },
++                    ime,
++                );
++            }
++        }
++
+         // 3. WindowResized
+         if WINDOW_RESIZED_PENDING.swap(false, Ordering::Relaxed) {
+             log::debug!("deferred: WindowResized");
+             if let Some(platform) = PLATFORM.get() {
+                 if let Some(win) = platform.primary_window() {
+                     win.handle_resize();
+-                    let cr = app.content_rect();
+-                    win.update_safe_area_from_content_rect(cr.left, cr.top, cr.right, cr.bottom);
++                    // The content rect knows nothing about edge-to-edge windows or the
++                    // keyboard; prefer what the Activity reports.
++                    if !INSETS_REPORTED.load(Ordering::Acquire) {
++                        let cr = app.content_rect();
++                        win.update_safe_area_from_content_rect(
++                            cr.left, cr.top, cr.right, cr.bottom,
++                        );
++                    }
+                 }
+             }
+         }
+@@ -1461,9 +1491,10 @@ pub fn set_system_chrome(style: &crate::SystemChromeStyle) {
+         if let Ok(v) = insetsctl {
+             if let Ok(ctl) = v.l() {
+                 if !ctl.is_null() {
+-                    let mask: i32 = 0x00000008;
++                    // APPEARANCE_LIGHT_STATUS_BARS | APPEARANCE_LIGHT_NAVIGATION_BARS
++                    let mask: i32 = 0x00000018;
+                     let appearance: i32 = match status_bar_style {
+-                        crate::StatusBarContentStyle::Dark => 0x00000008,
++                        crate::StatusBarContentStyle::Dark => mask,
+                         crate::StatusBarContentStyle::Light => 0,
+                     };
+                     let _ = env.call_method(
+@@ -1498,8 +1529,8 @@ pub fn set_system_chrome(style: &crate::SystemChromeStyle) {
+                         .and_then(|v: jni::objects::JValueOwned| v.i())
+                     {
+                         let new_flags = match status_bar_style {
+-                            crate::StatusBarContentStyle::Dark => current | 0x00002000,
+-                            crate::StatusBarContentStyle::Light => current & !0x00002000,
++                            crate::StatusBarContentStyle::Dark => current | 0x00002010,
++                            crate::StatusBarContentStyle::Light => current & !0x00002010,
+                         };
+                         let _ = env.call_method(
+                             &decor,
+@@ -1600,8 +1631,12 @@ pub fn show_keyboard_android(keyboard_type: crate::KeyboardType) {
+         env.call_method(
+             &activity,
+             jni::jni_str!("gpuiShowKeyboard"),
+-            jni::jni_sig!("(IJ)V"),
+-            &[JValue::Int(kind), JValue::Long(session as i64)],
++            jni::jni_sig!("(IIJ)V"),
++            &[
++                JValue::Int(kind),
++                JValue::Int(KEYBOARD_FLAGS.load(Ordering::Acquire)),
++                JValue::Long(session as i64),
++            ],
+         )
+         .map_err(|e| e.to_string())?;
+         Ok(())
+@@ -1612,6 +1647,7 @@ pub fn show_keyboard_android(keyboard_type: crate::KeyboardType) {
+             Ok(())
+         });
+     }
++    super::text_input::opened();
+ }
+ 
+ /// Hide the software keyboard on Android.
+@@ -1621,6 +1657,7 @@ pub fn hide_keyboard_android() {
+     *SHOWN_KEYBOARD.lock().expect("poisoned") = None;
+     *DISMISSED_KEYBOARD.lock().expect("poisoned") = None;
+     let session = super::text_input::new_session();
++    super::text_input::closed();
+     let _ = with_env(|env| {
+         let activity = activity(env)?;
+         let result = env.call_method(
+@@ -1638,20 +1675,66 @@ pub fn hide_keyboard_android() {
+     }
+ }
+ 
+-pub(super) fn reset_keyboard_composition() {
+-    let session = super::text_input::new_session();
+-    let _ = with_env(|env| {
++/// What the focused input asks of the keyboard, as `InputType` flags.
++static KEYBOARD_FLAGS: std::sync::atomic::AtomicI32 =
++    std::sync::atomic::AtomicI32::new(
++        TYPE_TEXT_FLAG_NO_SUGGESTIONS | TYPE_TEXT_VARIATION_PASSWORD,
++    );
++const TYPE_TEXT_FLAG_NO_SUGGESTIONS: i32 = 0x80000;
++/// Several keyboards ignore the flag above and go on suggesting, correcting, capitalizing and
++/// learning what is typed. They all stop for a password; for one that is shown while typing,
++/// SwiftKey still begins with a capital.
++const TYPE_TEXT_VARIATION_PASSWORD: i32 = 0x80;
++
++pub(super) fn set_keyboard_configuration(configuration: &gpui::TextInputConfiguration) {
++    let mut flags = match configuration.autocapitalize {
++        gpui::Autocapitalize::None => 0,
++        gpui::Autocapitalize::Characters => 0x1000,
++        gpui::Autocapitalize::Words => 0x2000,
++        gpui::Autocapitalize::Sentences => 0x4000,
++    };
++    if configuration.autocorrect {
++        flags |= 0x8000;
++    }
++    if !configuration.suggestions {
++        flags |= TYPE_TEXT_FLAG_NO_SUGGESTIONS | TYPE_TEXT_VARIATION_PASSWORD;
++    }
++    if KEYBOARD_FLAGS.swap(flags, Ordering::AcqRel) != flags {
++        super::text_input::content_changed();
++    }
++}
++
++/// Give the keyboard the text around the caret and start a new session with it. With `later`,
++/// when the user stops typing on a hardware keyboard: a new session for every key is slow.
++pub(super) fn set_keyboard_text(
++    session: u64,
++    text: &str,
++    selection: std::ops::Range<usize>,
++    later: bool,
++) {
++    let done = with_env(|env| {
+         let activity = activity(env)?;
++        let text = env.new_string(text).map_err(|e| e.to_string())?;
+         let result = env.call_method(
+             &activity,
+-            jni::jni_str!("gpuiResetComposition"),
+-            jni::jni_sig!("(J)V"),
+-            &[JValue::Long(session as i64)],
++            jni::jni_str!("gpuiSetText"),
++            jni::jni_sig!("(JLjava/lang/String;IIIZ)V"),
++            &[
++                JValue::Long(session as i64),
++                JValue::Object(&text),
++                JValue::Int(selection.start as i32),
++                JValue::Int(selection.end as i32),
++                JValue::Int(KEYBOARD_FLAGS.load(Ordering::Acquire)),
++                JValue::Bool(later),
++            ],
+         );
+         env.exception_clear();
+         result.map_err(|e| e.to_string())?;
+         Ok(())
+     });
++    if let Err(error) = done {
++        log::warn!("give the keyboard the text: {error}");
++    }
+ }
+ 
+ /// Receive Java InputConnection updates without touching GPUI on the UI thread.
+@@ -1676,11 +1759,63 @@ pub unsafe extern "C" fn Java_dev_gpui_mobile_GpuiInputActivity_nativeIme(
+             text: get_string(env, &text),
+             start: start.max(0) as usize,
+             end: end.max(0) as usize,
++            composing: None,
+         });
+         Ok(())
+     });
+ }
+ 
++/// The keyboard changed its text: all of it, the selection and what is being composed
++/// (`-1` when nothing is).
++///
++/// # Safety
++/// Called by JNI with a valid Java string and JNI call frame.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn Java_dev_gpui_mobile_GpuiInputActivity_nativeImeState(
++    _env: *mut c_void,
++    _class: *mut c_void,
++    session: i64,
++    text: *mut c_void,
++    start: i32,
++    end: i32,
++    composing_start: i32,
++    composing_end: i32,
++) {
++    let _ = with_env(|env| {
++        let text = unsafe { JObject::from_raw(env, text as jni::sys::jobject) };
++        super::text_input::enqueue(super::text_input::ImeEvent {
++            session: session as u64,
++            kind: super::text_input::STATE,
++            text: get_string(env, &text),
++            start: start.max(0) as usize,
++            end: end.max(0) as usize,
++            composing: (composing_start >= 0 && composing_end > composing_start)
++                .then_some(composing_start as usize..composing_end as usize),
++        });
++        Ok(())
++    });
++}
++
++/// The system bars, display cutout or keyboard changed.
++///
++/// # Safety
++/// Called by JNI on the UI thread; takes only primitives.
++#[unsafe(no_mangle)]
++pub unsafe extern "C" fn Java_dev_gpui_mobile_GpuiInputActivity_nativeInsets(
++    _env: *mut c_void,
++    _class: *mut c_void,
++    left: i32,
++    top: i32,
++    right: i32,
++    bottom: i32,
++    ime: i32,
++) {
++    *PENDING_INSETS.lock().expect("poisoned") =
++        Some([left, top, right, bottom, ime].map(|v| v.max(0) as f32));
++    INSETS_REPORTED.store(true, Ordering::Release);
++    super::frame_source::wake();
++}
++
+ // ── tests ─────────────────────────────────────────────────────────────────────
+ 
+ // ── JNI export for GpuiActivity splash screen ────────────────────────────────
+diff --git a/src/android/platform.rs b/src/android/platform.rs
+index 7c93b06..1bb8788 100644
+--- a/src/android/platform.rs
++++ b/src/android/platform.rs
+@@ -309,6 +309,32 @@ pub(crate) fn load_deferred_emoji_font() {
+     }
+ }
+ 
++/// The sans-serif fonts in `dir` for scripts Roboto lacks. They are found by the script in their
++/// name, because the rest of it depends on the version of Android and on who made the phone:
++/// `NotoSansThai-Regular.ttf`, `NotoSansBengali-VF.ttf`, `NotoNaskhArabic-Bold.ttf`,
++/// `SamsungThaiUI-Regular.ttf`.
++fn script_fonts(dir: &str) -> Vec<String> {
++    const SCRIPTS: &[&str] = &["Arabic", "Bengali", "Devanagari", "Hebrew", "Thai"];
++    let names: Vec<String> = std::fs::read_dir(dir)
++        .into_iter()
++        .flatten()
++        .filter_map(|entry| entry.ok()?.file_name().into_string().ok())
++        .filter(|name| !name.contains("Serif"))
++        .collect();
++    let mut found = Vec::new();
++    for script in SCRIPTS {
++        // The `UI` fonts are the same letters squeezed into the height of a Latin line.
++        let (squeezed, whole): (Vec<&String>, Vec<&String>) = names
++            .iter()
++            .filter(|name| name.contains(script))
++            .partition(|name| name.contains("UI"));
++        let mut chosen = if whole.is_empty() { squeezed } else { whole };
++        chosen.sort();
++        found.extend(chosen.into_iter().map(|name| format!("{dir}/{name}")));
++    }
++    found
++}
++
+ impl AndroidPlatform {
+     // ── constructors ─────────────────────────────────────────────────────────
+ 
+@@ -362,10 +388,6 @@ impl AndroidPlatform {
+                 "/system/fonts/NotoSans-Italic.ttf",
+                 "/system/fonts/NotoSans-BoldItalic.ttf",
+                 "/system/fonts/NotoSansCJK-Regular.ttc",
+-                "/system/fonts/NotoSansDevanagari-Regular.otf",
+-                "/system/fonts/NotoSansArabic-Regular.ttf",
+-                "/system/fonts/NotoSansHebrew-Regular.ttf",
+-                "/system/fonts/NotoSansThai-Regular.ttf",
+                 // Emoji fonts — loaded so glyphs like 🦀 ✅ ❤️ render.
+                 // NOTE: On Android 13+ (API 33+) the system NotoColorEmoji.ttf
+                 // uses COLR v1 color outlines which swash cannot render.  We
+@@ -377,7 +399,8 @@ impl AndroidPlatform {
+                 "/system/fonts/NotoSerif-Bold.ttf",
+             ];
+             let mut font_data: Vec<std::borrow::Cow<'static, [u8]>> = Vec::new();
+-            for path in font_paths {
++            let script_fonts = script_fonts("/system/fonts");
++            for path in font_paths.iter().copied().chain(script_fonts.iter().map(String::as_str)) {
+                 match std::fs::read(path) {
+                     Ok(bytes) => {
+                         log::info!("loaded system font: {path} ({} bytes)", bytes.len());
+diff --git a/src/android/text_input.rs b/src/android/text_input.rs
+index 9fb7639..c40d74b 100644
+--- a/src/android/text_input.rs
++++ b/src/android/text_input.rs
+@@ -7,29 +7,99 @@ use parking_lot::Mutex;
+ use std::{
+     cell::RefCell,
+     collections::VecDeque,
++    ops::Range,
+     rc::Rc,
+-    sync::atomic::{AtomicBool, AtomicU64, Ordering},
++    sync::atomic::{AtomicBool, AtomicU64, AtomicU8, Ordering},
+ };
+ 
+ static SESSION: AtomicU64 = AtomicU64::new(0);
+ static COMPOSING: AtomicBool = AtomicBool::new(false);
+ static EVENTS: Mutex<VecDeque<ImeEvent>> = Mutex::new(VecDeque::new());
++/// What the keyboard believes the input holds, while a session with [`STATE`] events is open.
++static MIRROR: Mutex<Option<Mirror>> = Mutex::new(None);
++/// Frames left in which to compare the mirror with the input.
++static CHECKS: AtomicU8 = AtomicU8::new(0);
++/// Tell the keyboard the text even if it looks the same: it has not heard of this session.
++static TELL: AtomicBool = AtomicBool::new(false);
+ 
++/// Events of the keyboard on the screen are being applied.
++static DRAINING: AtomicBool = AtomicBool::new(false);
++/// The last change came from a hardware keyboard.
++static HARDWARE: AtomicBool = AtomicBool::new(false);
++
++/// Event kind: the whole state of the keyboard's text.
++pub(super) const STATE: i32 = 6;
++/// Event kind: backspace with nothing before the caret in the keyboard's text.
++const BACKSPACE: i32 = 7;
++/// How much text around the caret the keyboard gets, in UTF-16 units.
++const CONTEXT: usize = 1000;
++/// The keyboard gets more text when less than this is left on a side.
++const MARGIN: usize = 200;
++/// More than this is only what was typed since the keyboard opened, and not needed any more.
++const MOST: usize = 8 * CONTEXT;
++/// What gpui-component's masked inputs return in place of their text.
++const MASK: u16 = '•' as u16;
++
++#[derive(Default)]
+ pub(super) struct ImeEvent {
+     pub session: u64,
+     pub kind: i32,
+     pub text: String,
+     pub start: usize,
+     pub end: usize,
++    pub composing: Option<Range<usize>>,
++}
++
++/// Text of the keyboard. Offsets are UTF-16 units from the start of `text`.
++#[derive(Clone, Default, Debug, PartialEq)]
++struct Mirror {
++    /// Where `text` starts in the input; unknown until the input was read.
++    base: Option<usize>,
++    /// This much of `text` is in paragraphs before the one the input is in now. The keyboard
++    /// keeps it: opening another session on every Enter would lose what is typed meanwhile.
++    skip: usize,
++    text: Vec<u16>,
++    selection: Range<usize>,
++    composing: Option<Range<usize>>,
++    /// The input holds `composing` as marked text. A word that was there before and the
++    /// keyboard picked up again is not: marking replaces it, and would lose its formatting.
++    marked: bool,
+ }
+ 
+ pub(super) fn new_session() -> u64 {
+     let session = SESSION.fetch_add(1, Ordering::AcqRel) + 1;
+     EVENTS.lock().clear();
+     COMPOSING.store(false, Ordering::Release);
++    *MIRROR.lock() = Some(Mirror::default());
+     session
+ }
+ 
++/// The keyboard is open for an input: let it know the text there.
++pub(super) fn opened() {
++    TELL.store(true, Ordering::Release);
++    check_soon();
++}
++
++/// A key or a touch reached the input.
++pub(super) fn input_arrived(is_key: bool) {
++    // The keyboard on the screen can also press keys: see `Edit::Backspace`.
++    let hardware = is_key && !DRAINING.load(Ordering::Acquire);
++    HARDWARE.store(hardware, Ordering::Release);
++    if hardware {
++        // Nobody waits for it: the frames that come anyway are enough.
++        CHECKS.store(2, Ordering::Release);
++    } else {
++        check_soon();
++    }
++}
++
++/// The input may have changed, or be another one.
++pub(super) fn check_soon() {
++    // Focus and what follows from an event may take one frame more.
++    CHECKS.store(2, Ordering::Release);
++    crate::mark_text_input_dirty();
++}
++
+ pub(super) fn enqueue(event: ImeEvent) {
+     if event.session == SESSION.load(Ordering::Acquire) {
+         EVENTS.lock().push_back(event);
+@@ -42,6 +112,21 @@ pub(super) fn drain(
+     input: &mut dyn FnMut(PlatformInput) -> DispatchEventResult,
+ ) {
+     let events = std::mem::take(&mut *EVENTS.lock());
++    if events.is_empty() {
++        return;
++    }
++    HARDWARE.store(false, Ordering::Release);
++    check_soon();
++    DRAINING.store(true, Ordering::Release);
++    apply(events, slot, input);
++    DRAINING.store(false, Ordering::Release);
++}
++
++fn apply(
++    events: VecDeque<ImeEvent>,
++    slot: &Rc<RefCell<Option<PlatformInputHandler>>>,
++    input: &mut dyn FnMut(PlatformInput) -> DispatchEventResult,
++) {
+     for event in events {
+         if event.session != SESSION.load(Ordering::Acquire) {
+             continue;
+@@ -54,17 +139,18 @@ pub(super) fn drain(
+             super::jni::keyboard_hidden_by_user();
+             continue;
+         }
++        if event.kind == STATE {
++            apply_state(slot, event, input);
++            continue;
++        }
++        if event.kind == BACKSPACE {
++            finish_composition(slot);
++            input(key("backspace"));
++            continue;
++        }
+         if event.kind == 4 {
+             finish_composition(slot);
+-            input(PlatformInput::KeyDown(KeyDownEvent {
+-                keystroke: Keystroke {
+-                    key: "escape".into(),
+-                    key_char: None,
+-                    modifiers: Modifiers::default(),
+-                },
+-                is_held: false,
+-                prefer_character_input: false,
+-            }));
++            input(key("escape"));
+             continue;
+         }
+         // No RefCell borrow spans a GPUI update (which may replace the handler).
+@@ -112,19 +198,319 @@ pub(super) fn drain(
+     }
+ }
+ 
+-pub(super) fn finish_composition(slot: &Rc<RefCell<Option<PlatformInputHandler>>>) {
+-    if !COMPOSING.swap(false, Ordering::AcqRel) {
++fn key(name: &str) -> PlatformInput {
++    PlatformInput::KeyDown(KeyDownEvent {
++        keystroke: Keystroke {
++            key: name.into(),
++            key_char: None,
++            modifiers: Modifiers::default(),
++        },
++        is_held: false,
++        prefer_character_input: false,
++    })
++}
++
++/// Run `f` with the handler. No RefCell borrow spans a GPUI update (which may replace it).
++fn with_handler<R>(
++    slot: &Rc<RefCell<Option<PlatformInputHandler>>>,
++    f: impl FnOnce(&mut PlatformInputHandler) -> R,
++) -> Option<R> {
++    let mut handler = slot.borrow_mut().take()?;
++    let result = f(&mut handler);
++    slot.borrow_mut().get_or_insert(handler);
++    Some(result)
++}
++
++/// The change that turns `old` into `new`: the range of `old` to replace and the range of `new`
++/// to put there. `caret` is the caret in `new`: what follows it was not typed now.
++fn difference(old: &[u16], new: &[u16], caret: usize) -> (Range<usize>, Range<usize>) {
++    let is_low = |text: &[u16], at: usize| matches!(text.get(at), Some(0xDC00..=0xDFFF));
++    let most = old.len().min(new.len().saturating_sub(caret));
++    let mut after = (0..most)
++        .take_while(|i| old[old.len() - 1 - i] == new[new.len() - 1 - i])
++        .count();
++    let most = old.len().min(new.len()) - after;
++    let mut before = (0..most).take_while(|i| old[*i] == new[*i]).count();
++    // Never between the halves of a surrogate pair.
++    while before > 0 && (is_low(old, before) || is_low(new, before)) {
++        before -= 1;
++    }
++    while after > 0 && (is_low(old, old.len() - after) || is_low(new, new.len() - after)) {
++        after -= 1;
++    }
++    (before..old.len() - after, before..new.len() - after)
++}
++
++/// How to bring the input from one state of the keyboard's text to the next.
++#[derive(Debug, PartialEq)]
++enum Edit {
++    /// Only the selection or the composition changed.
++    None,
++    /// Replace the range with marked text. The selection is relative to that text.
++    Mark(Range<usize>, Vec<u16>, Range<usize>),
++    /// Remove the character before the caret as the key does: it also knows about selections
++    /// that the keyboard cannot see.
++    Backspace,
++    Replace(Range<usize>, Vec<u16>),
++}
++
++fn edit(old: &Mirror, new: &Mirror) -> Edit {
++    if old.text == new.text {
++        return Edit::None;
++    }
++    let (gone, put) = difference(&old.text, &new.text, new.selection.end.min(new.text.len()));
++    if let Some(now) = new.composing.clone() {
++        let continues = old.marked
++            && old.composing.as_ref().is_some_and(|before| before.start == now.start)
++            && now.start <= put.start
++            && put.end <= now.end;
++        if continues || (!old.marked && put == now) {
++            let end = now.end + old.text.len() - new.text.len();
++            let relative = |at: usize| at.clamp(now.start, now.end) - now.start;
++            return Edit::Mark(
++                now.start..end,
++                new.text[now.clone()].to_vec(),
++                relative(new.selection.start)..relative(new.selection.end),
++            );
++        }
++    }
++    let one = String::from_utf16_lossy(&old.text[gone.clone()]).chars().count() == 1;
++    if put.is_empty() && one && !old.marked && old.selection == (gone.end..gone.end) {
++        return Edit::Backspace;
++    }
++    Edit::Replace(gone, new.text[put].to_vec())
++}
++
++fn apply_state(
++    slot: &Rc<RefCell<Option<PlatformInputHandler>>>,
++    event: ImeEvent,
++    input: &mut dyn FnMut(PlatformInput) -> DispatchEventResult,
++) {
++    let old = MIRROR.lock().clone().unwrap_or_default();
++    let text: Vec<u16> = event.text.encode_utf16().collect();
++    let length = text.len();
++    let mut new = Mirror {
++        base: old.base,
++        skip: old.skip.min(length),
++        selection: event.start.min(event.end).min(length)..event.start.max(event.end).min(length),
++        composing: event
++            .composing
++            .map(|c| c.start.min(length)..c.end.min(length))
++            .filter(|c| c.start < c.end),
++        marked: false,
++        text,
++    };
++    let edit = edit(&old, &new);
++    if slot.borrow().is_none() {
++        // A client without a platform input handler only hears about finished text.
++        if new.composing.is_none() {
++            if let Edit::Replace(gone, text) = &edit {
++                forward_legacy_text(2, "", gone.len(), |t| {
++                    crate::dispatch_text_input(t);
++                });
++                crate::dispatch_text_input(&String::from_utf16_lossy(text));
++            } else if edit == Edit::Backspace {
++                crate::dispatch_text_input("\x08");
++            }
++            *MIRROR.lock() = Some(new);
++        }
+         return;
+     }
+-    let handler = slot.borrow_mut().take();
+-    if let Some(mut handler) = handler {
+-        handler.unmark_text();
+-        let mut current = slot.borrow_mut();
+-        if current.is_none() {
+-            *current = Some(handler);
++    if edit == Edit::Backspace {
++        input(key("backspace"));
++        *MIRROR.lock() = Some(new);
++        return;
++    }
++    with_handler(slot, |handler| {
++        // The keyboard has heard nothing yet: its empty text stands where the selection is.
++        let base = new.base.or_else(|| {
++            let selection = handler.selected_text_range(false)?.range;
++            Some(selection.start)
++        });
++        let Some(base) = base else { return };
++        new.base = Some(base);
++        let skip = old.skip;
++        let position = |at: usize| base + at.saturating_sub(skip);
++        let place = |range: &Range<usize>| {
++            // Without a range the selection is replaced, even one over several blocks.
++            (*range != old.selection || old.base.is_none() && !range.is_empty())
++                .then(|| position(range.start)..position(range.end))
++        };
++        let mut caret = None;
++        match edit {
++            Edit::Mark(range, text, selection) => {
++                let range = if old.marked && old.composing.as_ref() == Some(&range) {
++                    None
++                } else {
++                    place(&range)
++                };
++                let text = String::from_utf16_lossy(&text);
++                handler.replace_and_mark_text_in_range(range, &text, Some(selection));
++                new.marked = true;
++                caret = Some(new.selection.clone());
++            }
++            Edit::Replace(range, text) => {
++                if old.marked {
++                    handler.unmark_text();
++                }
++                caret = Some(range.start + text.len()..range.start + text.len());
++                // Enter can come together with the end of a word.
++                let (text, enter) = match text.split_last() {
++                    Some((&0x0A, rest)) if !rest.is_empty() => (rest, true),
++                    _ => (&text[..], false),
++                };
++                let text = String::from_utf16_lossy(text);
++                handler.replace_text_in_range(place(&range), &text);
++                if enter {
++                    handler.replace_text_in_range(None, "\n");
++                }
++                if enter || text == "\n" {
++                    // Where the caret goes is for the input to say.
++                    caret = Some(new.selection.clone());
++                }
++            }
++            Edit::None if old.marked => {
++                if new.composing.is_some() {
++                    new.marked = new.composing == old.composing;
++                }
++                if !new.marked {
++                    handler.unmark_text();
++                }
++            }
++            Edit::None | Edit::Backspace => {}
++        }
++        if caret.unwrap_or(old.selection.clone()) != new.selection {
++            let selection = &new.selection;
++            handler.set_selected_text_range(position(selection.start)..position(selection.end));
+         }
++    });
++    *MIRROR.lock() = Some(new);
++}
++
++/// What the keyboard should know about an input with this text and selection.
++fn mirror_of(text: &[u16], selection: Range<usize>) -> Mirror {
++    let is_low = |at: usize| matches!(text.get(at), Some(0xDC00..=0xDFFF));
++    let selection = selection.start.min(text.len())..selection.end.min(text.len());
++    // A long selection is told by where it starts: typing replaces all of it anyway.
++    let selection = if selection.len() > CONTEXT {
++        selection.start..selection.start
++    } else {
++        selection
++    };
++    let mut start = selection.start.saturating_sub(CONTEXT);
++    let mut end = (selection.end + CONTEXT).min(text.len());
++    if is_low(start) {
++        start -= 1;
++    }
++    if is_low(end) {
++        end += 1;
++    }
++    Mirror {
++        base: Some(start),
++        skip: 0,
++        text: text[start..end].to_vec(),
++        selection: selection.start - start..selection.end - start,
++        composing: None,
++        marked: false,
++    }
++}
++
++/// Where the input's text is in the keyboard's, as `base` and `skip` of [`Mirror`], or `None`
++/// if they differ or the keyboard has too little of it.
++fn align(mirror: &Mirror, text: &[u16], selection: &Range<usize>) -> Option<(usize, usize)> {
++    let held = &mirror.text;
++    let at = &mirror.selection;
++    if mirror.base.is_none() || at.len() != selection.len() || held.len() > MOST {
++        return None;
++    }
++    if !text.is_empty() && text.iter().all(|unit| *unit == MASK) {
++        return (text.len() == held.len() && at == selection).then_some((0, 0));
++    }
++    let after = &text[selection.start.min(text.len())..];
++    let held_after = &held[at.start..];
++    let enough = held_after.len() == after.len() || held_after.len() >= at.len() + MARGIN;
++    if !after.starts_with(held_after) || !enough {
++        return None;
++    }
++    let before = &text[..selection.start.min(text.len())];
++    let held_before = &held[..at.start];
++    if held_before.ends_with(before) {
++        let skip = held_before.len() - before.len();
++        (skip == 0 || held_before[skip - 1] == 0x0A).then_some((0, skip))
++    } else {
++        (before.ends_with(held_before) && held_before.len() >= MARGIN)
++            .then(|| (before.len() - held_before.len(), 0))
++    }
++}
++
++/// Compare the keyboard's text with the input after something happened, and tell the keyboard
++/// if it is wrong. Without the text before the caret, keyboards take every word for the start
++/// of a sentence.
++pub(super) fn check(slot: &Rc<RefCell<Option<PlatformInputHandler>>>) {
++    let left = CHECKS.load(Ordering::Acquire);
++    if left == 0 {
++        return;
++    }
++    CHECKS.store(left - 1, Ordering::Release);
++    if left > 1 && !HARDWARE.load(Ordering::Acquire) {
++        crate::mark_text_input_dirty();
++    }
++    let Some(mut mirror) = MIRROR.lock().clone() else {
++        return;
++    };
++    let state = with_handler(slot, |handler| {
++        let selection = handler.selected_text_range(false)?.range;
++        let mut adjusted = None;
++        let text = handler.text_for_range(0..usize::MAX, &mut adjusted)?;
++        Some((text.encode_utf16().collect::<Vec<u16>>(), selection))
++    });
++    let Some(Some((text, selection))) = state else {
++        return;
++    };
++    let tell = TELL.swap(false, Ordering::AcqRel);
++    let place = align(&mirror, &text, &selection).filter(|_| !tell);
++    if let Some((base, skip)) = place {
++        mirror.base = Some(base);
++        mirror.skip = skip;
++        *MIRROR.lock() = Some(mirror);
++        return;
++    }
++    if mirror.marked {
++        with_handler(slot, PlatformInputHandler::unmark_text);
++    }
++    let session = new_session();
++    let mirror = mirror_of(&text, selection);
++    super::jni::set_keyboard_text(
++        session,
++        &String::from_utf16_lossy(&mirror.text),
++        mirror.selection.clone(),
++        HARDWARE.load(Ordering::Acquire),
++    );
++    *MIRROR.lock() = Some(mirror);
++}
++
++/// No keyboard is open: there is nobody to tell about the text.
++pub(super) fn closed() {
++    *MIRROR.lock() = None;
++}
++
++pub(super) fn finish_composition(slot: &Rc<RefCell<Option<PlatformInputHandler>>>) {
++    let marked = MIRROR.lock().as_ref().is_some_and(|mirror| mirror.marked);
++    if !COMPOSING.swap(false, Ordering::AcqRel) && !marked {
++        return;
++    }
++    with_handler(slot, PlatformInputHandler::unmark_text);
++    new_session();
++    opened();
++}
++
++/// The app replaced the text: a word half composed by the keyboard belonged to the old one, and
++/// would be inserted again in the new one.
++pub(super) fn content_changed() {
++    if MIRROR.lock().is_some() {
++        new_session();
++        opened();
+     }
+-    super::jni::reset_keyboard_composition();
+ }
+ 
+ /// Keep the original TextInput callback contract for clients without a platform
+@@ -174,7 +560,101 @@ fn deletion_range(
+ 
+ #[cfg(test)]
+ mod tests {
+-    use super::{deletion_range, forward_legacy_text};
++    use super::{
++        CONTEXT, Edit, Mirror, align, deletion_range, difference, edit, forward_legacy_text,
++        mirror_of,
++    };
++
++    fn units(text: &str) -> Vec<u16> {
++        text.encode_utf16().collect()
++    }
++
++    /// The caret is `|`, and `[` and `]` surround what is being composed.
++    fn keyboard(text: &str, marked: bool) -> Mirror {
++        let mut mirror = Mirror { base: Some(0), marked, ..Default::default() };
++        let mut start = 0;
++        for ch in text.chars() {
++            let at = mirror.text.len();
++            match ch {
++                '|' => mirror.selection = at..at,
++                '[' => start = at,
++                ']' => mirror.composing = Some(start..at),
++                ch => mirror.text.extend(ch.encode_utf16(&mut [0; 2]).iter()),
++            }
++        }
++        mirror
++    }
++
++    #[test]
++    fn only_what_changed_is_edited() {
++        let change = |old: &str, new: &str, caret| difference(&units(old), &units(new), caret);
++        assert_eq!(change("pan leche", "pan y leche", 6), (4..4, 4..6));
++        // The caret tells which of two equal letters is the new one.
++        assert_eq!(change("aa", "aaa", 2), (1..1, 1..2));
++        assert_eq!(change("teh", "the ", 4), (1..3, 1..4));
++        assert_eq!(change("a😀b", "a😁b", 3), (1..3, 1..3));
++        assert_eq!(change("ab", "ab", 2), (2..2, 2..2));
++    }
++
++    #[test]
++    fn a_new_word_is_marked_and_grows() {
++        let step = |old: &str, marked, new: &str| edit(&keyboard(old, marked), &keyboard(new, false));
++        assert_eq!(step("pan |", false, "pan [l]|"), Edit::Mark(4..4, units("l"), 1..1));
++        assert_eq!(step("pan [l]|", true, "pan [le]|"), Edit::Mark(4..5, units("le"), 2..2));
++        assert_eq!(step("pan [le]|", true, "pan [l]|"), Edit::Mark(4..6, units("l"), 1..1));
++        // Confirmed, corrected and followed by a space in one go.
++        assert_eq!(step("pan [lehce]|", true, "pan leche |"), Edit::Replace(6..9, units("che ")));
++        assert_eq!(step("pan [leche]|", true, "pan leche|"), Edit::None);
++    }
++
++    #[test]
++    fn a_word_picked_up_again_keeps_its_formatting() {
++        let step = |old: &str, new: &str| edit(&keyboard(old, false), &keyboard(new, false));
++        assert_eq!(step("pan leche|", "pan [leche]|"), Edit::None);
++        assert_eq!(step("pan [leche]|", "pan [leches]|"), Edit::Replace(9..9, units("s")));
++    }
++
++    #[test]
++    fn deleting_one_character_is_the_backspace_key() {
++        let step = |old: &str, new: &str| edit(&keyboard(old, false), &keyboard(new, false));
++        assert_eq!(step("pan|", "pa|"), Edit::Backspace);
++        assert_eq!(step("a😀|", "a|"), Edit::Backspace);
++        assert_eq!(step("pan y|", "pan|"), Edit::Replace(3..5, vec![]));
++        assert_eq!(step("pa|n", "pa|"), Edit::Replace(2..3, vec![]));
++    }
++
++    #[test]
++    fn the_keyboard_gets_the_text_around_the_caret() {
++        let text = units(&"palabra ".repeat(1000));
++        let mirror = mirror_of(&text, 4000..4000);
++        assert_eq!(mirror.base, Some(4000 - CONTEXT));
++        assert_eq!(mirror.text.len(), 2 * CONTEXT);
++        assert_eq!(align(&mirror, &text, &(4000..4000)), Some((4000 - CONTEXT, 0)));
++        assert_eq!(align(&mirror, &text, &(4001..4001)), None);
++        // Too close to where its text ends: it needs more.
++        let mut near = mirror.clone();
++        near.selection = 104..104;
++        assert_eq!(align(&near, &text, &(3104..3104)), None);
++        // A masked input does not say what it holds.
++        let typed = keyboard("abc|", false);
++        assert_eq!(align(&typed, &units("•••"), &(3..3)), Some((0, 0)));
++        assert_eq!(align(&typed, &units("abd"), &(3..3)), None);
++    }
++
++    #[test]
++    fn enter_and_joining_paragraphs_keep_the_session() {
++        let at = |held: &str, text: &str, caret| {
++            align(&keyboard(held, false), &units(text), &(caret..caret))
++        };
++        // Enter at the end and in the middle of a paragraph: the input moves to the next one.
++        assert_eq!(at("pan\n|", "", 0), Some((0, 4)));
++        assert_eq!(at("pan\nle|che", "leche", 2), Some((0, 4)));
++        // Removing that Enter joins them.
++        assert_eq!(at("panle|che", "panleche", 5), Some((0, 0)));
++        // The caret is in a paragraph the keyboard did not type.
++        assert_eq!(at("pan|", "", 0), None);
++        assert_eq!(at("pan\nle|", "ale", 3), None);
++    }
+     #[test]
+     fn legacy_inputs_receive_commits_and_backspace_sentinels() {
+         let mut received = Vec::new();
+diff --git a/src/android/window.rs b/src/android/window.rs
+index b602f37..56911ce 100644
+--- a/src/android/window.rs
++++ b/src/android/window.rs
+@@ -55,6 +55,16 @@ use std::sync::{Arc, OnceLock};
+ 
+ use super::{host, AndroidKeyEvent, Bounds, DevicePixels, Pixels, Point, Size, TouchPoint};
+ 
++/// The text a hardware key types, or `None` for shortcuts, Enter, arrows and the like.
++fn typed_text(key: &gpui::Keystroke) -> Option<String> {
++    let text = key.key_char.as_ref()?;
++    let shortcut = key.modifiers.control
++        || key.modifiers.platform
++        // AltGr reports Alt, but changes the character.
++        || (key.modifiers.alt && *text == key.key);
++    (!shortcut && !text.chars().any(char::is_control)).then(|| text.clone())
++}
++
+ /// A touch that ends within this distance of where it started is a tap, not a drag.
+ fn is_tap_distance(start: gpui::Point<gpui::Pixels>, end: gpui::Point<gpui::Pixels>) -> bool {
+     const SLOP: f32 = 10.;
+@@ -297,7 +307,7 @@ impl From<WindowAppearance> for gpui::WindowAppearance {
+ /// These represent the areas of the screen occupied by system UI elements
+ /// (status bar, navigation bar, camera notch, etc.) that the app content
+ /// should avoid drawing into — or at least pad/account for.
+-#[derive(Debug, Clone, Copy, Default)]
++#[derive(Debug, Clone, Copy, Default, PartialEq)]
+ pub struct SafeAreaInsets {
+     /// Top inset in device pixels (status bar / camera notch).
+     pub top: f32,
+@@ -346,6 +356,9 @@ struct WindowState {
+     /// and the bottom inset accounts for the navigation bar / gesture area.
+     safe_area_insets: SafeAreaInsets,
+ 
++    /// Height covered by the soft keyboard, in physical pixels from the bottom edge.
++    ime_inset: f32,
++
+     /// Current appearance.
+     appearance: WindowAppearance,
+ 
+@@ -368,11 +381,15 @@ struct WindowState {
+     /// recycled allocation.
+     surface_window_addr: usize,
+ 
++    /// Whether what it shows moves.
++    motion: crate::fling_guard::Motion,
++
+     // ── callbacks ─────────────────────────────────────────────────────────
+     request_frame_callback: Option<RequestFrameCallback>,
+     touch_callback: Option<TouchCallback>,
+     key_callback: Option<KeyCallback>,
+     resize_callback: Option<ResizeCallback>,
++    insets_callback: Option<Box<dyn FnMut(gpui::WindowInsets) + Send>>,
+     close_callback: Option<CloseCallback>,
+     appearance_callback: Option<AppearanceCallback>,
+     active_status_callback: Option<ActiveStatusCallback>,
+@@ -474,14 +491,17 @@ impl AndroidWindow {
+             height,
+             scale_factor,
+             safe_area_insets: SafeAreaInsets::default(),
++            ime_inset: 0.0,
+             appearance: WindowAppearance::Light,
+             is_active: true,
+             transparent,
+             surface_window_addr,
++            motion: Default::default(),
+             request_frame_callback: None,
+             touch_callback: None,
+             key_callback: None,
+             resize_callback: None,
++            insets_callback: None,
+             close_callback: None,
+             appearance_callback: None,
+             active_status_callback: None,
+@@ -510,14 +530,17 @@ impl AndroidWindow {
+             height,
+             scale_factor,
+             safe_area_insets: SafeAreaInsets::default(),
++            ime_inset: 0.0,
+             appearance: WindowAppearance::Light,
+             is_active: false,
+             transparent: false,
+             surface_window_addr: 0,
++            motion: Default::default(),
+             request_frame_callback: None,
+             touch_callback: None,
+             key_callback: None,
+             resize_callback: None,
++            insets_callback: None,
+             close_callback: None,
+             appearance_callback: None,
+             active_status_callback: None,
+@@ -848,6 +871,12 @@ impl AndroidWindow {
+         // Put the renderer back.
+         let mut state = self.state.lock();
+         state.renderer = Some(renderer);
++        state.motion.see(scene);
++    }
++
++    /// When something in the window last changed places.
++    pub fn last_motion(&self) -> Option<std::time::Instant> {
++        self.state.lock().motion.last()
+     }
+ 
+     /// Invoke the `request_frame_callback` if one is registered.
+@@ -1122,6 +1151,46 @@ impl AndroidWindow {
+         state.safe_area_insets = insets;
+     }
+ 
++    /// Store the insets `GpuiInputActivity` reported and tell GPUI about them.
++    pub(crate) fn update_window_insets(&self, safe_area: SafeAreaInsets, ime: f32) {
++        let callback = {
++            let mut state = self.state.lock();
++            if state.safe_area_insets == safe_area && state.ime_inset == ime {
++                return;
++            }
++            state.safe_area_insets = safe_area;
++            state.ime_inset = ime;
++            state.insets_callback.take()
++        };
++        // Outside the lock: GPUI reads the insets back from inside the callback.
++        if let Some(mut callback) = callback {
++            callback(self.window_insets());
++            let mut state = self.state.lock();
++            if state.insets_callback.is_none() {
++                state.insets_callback = Some(callback);
++            }
++        }
++    }
++
++    /// The system bar and keyboard insets, in logical pixels.
++    pub(crate) fn window_insets(&self) -> gpui::WindowInsets {
++        let state = self.state.lock();
++        let safe = state.safe_area_insets.to_logical(state.scale_factor);
++        gpui::WindowInsets {
++            safe_area: gpui::Edges {
++                top: gpui::px(safe.top),
++                right: gpui::px(safe.right),
++                bottom: gpui::px(safe.bottom),
++                left: gpui::px(safe.left),
++            },
++            ime: gpui::Edges {
++                bottom: gpui::px(state.ime_inset / state.scale_factor),
++                ..Default::default()
++            },
++            ..Default::default()
++        }
++    }
++
+     // ── state queries ─────────────────────────────────────────────────────────
+ 
+     /// Whether the window currently has an active wgpu surface.
+@@ -1337,7 +1406,7 @@ impl AndroidWindow {
+         config: WgpuSurfaceConfig,
+         backends: wgpu::Backends,
+     ) -> std::result::Result<WgpuRenderer, FreshRendererError> {
+-        let context = Self::create_context(raw, backends).map_err(|error| FreshRendererError {
++        let context = Self::create_context(raw, backends, &config).map_err(|error| FreshRendererError {
+             backend: wgpu::Backend::Noop,
+             error,
+         })?;
+@@ -1383,6 +1452,7 @@ impl AndroidWindow {
+     fn create_context(
+         raw: &RawAndroidWindow,
+         backends: wgpu::Backends,
++        config: &WgpuSurfaceConfig,
+     ) -> Result<gpui_wgpu::WgpuContext> {
+         let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
+             backends,
+@@ -1402,7 +1472,7 @@ impl AndroidWindow {
+         // releases the window before the renderer creates its own surface.
+         let surface = unsafe { instance.create_surface_unsafe(target) }
+             .context("failed to create a probe surface")?;
+-        gpui_wgpu::WgpuContext::new(instance, &surface, None)
++        gpui_wgpu::WgpuContext::new(instance, &surface, config, None)
+     }
+ }
+ 
+@@ -1569,13 +1639,37 @@ impl PlatformWindow for AndroidPlatformWindow {
+         self.input_handler.borrow_mut().take()
+     }
+ 
++    fn insets(&self) -> gpui::WindowInsets {
++        self.window.window_insets()
++    }
++
++    fn on_insets_changed(&self, callback: Box<dyn FnMut(gpui::WindowInsets)>) {
++        // SAFETY: like `on_resize`, only ever called on the main thread.
++        let callback: Box<dyn FnMut(gpui::WindowInsets) + Send> =
++            unsafe { std::mem::transmute(callback) };
++        self.window.state.lock().insets_callback = Some(callback);
++    }
++
++    fn show_soft_keyboard(&self) {
++        super::jni::show_keyboard_android(crate::KeyboardType::Default);
++    }
++
++    fn hide_soft_keyboard(&self) {
++        super::jni::hide_keyboard_android();
++    }
++
++    fn set_text_input_configuration(&mut self, configuration: gpui::TextInputConfiguration) {
++        super::jni::set_keyboard_configuration(&configuration);
++    }
++
+     fn text_input_state_changed(&self, change: gpui::TextInputStateChange) {
+         match change {
+             gpui::TextInputStateChange::FocusGained => {
+                 super::jni::show_keyboard_android(crate::KeyboardType::Default);
+             }
+             gpui::TextInputStateChange::FocusLost => super::jni::hide_keyboard_android(),
+-            _ => {}
++            gpui::TextInputStateChange::ContentChanged => super::text_input::content_changed(),
++            gpui::TextInputStateChange::SelectionChanged => super::text_input::check_soon(),
+         }
+     }
+ 
+@@ -1655,6 +1749,7 @@ impl PlatformWindow for AndroidPlatformWindow {
+         let mut callback = callback;
+         let callback: Box<dyn FnMut(RequestFrameOptions)> = Box::new(move |options| {
+             super::text_input::drain(&input_handler, &mut **input_callback.lock());
++            super::text_input::check(&input_handler);
+             callback(options);
+         });
+         // PlatformWindow gives us Box<dyn FnMut(...)> (not Send).
+@@ -1722,7 +1817,32 @@ impl PlatformWindow for AndroidPlatformWindow {
+                         gpui::TouchPhase::Cancelled => tap_start = None,
+                     }
+                 }
+-                callback(event)
++                // Hardware keyboards arrive as key events, not through the IME: whatever no
++                // key binding took is text for the focused input.
++                let typed = match &event {
++                    gpui::PlatformInput::KeyDown(key) => {
++                        super::text_input::drain(&input_handler, &mut callback);
++                        super::text_input::finish_composition(&input_handler);
++                        typed_text(&key.keystroke)
++                    }
++                    _ => None,
++                };
++                let is_key = matches!(&event, gpui::PlatformInput::KeyDown(_));
++                let moves_caret = is_key || matches!(&event, gpui::PlatformInput::Touch(_));
++                let result = callback(event);
++                if moves_caret {
++                    super::text_input::input_arrived(is_key);
++                }
++                if let Some(text) = typed.filter(|_| result.propagate && !result.default_prevented)
++                {
++                    // No RefCell borrow spans a GPUI update (which may replace the handler).
++                    let handler = input_handler.borrow_mut().take();
++                    if let Some(mut handler) = handler {
++                        handler.replace_text_in_range(None, &text);
++                        input_handler.borrow_mut().get_or_insert(handler);
++                    }
++                }
++                result
+             });
+         // Bridge AndroidWindow touch/key callbacks → gpui::PlatformInput.
+         //
+@@ -1780,7 +1900,7 @@ impl PlatformWindow for AndroidPlatformWindow {
+                     force: None,
+                 };
+                 let mut cb = cb.lock();
+-                fling_guard.relay(event, &mut next_touch_id, |event| {
++                fling_guard.relay(event, window.last_motion(), &mut next_touch_id, |event| {
+                     cb(gpui::PlatformInput::Touch(event));
+                 });
+                 if matches!(phase, gpui::TouchPhase::Ended | gpui::TouchPhase::Cancelled) {
+@@ -1828,10 +1948,12 @@ impl PlatformWindow for AndroidPlatformWindow {
+                 };
+ 
+                 let event = if key_event.action == AKEY_EVENT_ACTION_DOWN {
++                    // Enter and Tab carry a character too, but belong to the key bindings.
++                    let prefer_character_input = typed_text(&keystroke).is_some();
+                     gpui::PlatformInput::KeyDown(gpui::KeyDownEvent {
+                         keystroke,
+                         is_held: false,
+-                        prefer_character_input: key_event.unicode_char != 0,
++                        prefer_character_input,
+                     })
+                 } else if key_event.action == AKEY_EVENT_ACTION_UP {
+                     gpui::PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke })
+diff --git a/src/fling_guard.rs b/src/fling_guard.rs
+index c0ee4e6..9dd7428 100644
+--- a/src/fling_guard.rs
++++ b/src/fling_guard.rs
+@@ -27,18 +27,25 @@
+ //!
+ //! The recognizer's momentum is not visible from the platform, so the guard
+ //! estimates it: momentum can only follow the release of a contact that
+-//! panned, and no fling in either physics outlives [`MOMENTUM_WINDOW`]. What
+-//! the guard cannot restore is the catching contact's no-tap rule: a contact
+-//! that stops a fling and lifts without moving is an ordinary tap here.
++//! panned, and no fling in either physics outlives [`MOMENTUM_WINDOW`].
++//!
++//! A contact that stops content which visibly moves must not be a tap: what
++//! is under the finger is not what the user aimed at. The recognizer has that
++//! rule, so the guard leaves such a contact alone. It takes a fling for
++//! visible while it is faster than [`VISIBLE_SPEED`] and what the window shows
++//! keeps changing places ([`Motion`]): one that ran into the end of its content
++//! moves nothing, and there a tap is a tap. That the window draws says little:
++//! a scrollbar that fades out draws for seconds over content that is still.
+ //!
+ //! Main thread only, like everything in GPUI.
+ 
+ use std::{
+-    collections::HashMap,
++    collections::{HashMap, VecDeque},
++    hash::{DefaultHasher, Hasher as _},
+     time::{Duration, Instant},
+ };
+ 
+-use gpui::{px, Pixels, Point, TouchEvent, TouchId, TouchPhase};
++use gpui::{px, Pixels, Point, ScaledPixels, Scene, TouchEvent, TouchId, TouchPhase};
+ 
+ /// Longer than any fling the recognizer runs: iOS physics coasts ~3.4 s from
+ /// its 8000 px/s cap to a stop; Android's spline is shorter.
+@@ -48,6 +55,65 @@ const MOMENTUM_WINDOW: Duration = Duration::from_secs(4);
+ /// have flung on release; one that did not was a tap or a long press.
+ const PAN_SLOP: Pixels = px(8.);
+ 
++/// Logical pixels per second under which the content is as good as still.
++const VISIBLE_SPEED: f32 = 100.;
++
++/// Content that changed places within this time is moving: a few frames, also
++/// slow ones.
++const MOVING: Duration = Duration::from_millis(100);
++
++/// How far back the speed of a release is measured.
++const SPEED_WINDOW: Duration = Duration::from_millis(80);
++
++/// How long a fling released at `speed` goes on faster than [`VISIBLE_SPEED`],
++/// after Android's spline: `ln(0.78) / ln(0.9)`, friction 0.015, 160 dpi.
++fn visible_for(speed: f32) -> Duration {
++    const RATE: f32 = 2.358_2;
++    if speed <= VISIBLE_SPEED {
++        return Duration::ZERO;
++    }
++    let physical = 9.806_65 * 39.37 * 160. * 0.84;
++    let total = (0.35 * speed / (0.015 * physical)).powf(1. / (RATE - 1.));
++    let part = 1. - (VISIBLE_SPEED / speed).powf(1. / (RATE - 1.));
++    Duration::from_secs_f32(total * part)
++}
++
++/// Tells when what a window shows changes places, from the scenes it draws:
++/// the glyphs, icons and pictures, and where they are.
++#[derive(Default)]
++pub(crate) struct Motion {
++    places: u64,
++    last: Option<Instant>,
++}
++
++impl Motion {
++    /// Looks at a scene that is being drawn.
++    pub(crate) fn see(&mut self, scene: &Scene) {
++        let glyphs = scene.monochrome_sprites.iter().map(|s| s.bounds.origin);
++        let smooth = scene.subpixel_sprites.iter().map(|s| s.bounds.origin);
++        let pictures = scene.polychrome_sprites.iter().map(|s| s.bounds.origin);
++        self.see_places(glyphs.chain(smooth).chain(pictures), Instant::now());
++    }
++
++    fn see_places(&mut self, places: impl Iterator<Item = Point<ScaledPixels>>, now: Instant) {
++        let mut hasher = DefaultHasher::new();
++        for place in places {
++            hasher.write_u32(place.x.as_f32().to_bits());
++            hasher.write_u32(place.y.as_f32().to_bits());
++        }
++        let places = hasher.finish();
++        if places != self.places {
++            self.places = places;
++            self.last = Some(now);
++        }
++    }
++
++    /// When something last changed places.
++    pub(crate) fn last(&self) -> Option<Instant> {
++        self.last
++    }
++}
++
+ /// Relays raw contacts to GPUI, disarming a possible fling before a contact
+ /// that would otherwise catch it. `next_id` allocates synthetic contact IDs
+ /// from the same sequence as the platform's real ones.
+@@ -56,10 +122,14 @@ pub(crate) struct FlingGuard {
+     contacts: HashMap<TouchId, Contact>,
+     /// Momentum may be running until this instant.
+     momentum_until: Option<Instant>,
++    /// Until when that momentum is fast enough to be seen.
++    visible_until: Option<Instant>,
+ }
+ 
+ struct Contact {
+     start: Point<Pixels>,
++    /// Where it was lately, to tell how fast it is released.
++    recent: VecDeque<(Instant, Point<Pixels>)>,
+     panned: bool,
+ }
+ 
+@@ -68,30 +138,36 @@ impl FlingGuard {
+         Self {
+             contacts: HashMap::new(),
+             momentum_until: None,
++            visible_until: None,
+         }
+     }
+ 
+     /// Relays `event`, preceded by a synthetic contact when it begins while
+-    /// momentum may still be running.
++    /// momentum may still be running. `last_motion` is when
++    /// what the window shows last changed places ([`Motion::last`]).
+     pub(crate) fn relay(
+         &mut self,
+         event: TouchEvent,
++        last_motion: Option<Instant>,
+         next_id: impl FnOnce() -> TouchId,
+         mut emit: impl FnMut(TouchEvent),
+     ) {
+-        self.relay_at(event, Instant::now(), next_id, &mut emit);
++        self.relay_at(event, Instant::now(), last_motion, next_id, &mut emit);
+     }
+ 
+     fn relay_at(
+         &mut self,
+         event: TouchEvent,
+         now: Instant,
++        last_motion: Option<Instant>,
+         next_id: impl FnOnce() -> TouchId,
+         emit: &mut impl FnMut(TouchEvent),
+     ) {
+         match event.phase {
+             TouchPhase::Started => {
+-                if self.momentum_until.take().is_some_and(|until| now < until) {
++                let moves = self.visible_until.take().is_some_and(|until| now < until)
++                    && last_motion.is_some_and(|at| now.saturating_duration_since(at) < MOVING);
++                if self.momentum_until.take().is_some_and(|until| now < until) && !moves {
+                     let id = next_id();
+                     for phase in [TouchPhase::Started, TouchPhase::Cancelled] {
+                         emit(TouchEvent {
+@@ -107,12 +183,19 @@ impl FlingGuard {
+                     event.id,
+                     Contact {
+                         start: event.position,
++                        recent: VecDeque::from([(now, event.position)]),
+                         panned: false,
+                     },
+                 );
+             }
+             TouchPhase::Moved => {
+                 if let Some(contact) = self.contacts.get_mut(&event.id) {
++                    contact.recent.push_back((now, event.position));
++                    while contact.recent.len() > 2
++                        && now.saturating_duration_since(contact.recent[0].0) > SPEED_WINDOW
++                    {
++                        contact.recent.pop_front();
++                    }
+                     if !contact.panned {
+                         let travelled = event.position - contact.start;
+                         contact.panned = travelled.magnitude() > f64::from(PAN_SLOP);
+@@ -120,12 +203,13 @@ impl FlingGuard {
+                 }
+             }
+             TouchPhase::Ended => {
+-                if self
+-                    .contacts
+-                    .remove(&event.id)
+-                    .is_some_and(|contact| contact.panned)
+-                {
++                if let Some(contact) = self.contacts.remove(&event.id).filter(|c| c.panned) {
+                     self.momentum_until = Some(now + MOMENTUM_WINDOW);
++                    let speed = contact.recent.front().map_or(0., |(at, from)| {
++                        let time = now.saturating_duration_since(*at).as_secs_f32().max(0.001);
++                        (event.position - *from).magnitude() as f32 / time
++                    });
++                    self.visible_until = Some(now + visible_for(speed.min(8000.)));
+                 }
+             }
+             // A cancelled pan never flings.
+@@ -158,6 +242,16 @@ mod tests {
+         guard: &mut FlingGuard,
+         now: Instant,
+         events: impl IntoIterator<Item = TouchEvent>,
++    ) -> Vec<(u64, TouchPhase, Point<Pixels>)> {
++        relay_moving(guard, now, None, events)
++    }
++
++    /// The same in a window whose content last moved at `last_motion`.
++    fn relay_moving(
++        guard: &mut FlingGuard,
++        now: Instant,
++        last_motion: Option<Instant>,
++        events: impl IntoIterator<Item = TouchEvent>,
+     ) -> Vec<(u64, TouchPhase, Point<Pixels>)> {
+         let mut out = Vec::new();
+         let mut next_id = 100;
+@@ -165,6 +259,7 @@ mod tests {
+             guard.relay_at(
+                 event,
+                 now,
++                last_motion,
+                 || {
+                     next_id += 1;
+                     TouchId(next_id)
+@@ -210,6 +305,45 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_contact_on_moving_content_is_left_to_the_recognizer() {
++        let ms = Duration::from_millis;
++        // How many events reach GPUI for a touch `after` a fast release, in a
++        // window whose content moved `moved` before it.
++        let events = |after: u64, moved: u64| {
++            let mut guard = FlingGuard::new();
++            let start = Instant::now();
++            for (at, phase, y) in [
++                (0, TouchPhase::Started, 400.),
++                (20, TouchPhase::Moved, 360.),
++                (40, TouchPhase::Moved, 320.),
++                (50, TouchPhase::Ended, 300.),
++            ] {
++                relay_all(&mut guard, start + ms(at), [touch(1, phase, 50., y)]);
++            }
++            let now = start + ms(50 + after);
++            let next = [touch(2, TouchPhase::Started, 50., 300.)];
++            relay_moving(&mut guard, now, Some(now - ms(moved)), next).len()
++        };
++        assert_eq!(events(200, 10), 1, "it moves: the touch only stops it");
++        assert_eq!(events(200, 150), 3, "at the end of the list: a tap");
++        assert_eq!(events(2500, 10), 3, "almost still: a tap");
++    }
++
++    #[test]
++    fn drawing_the_same_places_again_is_no_motion() {
++        let at = |y: f32| [point(ScaledPixels::from(5.), ScaledPixels::from(y))].into_iter();
++        let start = Instant::now();
++        let later = |ms| start + Duration::from_millis(ms);
++        let mut motion = Motion::default();
++        motion.see_places(at(10.), later(0));
++        motion.see_places(at(30.), later(16));
++        motion.see_places(at(30.), later(32));
++        assert_eq!(motion.last(), Some(later(16)));
++        motion.see_places(at(31.), later(48));
++        assert_eq!(motion.last(), Some(later(48)));
++    }
++
+     #[test]
+     fn the_guard_is_armed_once_per_release() {
+         let mut guard = FlingGuard::new();
+@@ -366,6 +500,7 @@ mod tests {
+                 if guarded {
+                     guard.relay(
+                         event,
++                        None,
+                         || {
+                             next_id += 1;
+                             TouchId(next_id)
+diff --git a/src/ios/window.rs b/src/ios/window.rs
+index 9070e1c..38275c1 100644
+--- a/src/ios/window.rs
++++ b/src/ios/window.rs
+@@ -946,6 +946,8 @@ impl IosWindow {
+             };
+             self.fling_guard.borrow_mut().relay(
+                 event,
++                // Not known here: every touch is taken for a tap.
++                None,
+                 || self.next_touch_id(),
+                 |event| {
+                     callback(PlatformInput::Touch(event));

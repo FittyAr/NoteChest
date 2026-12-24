@@ -239,6 +239,9 @@ jobs:
     uses: ./.github/workflows/package.yml
     with:
       plan: ${{ needs.plan.outputs.val }}
+    secrets:
+      ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
   # Determines if we should publish/announce
   host:
     needs:

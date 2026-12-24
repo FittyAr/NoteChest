@@ -15,6 +15,8 @@ test:
   greeting: "Hello, %{name}!"
 
 editor:
+  a11y:
+    content: Card text
   placeholder: "Start writing…"
   link:
     title: Insert link
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Smaller
     larger: Larger
-    fit: Fit width
+    fit: Fit to view
     keep_ratio: "Restore proportions"
+    remove: Remove image
   menu:
     cut: Cut
     copy: Copy
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: Portable mode is unavailable because the program folder is not writable.
   security:
     none: No password
-    none_desc: NoteChest opens directly. Best for a personal computer.
+    none_desc: NoteChest opens directly. Best when only you use this device.
     single: Password
     single_desc: One account protected by a password.
     multi: Several users
@@ -194,13 +197,13 @@ wizard:
     display_name: Display name
     password: Password
     confirm: Confirm password
-    lock_password: Lock password (optional)
+    lock_password: Password of the cards (optional)
     lock_password_hint: Used to unlock private and encrypted cards. You can set it later in Settings.
     allow_registration: Allow new users to create an account from the sign-in screen
   protection:
     intro: Choose which protection levels can be used for cards.
     default: Protection for new cards
-    needs_password: Private and encrypted cards need a lock password. Go back to set one, or set it later in Settings.
+    needs_password: Private and encrypted cards need a password. Go back to create one, or do it later in Settings.
   appearance:
     intro: Pick a theme. You can change it any time in Settings.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: The password must have at least 4 characters.
     password_mismatch: The passwords do not match.
     portable: Could not enable portable mode
+
+biometric:
+  name:
+    phone: fingerprint or face
+    windows: Windows Hello
+    linux: fingerprint
+  unlock: "Unlock with %{name}"
+  use: "Use %{name}"
+  touch: "Touch the fingerprint reader…"
+  hint: "Instead of typing your password, which always works too. The password is kept on this device only, sealed by its hardware until it recognizes you."
+  hint_linux: "Instead of typing your password. NoteChest cannot store it safely on Linux, so type it once each time you start NoteChest, and use your finger from then on."
+  hint_cards: "It opens your protected cards. NoteChest itself opens without asking: to change that, turn on “Ask for a password when it opens”."
+  at_start: "Ask for it when NoteChest opens too"
+  missing: "It is not set up on this device, or this device does not have it. Set it up in the settings of the system."
+  no_password: "There is nothing to unlock yet. Turn on “Ask for a password when it opens” first."
+  turn_on: Turn on
+  turn_on_body: "Enter your password to turn this on."
+  done: "Done. From now on you can unlock this way too."
+  no_match: "It was not recognized. Try again, or enter your password."
+  changed: "Unlocking with %{name} was turned off: your password or what this device recognizes changed. Enter your password, and turn it on again in Settings → Security."
+  again: "Unlocking with %{name} was turned off because your password changed. You can turn it on again in Settings → Security."
+  failed: "It is not available right now. Enter your password."
+  prompt: Unlock NoteChest
+  use_password: Use password
+
+tailscale:
+  title: Tailscale is not connected
+  is_off: "This device reaches “%{name}” through Tailscale, which is off now. Your cards will not sync until it is connected."
+  connect: Connect Tailscale
+  always: "Connect it by itself from now on"
+  connecting: "Connecting Tailscale…"
+  failed: "Tailscale did not connect. Open it to see what it needs: it may be asking you to sign in, or it may not be installed."
+  failed_linux: "Tailscale did not connect. On Linux it only obeys its operator: run “sudo tailscale set --operator=$USER” once in a terminal, and try again."
+  when: When Tailscale is not connected
+  when_hint: "You reach some of your devices through it."
+  ask: Ask me
+  by_itself: Connect it
+  nothing: Do nothing
 
 login:
   title: Sign in
@@ -248,6 +289,26 @@ welcome:
 
     - [ ] Create your first card
     - [ ] Try a tag to organize cards
+  body_phone: |
+    ## Getting started
+
+    NoteChest keeps your notes as **cards**. Create one with the **+** button.
+
+    - Format text with the toolbar: slide it to see all of it.
+    - Type `# ` for a heading, `- ` for a list or `[] ` for a checklist.
+    - Hold a card of the list to pin it, export it or move it.
+    - The menu at the top left has your tags, the recycle bin and the settings.
+
+    ## Protect your cards
+
+    Use the lock button at the top of a card to make it *read-only*, *private* or *encrypted*.
+
+    ## Your other devices
+
+    In *Settings → Sync* you can sync with other devices, such as a computer, without giving your notes to anyone.
+
+    - [ ] Create your first card
+    - [ ] Try a tag to organize cards
 
 search:
   placeholder: Search cards
@@ -257,17 +318,23 @@ nav:
   all: All cards
   favorites: Favorites
   recycle_bin: Recycle bin
-  tags: TAGS
+  open: Open the menu
+  tags: Tags
   shared: "Shared with me"
 
 list:
   count: "%{n} cards"
+  count_one: "1 card"
   empty: No cards here yet.
+  empty_favorites: Cards you mark as favorites appear here.
+  empty_recycle: Cards you delete wait here until you empty the bin.
+  empty_shared: Cards other people share with you appear here.
   no_results: No cards match your search.
 
 sort:
   title: Sort
   manual: Manual (drag to reorder)
+  manual_phone: Your own order
   updated: Last modified
   created: Date created
   title_asc: Title
@@ -279,6 +346,8 @@ card:
   delete_body: "Move \"%{title}\" to the recycle bin? You can restore it later."
   restore: Restore
   pin: Pin to top
+  move_up: Move up
+  move_down: Move down
   unpin: Unpin
   favorite: Add to favorites
   unfavorite: Remove from favorites
@@ -297,6 +366,7 @@ card:
   delete_failed: "Could not move the card to the recycle bin: %{error}"
   restore_failed: "Could not restore the card: %{error}"
   words: "%{n} words"
+  words_one: "1 word"
   unlock:
     private: This card is private
     encrypted: This card is encrypted
@@ -304,12 +374,12 @@ card:
     button: Unlock
     hint: The card locks again after a period of inactivity.
     wrong: Wrong password.
-    no_password: No lock password is set. Set one in Settings → Security.
+    no_password: There is no password for the cards yet. Create one in Settings → Security.
     no_key: "This card was not shared with your key. Ask its owner to share it again."
   protect:
     tooltip: Card protection
     unlock_first: Unlock the card first.
-    needs_password: Set a lock password in Settings → Security first.
+    needs_password: Create the password of the cards first, in Settings → Security.
     encrypt_title: Encrypt card
     encrypt_body: Enter your password to encrypt this card. Without it the card cannot be opened.
     failed: "Could not change the protection: %{error}"
@@ -353,6 +423,7 @@ export:
 
 backup:
   done: "Backup saved to %{path}"
+  done_phone: "Backup saved"
 
 menu:
   settings: Settings
@@ -409,20 +480,27 @@ settings:
   never: Never
   "off": "Off"
   seconds: "%{n} seconds"
+  minute: "1 minute"
   minutes: "%{n} minutes"
   tab:
     general: General
     editor: Editor
     security: Security
     users: Users
-    data: Data
     ai_services: "AI services"
     ai_assistant: "Assistant"
     mcp: "AI apps (MCP)"
     diagnostics: "Diagnostics"
+    sync: "Sync"
+    backups: "Backups and files"
   general:
+    looks: Appearance
+    cards: Cards
+    updates: Updates
+    keyboard: Keyboard
     theme: Theme
     language: Language
+    language_system: "System language (%{name})"
     font_size: Editor text size
     confirm_delete: Ask before deleting cards
     check_updates: Check for updates on startup
@@ -440,10 +518,14 @@ settings:
     dictionary_installed: Spelling dictionary installed.
     dictionary_failed: "Could not install the dictionary: %{error}"
   editor:
+    text: Text
+    spelling: Spelling
+    cards: Cards
     markdown_shortcuts: Markdown shortcuts
     markdown_shortcuts_hint: "Typing # , - , [] , **bold** and similar formats text automatically."
     spellcheck: Check spelling
     spellcheck_hint: Misspelled words are underlined. Right-click for suggestions.
+    spellcheck_hint_phone: "Misspelled words are underlined. Press and hold one to see suggestions."
     no_dictionaries: No dictionaries installed.
     spell_language: Dictionary
     search_scope: Search in
@@ -455,31 +537,57 @@ settings:
     history: Versions kept per card
     history_hint: A version is saved at most every 5 minutes while editing.
   security:
+    now_asks: "NoteChest asks for your password when it opens."
+    now_open: "NoteChest opens without asking. Anyone who uses this device can read the cards you have not protected."
+    opening: Opening NoteChest
+    opening_about: "What it takes to get in, on this device."
+    ask: Ask for a password when it opens
+    ask_about: "Whoever does not know it cannot see any card."
+    ask_several: "Always on while several people use this NoteChest."
+    password: Password
     auto_lock: Lock after inactivity
     auto_lock_hint: Asks for your password again after this time without activity.
-    relock: Hide unlocked private cards after
-    relock_hint: Private and encrypted cards lock again after this time without editing.
-    mask: Visible characters of private titles
-    mask_hint: The rest of the title is masked in the list.
-    lock_modes: Available protection levels
-    auth_mode: Sign-in mode
-    auth_mode_hint: How people open NoteChest on this computer.
-    auth_one_user: Remove the other user accounts before switching to a single-account mode.
-    auth_needs_password: Set a password below first.
-    auth_changed: Sign-in mode changed. It applies the next time NoteChest starts.
+    several: Several people use it
+    stop_asking: Stop asking for a password
+    stop_asking_body: "Anyone who uses this device will be able to open NoteChest and read the cards you have not protected. Protected cards keep asking for the password."
+    stop_asking_ok: Stop asking
+    cards: Protected cards
+    cards_about: "Cards you mark as private or encrypted, with the lock at the top of each one. They stay closed even with NoteChest open."
+    cards_password: Password of the cards
+    cards_password_none: "Not created yet. You need one to protect a card."
+    cards_password_set: "Opens your protected cards."
+    cards_password_same: "The same one that opens NoteChest."
+    cards_password_own: "Different from the one that opens NoteChest."
+    close_again: Close them again after
+    close_again_about: "Counted from the last time you typed in the card."
+    letters: Letters shown of a private title
+    letters_about: "The rest is hidden in the list of cards."
+    kinds: Kinds of protection
+    kinds_about: "The ones you can choose for a card. Turning one off does not change the cards that already have it."
+    kind:
+      read_only: "Asks before letting you edit, so that nothing changes by accident. It needs no password."
+      private: "Hides the title and the content until you enter the password."
+      encrypted: "Also stores the content encrypted. If you forget the password, nobody can recover it."
+    create: "Create…"
+    change: "Change…"
+    use_another: "Use another…"
+    create_password: Create a password
+    create_body_opening: "It will open NoteChest and your protected cards. Write it down somewhere safe: nobody can recover it for you."
+    create_body_cards: "It will open your protected cards. Write it down somewhere safe: nobody can recover it for you."
     change_password: Change password
-    lock_password: Lock password
-    password_hint: This password unlocks private and encrypted cards. Encrypted cards are re-encrypted when you change it.
+    change_body_both: "It opens NoteChest and your protected cards."
+    change_body_opening: "It opens NoteChest. Your protected cards have a different one."
+    change_cards_password: Password of the cards
+    change_body_cards: "It opens your protected cards."
+    change_body_own: "It opens your protected cards. To use one password for everything, enter the one that opens NoteChest as the new one."
+    change_body_same: "From now on your protected cards will have a password of their own, and NoteChest will open with the one it has now. The current password is the one that opens NoteChest."
     current_password: Current password
     new_password: New password
     save_password: Save password
-    password_saved: Password changed.
-    current_lock_password: "Current lock password"
-    new_lock_password: "New lock password"
-    save_lock_password: "Save lock password"
-    lock_hint_same: "Private and encrypted cards are unlocked with your sign-in password. Set a different password here to use a separate lock password; typing your sign-in password again goes back to one password."
-    lock_hint_separate: "You use a separate lock password for private and encrypted cards. Enter your sign-in password as the new lock password to use one password for both."
-    lock_hint_nopw: "This password protects your private and encrypted cards. Every user has their own."
+    password_saved: Password saved.
+    auth_one_user: Remove the other user accounts before switching to a single-account mode.
+    auth_needs_password: Set a password below first.
+    auth_changed: Saved. It applies the next time NoteChest opens.
   users:
     admin: administrator
     add: Add user
@@ -490,17 +598,34 @@ settings:
   data:
     moved: "Custom folder, moved from the default location."
     command_line: "Folder set with --data-dir when NoteChest was started."
-    location: Data folder
     portable: Portable mode is active.
     standard: Standard mode.
-    files: "Your cards and settings are in notechest.db and your shortcuts in keymap.json, both in this folder. Copy or sync the whole folder to keep everything."
+    phone: "Your notes are in the private storage of the app, where no other app can read them. They are removed if you uninstall it: save a copy or use sync to keep them."
+    files: "Your cards and settings are in notechest.db and your shortcuts in keymap.json, both in this folder. To move everything, copy the whole folder while NoteChest is closed."
     export: Export
+    backups: Backups
+    backups_about: "A backup is a copy of everything: cards, attachments and users. Encrypted cards stay encrypted in it, and the rest can be read by whoever has the file."
+    daily_about: "Made every 24 hours while NoteChest is open."
+    backup_now: Back up now
+    backup_make: Back up
+    restore: Go back to a backup
+    restore_about: "Replaces everything you have now. NoteChest saves a copy first."
+    restore_choose: "Choose…"
+    backup_folder: Folder of the backups
+    backup_folder_usual: "Inside the folder of your cards. Another disk is safer."
+    change_folder: "Change…"
+    where: Where your cards are
+    portable_copy: Take it on a USB drive
+    portable_copy_about: "Makes a folder with NoteChest and all your cards, which works on any computer without installing it."
+    portable_copy_make: "Create…"
+    empty: Empty
+    empty_about: "Deletes the cards in it for good."
     export_hint: Export all cards that are not private or encrypted.
   group:
     app: "App"
     privacy: "Privacy and security"
     ai: "AI"
-    data: "Data"
+    cards: "Your cards"
 
 telemetry:
   ask_title: "Help improve NoteChest?"
@@ -569,12 +694,12 @@ ai:
     get_key: "Get an API key"
     test: "Test connection"
     test_ok: "Connected. The service answered."
+    remove_confirm: "Remove %{name}? Its key is deleted too."
     incomplete: "Fill in the name, URL and model."
     not_ready: "Missing settings (API key, URL or model)"
     active: "In use"
     use: "Use"
   chat:
-    title: "Assistant"
     allow_private: "Let the assistant read and edit private cards"
     encrypted_note: "Encrypted cards are never available to any AI."
   mcp:
@@ -606,6 +731,7 @@ ai:
     empty: "The AI has not changed anything yet."
   services:
     yours: "Your AI services"
+    none_phone: "No AI service yet. Pick one below: you need an API key from the provider."
     none: "No AI service yet. Pick one below: cloud services need an API key from the provider; local ones run on this computer for free."
     ready: "Ready"
     ready_local: "Ready (on this computer)"
@@ -673,29 +799,28 @@ chat:
 
 attachment:
   not_found: The attachment was not found.
-  no_app: "No application on this computer can open “%{name}”. Install a program for this file type (for videos, a media player such as VLC) and try again."
+  no_app: "No application on this device can open “%{name}”. Install a program for this file type (for videos, a media player such as VLC) and try again."
 
 data_operations:
   move_button: "Move…"
+  save_copy: "Save a copy…"
+  from_file: "From a file…"
   move_tooltip: "Copy the database, backups and settings to another folder and use it from now on"
   move: "Move the data folder"
   choose_move: "Choose where to move the data folder"
   move_confirm: "NoteChest will copy the database, its backups and your settings to %{path}, then restart using that folder. The current folder is left unchanged: delete it yourself once you have checked that everything is in the new one."
   move_unavailable: "The data folder of a portable copy, or one chosen with --data-dir, cannot be moved from here."
   admin_required: Only an administrator can back up the entire collection.
-  backups: Database backups
   choose_backup: Choose backup folder
-  open_backup: Open backup folder
   default_backup: Use default folder
   daily: Automatic daily backup
-  daily_hint: "While NoteChest is open, back up every 24 hours. Missed backups run after signing in; unavailable destinations are retried hourly."
   retention: Automatic copies to keep
-  contents: "Backups contain the entire collection, including all users, attachments and encrypted cards. They retain existing card encryption; they do not encrypt unencrypted content. System credential-store API keys are not included."
   choose_restore: Choose a NoteChest database backup
+  not_a_backup: "This file is not a NoteChest backup."
   restore: Restore backup
   restore_confirm: "Replace ALL users, cards, attachments and permissions with this backup? NoteChest will create a safety backup and restart. Sign in using the restored accounts and passwords. This does not merge collections."
   portable: Create portable copy
-  portable_confirm: "Create a complete copy of all users, cards and attachments in a new 'NoteChest portable' folder? MCP and automatic backups will be disabled in the copy. Re-enter AI keys stored in this computer's credential store on another computer. Close NoteChest and finish OneDrive synchronization before changing computers."
+  portable_confirm: "Create a complete copy of all users, cards and attachments in a new 'NoteChest portable' folder? MCP and automatic backups will be disabled in the copy. Re-enter AI keys stored in this computer's credential store on another computer. Close NoteChest before changing computers and, if a service such as OneDrive syncs the folder, wait until it finishes."
   choose_portable: Choose the parent folder for NoteChest portable
   portable_unsupported: "Download the portable archive from https://github.com/FittyAr/NoteChest/releases to create a portable copy of this store or package-managed installation."
   destination_exists: "The destination already exists. Choose another parent folder; existing data will not be overwritten."
@@ -704,3 +829,234 @@ data_operations:
   protection_busy: Wait for the card protection change to finish and try again.
   busy: "Preparing your collection. Please wait…"
   failed: "The operation failed: %{error}"
+
+sync:
+  intro: "Your devices talk to each other, or leave encrypted files for each other in a place you choose. NoteChest has no server, and nobody else gets your cards."
+  intro_phone: "Your devices talk to each other, or leave encrypted files for each other in a server you choose. NoteChest has no server, and nobody else gets your cards."
+  scope: "Cards, tags, attachments and the password of the cards are synced. Settings, history, AI keys and the password that opens NoteChest stay on each device."
+  now_off: "Off. The cards of this device are only here."
+  start: Start syncing
+  first: This is the first device
+  first_about: "It starts with the cards you have here. The others join it later."
+  set_up: "Set up…"
+  another: Another device of mine already syncs
+  another_about: "On that one choose “Link a device…”, and enter here the code it shows. This device must have no cards."
+  with_phrase: I have the 24 words
+  with_phrase_about: "To join through a folder or a server, or to recover your cards if you lost the other devices."
+  enter_phrase: "Enter them…"
+  what: What is synced
+  devices: Your devices
+  ways: Other ways to sync
+  ways_about: "Optional. With a folder or a server, your devices do not have to be on at the same time, and there is one more copy of your cards, encrypted."
+  use: "Use…"
+  change: "Change…"
+  stop_using: Stop using it
+  start_here: Start
+  folder_about: "A USB drive, a network folder, or one that Syncthing, Google Drive or OneDrive keeps in step."
+  leave_title: Take this device out
+  leave_about: "Your cards stay here and on the others, but changes no longer travel."
+  place:
+    title: Where your devices meet
+    about: "Choose one to start. You can add the others later."
+    lan: Directly, over the local network
+    lan_about: "The simplest. They sync when two of them are on, and there is no copy anywhere else: if you lose them all, the cards are lost."
+    folder: In a folder
+    folder_about: "A USB drive, a network folder, or one that Syncthing, Google Drive or OneDrive keeps in step."
+    server: On a WebDAV server
+    server_about: "Any WebDAV server, such as Nextcloud. It keeps encrypted files that it cannot read."
+  choose_folder: Choose the sync folder
+  other_user: Another user of this database already uses sync. Only one user per database can.
+  phrase:
+    title: Your recovery phrase
+    body: "Write down these 24 words, in order, on paper or in a password manager. They are needed to join through a folder or a server, and they are the only way back in if you lose all your devices. NoteChest does not keep them and will not show them again."
+    copy: Copy
+    written: I have written them down
+    check: "To make sure, enter these words of your phrase:"
+    word: "Word %{n}"
+    wrong_word: "Some word does not match. Check what you wrote down."
+    enter: "The 24 words, separated by spaces"
+    invalid: "That is not a valid recovery phrase. Check the spelling and the order."
+  join_body: "On the first device, set up sync. Then enter its recovery phrase here and choose the same folder or server. This collection must be empty; it takes the identity and the password of the cards of the first device."
+  join_button: "Choose folder and join…"
+  need_key: "This device does not have the key of your sync vault. Enter the recovery phrase to go on syncing."
+  unlock: Go on
+  need_place: "Sync is set up, but this device has neither a folder, a server nor other devices to sync with. Choose one, or link it with a code."
+  key_not_kept: "This device's credential store is not available, so the recovery phrase will be needed the next time NoteChest starts."
+  needs_attention: "Sync is waiting for you: see Settings → Sync."
+  restored:
+    body: "A backup was restored, so sync is paused. Which cards count?"
+    newest: Bring the latest from my devices
+    newest_hint: "Cards changed after the backup come back as they are on your other devices."
+    backup: Use this backup everywhere
+    backup_hint: "All your devices go back to this backup. Cards created later go to the recycle bin."
+    backup_confirm: "Replace the cards on all your devices with this backup? Changes made after it are lost on every device, and cards created later go to the recycle bin."
+  folder: Folder
+  dav:
+    title: WebDAV server
+    intro: "Any WebDAV server, such as Nextcloud. It keeps encrypted files: it cannot read your cards, but it sees when they change and how much they take."
+    used: "%{address} (%{user})"
+    join: "Join through a WebDAV server…"
+    body: "For Nextcloud, its address is enough. For other servers, enter the address of the folder. If it has other things, NoteChest makes a folder of its own inside."
+    address: Address
+    user: User name
+    password: Password
+    password_hint: "If the server has app passwords, make one for NoteChest (in Nextcloud: Settings → Security): you can cancel it without changing yours. It is kept on this device, encrypted."
+    connect: Connect
+    paused: "NoteChest does not try again by itself, so that the server does not lock your account: change the password, or choose “Sync now”."
+    incomplete: "Fill in the address, the user name and the password."
+    unencrypted: Connection without encryption
+    unencrypted_confirm: "This address starts with http://, so anyone on your local network could read the server's password on the way. The cards are encrypted anyway. Use it only if you trust that network."
+    unencrypted_ok: Use it anyway
+    error:
+      bad_address: "That is not a web address. It looks like https://cloud.example."
+      unencrypted: "The address must start with https://. With http://, the password could be read on the way; it is only possible inside your local network."
+      login: "The server does not accept the user name or the password."
+      forbidden: "The server does not let this user write there."
+      missing: "That folder is not in the server. Check the address."
+      not_dav: "There is no WebDAV folder at that address, or the server does not allow listing it."
+      moved: "The server sends to another address. If it is yours, use this one: %{address}"
+      full: "The server has no space left. Free some and syncing goes on by itself."
+      too_large: "The server does not take a file this big, probably an attachment. Raise its upload limit."
+      certificate: "The server's certificate is not valid, so the connection may not be safe. If the server is yours, use a certificate from Let's Encrypt, or add your own authority to this device; a self-signed one may not be enough."
+      unreachable: "The server cannot be reached. Syncing goes on by itself when it can."
+      status: "The server answered with error %{status}. Trying again later."
+  lan:
+    intro: "They sync directly, encrypted, when two of them are on in the same network with NoteChest open."
+    turn_off: Stop using the local network
+    show_code: "Link a device…"
+    enter_code: "Enter a code…"
+    code: Code or invitation
+    address: "Address of the other device (only if it is not found by itself)"
+    link_body: "On the other device, open Settings → Sync and choose “Link a device…”. Then enter the code it shows or, if it is in another network, paste its invitation: this device will then use the internet, which is experimental, and the relay of the other one too. A collection that joins must be empty; it takes the identity and the password of the cards of the other one."
+    link_button: Link
+    linking: "Looking for the other device. When it asks whether to let this one in, say yes there."
+    bad_code: "The code has 16 letters and digits. Check it."
+    bad_address: "That is not an address. It looks like 192.168.1.20."
+    code_body: "On the other device, open Settings → Sync, choose “Enter a code…” and type this. It is good for 10 minutes and one device."
+    code_address: "If it is not found, enter this address too: %{address}"
+    asks: "“%{name}” knows the code and wants to sync your cards. Is it yours?"
+    asks_hint: "It will get all your cards. Protected ones stay encrypted until their password is entered."
+    allow: Let it in
+    deny: "No"
+    somebody_asks: "A device wants to be linked: see Settings → Sync."
+    nobody: "None yet. Show a code here and enter it on the other device, or the other way round. If other devices share a folder or a server with this one, they need it too."
+    add: Add a device
+    add_about: "Show a code here and enter it on the other device, or the other way round."
+    off_title: "Your devices do not talk to each other"
+    off_about: "They only meet in your folder or server. Directly, changes arrive at once."
+    turn_on_here: Turn on
+    away: "Not found: it may be off, with NoteChest closed or in another network."
+    refused: "It does not accept this device: it has not heard of it yet, or it was removed there. If this does not change in a few minutes, link them again."
+    remove: Remove
+    remove_confirm: "Stop syncing with “%{name}”? Your other devices will stop too, as they hear of it. It keeps the cards it already has, and if it also uses the folder or the server, it can still read that."
+    error:
+      not_found: "No device was found. Check that both are in the same network, with the code on the screen of the other one. A firewall may be blocking NoteChest (port 51927); entering the address may help."
+      not_accepted: "There are devices, but none accepts that code. Check it, or show a new one."
+      not_local: "That address is not one of a local network."
+      denied: "The other device did not let this one in."
+  internet:
+    title: Through the internet
+    experimental: Experimental
+    experimental_body: "Syncing through the internet is experimental. It may not connect in some networks. Keep backups of your cards."
+    intro: "Off. Your linked devices could also find each other from different networks, directly and encrypted."
+    body: "Most networks do not let others in. A relay is a small server that you can run yourself (iroh-relay). It lets your devices find each other and, when they cannot connect directly, passes on what they send. It cannot read it, but it sees which devices connect, from where, when and how much."
+    relay: Address of your relay (optional)
+    token: Key of the relay, if it asks for one
+    no_relay: "Without a relay, only devices with a public address can be called; NoteChest asks your router for one. NoteChest does not use relays of other companies."
+    connect: Connect
+    relay_on: "Connected to your relay: %{relay}"
+    relay_away: "The relay does not answer for now: %{relay}. Trying again by itself."
+    relay_refused: "The relay does not let this device in: %{relay}. Check its key."
+    direct: "Without a relay. This device has a public address, so your other devices can call it."
+    direct_hidden: "Without a relay. This network gives no public address: your other devices cannot call this device, but it can call those that have one. With a relay of yours, it would work from any network."
+    invite: "If the other device is in another network, copy an invitation and paste it there instead of the code. Send it only in a way you trust: it has the code and, if your relay asks for a key, that key."
+    copy_invitation: Copy invitation
+    error:
+      bad_relay: "That is not the address of a relay. It looks like https://relay.example; http:// is only possible inside your local network."
+      not_found: "The other device was not reached. Check that it is on, with the code on its screen, and that its relay works."
+      turn_on_first: "That invitation is from another network. First choose “Through the internet” here."
+  now: Sync now
+  leave: Stop syncing
+  leave_confirm: "Stop syncing on this device? Your cards stay here, in the folder or the server if you use one, and on your other devices, but changes no longer travel. To sync this device again, its collection would have to be empty."
+  working: "Syncing…"
+  never: Not synced yet
+  last: "Last synced: %{time}"
+  unreadable: "Files that cannot be read yet, perhaps still arriving: %{n}"
+  missing: "Files of another device that are not in the folder or the server: %{n}"
+  missing_attachments: "Attachments that have not arrived yet: %{n}"
+  leave_conflicts: "You have not chosen a version in some cards (%{n}). The other version of each will be a separate card. In protected cards it is not kept on this device: to have it, choose first."
+  conflicts: "Cards with two versions to choose from: %{n}. They have a warning sign in the list."
+  new_conflicts: "A card was changed on two devices. Open it to choose a version; nothing was lost."
+  conflict:
+    banner: This card was also changed on another device.
+    compare: "Compare…"
+    title: Two versions of this card
+    shown: Shown now
+    other: "Other version, %{date}"
+    keep: Keep the one shown
+    use: Use the other
+    both: Keep both
+    unlock_body: "Enter the password of the cards to compare the versions."
+    unreadable: This version cannot be shown.
+  error:
+    no_folder: "The sync folder is not available. If it is on a drive, connect it; syncing goes on by itself."
+    no_vault: "There is no sync vault there. If another tool brings the files, wait until they arrive."
+    vault_exists: "There is already a sync vault there. Choose another place, or join it with its recovery phrase."
+    other_vault: "That place belongs to another sync vault."
+    wrong_phrase: "The recovery phrase does not match the vault there."
+    not_empty: "This collection already has cards or tags (look in the recycle bin too). Only an empty one can join, so that nothing gets mixed up."
+    newer_format: "Another device uses a newer version of NoteChest. Update this one to go on syncing."
+    no_such_version: "That version is no longer there: it was decided on another device."
+    locked: "Unlock the card first."
+    data_folder: "Choose a folder outside the NoteChest data folder."
+    other: "Sync failed: %{error}"
+
+help:
+  about: "What “%{name}” does"
+  close: "Got it"
+  language: "The language of the menus and messages. It does not translate your cards.\nWith “System language”, NoteChest follows the language of this device, and uses English if it has no translation for it. If you choose one, it stays even if the language of the device changes."
+  dictionary: "The list of words that the spell checker uses. Each language needs its own.\nIt is downloaded once and works without internet from then on. Your text is never sent anywhere."
+  confirm_delete: "Asks you before a card goes to the recycle bin.\nIf you turn it off, the card goes there at once. You can still take it back from the recycle bin until you empty it."
+  updates: "When it opens, NoteChest asks GitHub if there is a newer version and tells you. It is only installed when you say so.\nIf you turn it off, you can still check from the menu."
+  update_channel: "Recommended: finished versions, for everyday use.\nPreview: new things before anyone else, which may still fail. Make backups if you choose it."
+  keymap: "Opens a text file with every keyboard shortcut. Change the keys, save the file and restart NoteChest.\nTo go back to the original shortcuts, delete the file."
+  markdown: "Formats while you type. For example, “# ” at the start of a line makes a heading, “- ” starts a list and **two asterisks** make bold text.\nTurn it off if you want those characters to stay as you type them."
+  spellcheck: "Underlines the words that are not in the dictionary. Open the menu of an underlined word to see suggestions or to add it to your dictionary.\nIt works on this device; your text is not sent anywhere."
+  default_lock: "The protection each new card starts with. You can change it in any card with the lock at the top.\nPrivate cards need the password of the cards. Create it first in Security."
+  history: "NoteChest saves earlier versions of each card while you edit it, so that you can go back to one.\nMore versions take more space. With 0, no version is kept and changes cannot be undone after closing the card."
+  search_scope: "Where the search box looks. Titles only finds fewer cards, but more to the point.\nThe content of private and encrypted cards is never searched."
+  ask: "Off: NoteChest opens at once, and whoever has this device in their hands can read your cards. The protected ones stay closed.\nOn: nothing is seen until you enter your password. If you have none yet, you create it now.\nIf you forget the password, nobody can recover it for you."
+  biometric: "Your finger or your face replaces typing the password. It does not replace the password itself, which you need when this device does not recognize you, and to turn this on again.\nNoteChest never sees your finger or your face: the system only tells it whether it is you.\nIt is turned off if you change your password or, on a phone, if someone adds another finger or face."
+  auto_lock: "If nobody uses NoteChest for this long, it closes your cards and asks for the password or the fingerprint again. On a phone, the time you spend in other apps counts too.\nWith “Never”, it only asks when you close NoteChest and open it again."
+  several: "Each person has a name, a password and their own cards, which the others do not see. Cards can be shared one by one.\nTo go back to a single person, first remove the other accounts."
+  registration: "Adds a button to the sign-in screen so that anyone can create their own account. They will not see your cards.\nIf it is off, only you can add people, in Users."
+  protected: "There are two different locks. The one of NoteChest closes the whole app. The one of a card closes only that card, even with NoteChest open.\nTo protect a card, open it and tap the lock at the top."
+  cards_password: "It opens your private and encrypted cards. It is normally the same one that opens NoteChest, but you can use another, for example if somebody else knows the first one.\nEncrypted cards cannot be read without it. If you forget it, their content is lost."
+  close_again: "After you open a protected card, it closes by itself when this time passes without typing in it. You will have to enter the password again."
+  letters: "How many letters of the title of a private card are seen in the list, so that you recognize it. For example, with 3, “Bank account” is shown as “Ban• •••••••”.\nWith 0 the whole title is hidden."
+  kinds: "Read-only: avoids changes by accident. It does not hide anything.\nPrivate: hides the card inside NoteChest, but whoever copies the database file could read it.\nEncrypted: the content cannot be read anywhere without the password, not even from the file. It is the one for passwords and other secrets."
+  daily: "Makes a copy of everything once a day, by itself, while NoteChest is open. If it was closed that day, it makes the copy the next time you open it.\nIt is the way back if something is deleted or damaged."
+  retention: "How many daily copies are kept. When there are more, the oldest one is deleted.\nThe copies you make by hand are never deleted."
+  backup_now: "Makes a copy of everything at this moment, for example before an important change. It does not wait for the daily one."
+  restore: "Everything goes back to how it was when the copy was made: cards, attachments, users and passwords. What you did later is replaced, not combined.\nNoteChest first saves a copy of what you have now, so that you can change your mind, and then restarts."
+  backup_folder: "Where the copies are saved. If they are on the same disk as your cards and the disk breaks, you lose both. A USB drive or another computer is safer.\nIf the folder is not available, NoteChest tells you and tries again later."
+  export: "Creates files that other programs can open. Markdown and HTML are for reading or publishing, PDF is for printing, and JSON is for programs.\nIt is not a backup: private and encrypted cards are left out."
+  where: "The folder that has everything of NoteChest: cards, attachments, settings and copies. You do not need to touch it.\nIf you move it, NoteChest copies everything to the new folder and uses that one. The old folder stays until you delete it."
+  portable_copy: "Makes a folder with the program and all your cards, to use on another computer without installing anything.\nIt is a separate copy: what you write in it does not come back here by itself."
+  empty_bin: "The cards of the recycle bin and their attachments are deleted for good, on this device and on those that sync with it. They can only come back from a backup."
+  ai_services: "The assistant needs a service that does the thinking. The ones in the cloud ask for a key from their website and usually charge for use. The ones on your computer are free and private, but need a powerful computer.\nWith a service in the cloud, what the assistant reads from your cards is sent to that company."
+  ai_private: "If it is on, the assistant can read and change your private cards when you ask it for something, and their content is sent to the AI service you use.\nEncrypted cards are never shown to it, in any case."
+  mcp: "Lets other programs with AI, such as Claude or an editor, search and change your cards while NoteChest is open. They need a key, which you create below.\nIt only works inside this computer. Leave it off if you do not know what it is for."
+  mcp_port: "The number through which other programs find NoteChest on this computer. Only change it if another program already uses it, and then change it in those programs too."
+  ai_keys: "Each program needs a key to enter. Create one for each, so that you can take it away from one without touching the others.\n“Read only” does not let it change anything. The key is shown only once."
+  sync_first: "Choose it if none of your devices syncs yet. NoteChest gives you 24 words, which are the master key of your cards: write them down on paper.\nThen you choose where your devices meet, and add the others."
+  sync_another: "Choose it to add this device to the ones you already have. On one of them, open Settings → Sync and choose “Link a device…”. It shows a code: enter it here.\nIf this device already has cards, make a backup: it can only join when it is empty."
+  sync_phrase: "The 24 words are the ones NoteChest gave you when you set up the first device. They are needed if your devices meet in a folder or on a server, or if you lost all of them.\nIf you still have a device that syncs with others over the network, a code from it is easier."
+  sync_devices: "The devices talk to each other without anyone in between, when they are on, in the same network and with NoteChest open.\nIf one is off, the changes arrive later. For a copy that is always available, add a folder or a server."
+  sync_folder: "NoteChest leaves encrypted files in a folder that all your devices can see. A program such as Syncthing, Google Drive or OneDrive can take care of carrying it.\nWhoever sees the folder cannot read your cards. Do not choose the folder where NoteChest keeps its data."
+  sync_server: "WebDAV is a way of storing files that Nextcloud and many other servers have. You need the address, your user and a password; in Nextcloud, create an app password for NoteChest.\nYour cards are encrypted before they leave this device."
+  sync_internet: "This is experimental: it may not connect in some networks, and it may change in later versions. Keep backups, and use a folder or a server if you need something reliable.\nIt lets your devices find each other when they are in different places. It works best with a relay, a small server of your own that puts them in contact.\nIt is not needed if the devices already reach each other through a private network, such as Tailscale."
+  relay: "A relay is a program, iroh-relay, that you install on a server with a public address. It introduces your devices to each other and, when they cannot connect directly, passes on what they send without being able to read it.\nWithout one, leave this empty: it only works if one of your devices has a public address."
+  relay_key: "The text that you set as “access.shared_token” in your relay, so that nobody else can use it. If your relay has none, leave this empty."
+  tailscale: "Tailscale is an app that joins your devices in a private network. If your devices reach each other through it and it is off, they cannot sync.\nNoteChest can ask you, connect it by itself, or do nothing."
+  sync_leave: "This device stops receiving and sending changes, and forgets the key. The cards you have here stay, and so do the ones on your other devices.\nTo come back, it would have to join again without cards."

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The network is only for sync, which is off until the user sets it up: INTERNET to talk to the
+     user's devices and server, ACCESS_NETWORK_STATE to learn the DNS servers of the network, and
+     CHANGE_WIFI_MULTICAST_STATE to hear other devices announce themselves.
+     USE_BIOMETRIC: unlock with the fingerprint or face, if the user turns it on.
+     queries: connect Tailscale, for those who reach their devices through it.
+     enableOnBackInvokedCallback: gpui-mobile only sees Back as a key, which Android 16 sends to
+     apps that opt out of the new callbacks.
+     stateNotNeeded: when Android recreates the Activity the process ends (see android_main), and
+     without this Android would close the app instead of opening it again. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+    <queries>
+        <package android:name="com.tailscale.ipn" />
+    </queries>
+    <uses-feature android:glEsVersion="0x00030000" android:required="true" />
+    <application
+        android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction"
+        android:enableOnBackInvokedCallback="false"
+        android:icon="@mipmap/ic_launcher"
+        android:label="NoteChest"
+        android:networkSecurityConfig="@xml/network_security"
+        android:supportsRtl="true"
+        android:theme="@style/AppTheme"
+        tools:replace="android:networkSecurityConfig">
+        <activity
+            android:name="dev.gpui.mobile.GpuiInputActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|navigation|uiMode|density|fontScale|fontWeightAdjustment|layoutDirection|touchscreen|mcc|mnc|colorMode"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:stateNotNeeded="true"
+            android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="android.app.lib_name" android:value="notechest_android" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity
+            android:name="dev.gpui.mobile.GpuiPathPicker"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity
+            android:name=".SaveFile"
+            android:exported="false"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <provider
+            android:name=".OpenedFiles"
+            android:authorities="${applicationId}.files"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

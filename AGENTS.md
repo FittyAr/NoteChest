@@ -33,7 +33,7 @@ and their data came from that name, so some old names are kept **on purpose**:
 |-------|---------|---------------|
 | `notechest-core` | Domain types, services, repository traits, errors. No UI, no DB. | — |
 | `notechest-doc` | Document model (block tree), plain-text extraction, exporters (Markdown, HTML, PDF, JSON). | core |
-| `notechest-crypto` | Argon2id hashing, card encryption (XChaCha20-Poly1305), key handling. | core |
+| `notechest-crypto` | Argon2id hashing, card encryption (XChaCha20-Poly1305), key handling, sync vault keys and recovery phrase. | core |
 | `notechest-db` | Diesel schema, embedded migrations, repository implementations, FTS5. | core, doc |
 | `notechest-i18n` | Locale loading and the `t!()` macro. | — |
 | `notechest-editor` | GPUI WYSIWYG editor widget (incl. inline media player, bidi). | doc, i18n, media |
@@ -42,8 +42,11 @@ and their data came from that name, so some old names are kept **on purpose**:
 | `notechest-ai` | Blocking LLM client (provider presets, tool calling, agent loop). No GPUI. | — |
 | `notechest-agent` | AI tools over the database (used by the MCP server and the chat). | core, db, doc |
 | `notechest-mcp` | Embedded MCP server (Streamable HTTP on 127.0.0.1); tools come from the app via a trait. | — |
+| `notechest-sync` | Sync engine: mergeable states, encrypted vault, folder store, conflicts, the conversation between two devices and linking. No GPUI, no network. | core, crypto, db |
 | `notechest-telemetry` | Opt-in crash/error reports and anonymous daily ping to Atalaya; message scrubbing. No GPUI. | — |
-| `notechest-ui` | GPUI application views. | everything above |
+| `notechest-devices` | Sync as the apps use it, shared by desktop and phone: setup, places, rounds, the local network and texts for errors. Its calls block. No GPUI. | core, db, i18n, sync, transport |
+| `notechest-transport` | Connections for sync: devices in the local network and through the internet (`iroh` over QUIC, multicast DNS, the user's own relay) and WebDAV servers (`ureq`). Keeps `tokio` inside; its API blocks. No GPUI. | sync |
+| `notechest-ui` | GPUI application views, for computers and phones. Under 700 px of width it shows one thing at a time (`touch::compact()`); what a phone does differently goes through `host.rs`. The native Android project is `mobile/android`, its own workspace. | everything above |
 | `notechest` | Binary: CLI args, logging, data dir, wiring. | ui |
 
 Never create dependency cycles. `notechest-core` must not depend on GPUI or Diesel.
@@ -66,6 +69,42 @@ Linux build deps (Debian/Ubuntu): `libxkbcommon-dev libxkbcommon-x11-dev libwayl
 libvulkan-dev libfontconfig-dev libfreetype-dev libx11-xcb-dev libssl-dev libasound2-dev pkg-config`
 (the full list CI uses is in `scripts/install-linux-deps.sh`).
 
+### Android (always in Docker)
+
+All Android work happens in Docker containers: `notechest-android` (tools) and
+`notechest-emulator` (a virtual phone). **Never install the JDK, SDK, NDK,
+Gradle, `adb`, `cargo-ndk`, the emulator or the Rust Android target on the host.** If a tool is missing, add it
+to the image instead.
+
+- Image: [`tools/android/Dockerfile`](tools/android/Dockerfile) (pinned versions). Building it
+  accepts the Android SDK license.
+- Entry point: [`scripts/android.sh`](scripts/android.sh). It builds the image and starts the
+  container when needed. The repo is mounted at `/work`; caches and the `adb` key live in Docker
+  volumes.
+
+```bash
+scripts/android.sh run mobile/android/build.sh          # build the debug APK (into the cache volume)
+scripts/android.sh run mobile/android/build.sh --emulator   # the same for the emulator (x86_64)
+scripts/android.sh emulator                             # start the virtual phone (emulator-5554)
+scripts/android.sh emulator --window                    # the same, in a window (shares the X11 display)
+scripts/android.sh emulator-stop                        # stop it (its data stays)
+scripts/android.sh shell                                # shell inside the container
+scripts/android.sh pair                                 # pair a phone (the maintainer types the code)
+scripts/android.sh adb devices                          # phones connected now
+scripts/android.sh down                                 # stop it (caches stay)
+```
+
+There is one set of views: a feature added to the desktop has to work in a narrow window too. Try it
+by making the desktop window narrow; `touch::PHONE` is only for what the system does not allow.
+
+Test on the emulator first ([`tools/android-emulator`](tools/android-emulator)): plain AOSP 16,
+no window, software rendering, `/dev/kvm` and no privileged container. With a phone connected too,
+pass `-s emulator-5554` to `adb`. A real phone is for what only it shows: performance, touch, and
+the keyboards people use.
+
+Only install on, or read from, a phone the maintainer connected for that purpose. Touch only
+NoteChest's own packages (`ar.fittyar.notechest*`), and read logs filtered to them.
+
 ## Rules
 
 ### Dependencies and licenses
@@ -86,8 +125,10 @@ libvulkan-dev libfontconfig-dev libfreetype-dev libx11-xcb-dev libssl-dev libaso
 - No `unwrap()`/`expect()` outside tests unless the invariant is documented in a comment.
 - No `unsafe` (workspace lint `unsafe_code = "deny"`).
 - Never block the UI thread: DB, crypto, export and network work run on the background executor.
-- Every user-visible string goes through `t!("key")`. Add keys to `locales/en.yml` only
-  (English is the sole development language; translations are added at the end).
+- Every user-visible string goes through `t!("key")`. Write it in `locales/en.yml`
+  first, then translate it in every other file of `locales/`: a test fails when a language lacks a
+  text or has other placeholders. An option that is not obvious gets a help text too
+  (`help.<topic>`, shown by `widgets::explained`).
 - Sync-ready data: UUIDv7 primary keys, `created_at`/`updated_at`/`deleted_at`, `rev`. Never hard
   delete outside the "empty recycle bin" path.
 - Secrets (`Zeroizing`) never get logged or serialized.
@@ -100,6 +141,14 @@ libvulkan-dev libfontconfig-dev libfreetype-dev libx11-xcb-dev libssl-dev libaso
 ### Tests
 - Unit tests next to the code (`#[cfg(test)]`), integration tests in `crates/*/tests/`.
 - DB tests use an in-memory SQLite with migrations applied.
+- `notechest-sync` is tested by a simulation of several devices (`tests/simulation.rs`). After changing
+  the merge, capture or identity code, also run it with other seeds
+  (`NOTECHEST_SIM_OFFSET=10000 cargo test -p notechest-sync --test simulation`): rare orders are where
+  it breaks. A change to what is written needs a new format number and golden file, never an edited one.
+- WebDAV is tested against real servers (Apache, nginx, Nextcloud) in Docker:
+  `scripts/webdav-servers.sh test`, then `down`. Servers differ; run it after changing `webdav.rs`.
+- Connections through the internet are tested in Docker with two networks behind routers and an
+  `iroh-relay`: `scripts/relay-networks.sh test`. Run it after changing `lan.rs` or updating `iroh`.
 - Document model and exporters use round-trip and golden-file tests.
 
 ### Task board (Cardscape)

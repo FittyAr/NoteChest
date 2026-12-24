@@ -355,9 +355,11 @@ impl Model {
             }
             return;
         }
-        if block.kind.is_list() && block.text.is_empty() {
+        // An empty item leaves the list, and an empty line leaves the quote.
+        if (block.kind.is_list() || matches!(block.kind, BlockKind::Quote)) && block.text.is_empty()
+        {
             let block = &mut self.doc.blocks[pos.slot.block];
-            if block.indent > 0 {
+            if block.kind.is_list() && block.indent > 0 {
                 block.indent -= 1;
             } else {
                 block.kind = BlockKind::Paragraph;
@@ -1512,6 +1514,18 @@ mod tests {
         assert_eq!(texts(&m), ["xaby"]);
         assert!(m.doc.blocks[0].text.has_mark(1..3, Mark::Bold));
         assert!(!m.doc.blocks[0].text.has_mark(0..1, Mark::Bold));
+    }
+
+    #[test]
+    fn enter_on_an_empty_line_leaves_the_quote() {
+        let mut m = model(&["said"]);
+        m.doc.blocks[0].kind = BlockKind::Quote;
+        m.set_caret(at(0, 4));
+        m.enter();
+        assert_eq!(m.doc.blocks[1].kind, BlockKind::Quote);
+        m.enter();
+        assert_eq!(m.doc.blocks.len(), 2);
+        assert_eq!(m.doc.blocks[1].kind, BlockKind::Paragraph);
     }
 
     #[test]

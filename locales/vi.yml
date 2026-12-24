@@ -8,13 +8,15 @@ app:
     body: "Không thể lưu thẻ đang mở: %{error}. Nếu thoát bây giờ, các thay đổi kể từ lần lưu cuối sẽ bị mất."
     quit: "Thoát không lưu"
   name: NoteChest
+  db_error_title: "NoteChest không thể mở cơ sở dữ liệu"
   db_error_body: "Không thể mở cơ sở dữ liệu %{path}: %{error}"
   open_keymap_failed: "Không thể mở tệp phím tắt: %{error}"
-  db_error_title: "NoteChest không thể mở cơ sở dữ liệu"
 test:
   greeting: "Xin chào, %{name}!"
 
 editor:
+  a11y:
+    content: "Nội dung thẻ"
   placeholder: "Bắt đầu viết…"
   link:
     title: Chèn liên kết
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Nhỏ hơn
     larger: Lớn hơn
-    fit: Vừa chiều rộng
+    fit: "Vừa với khung nhìn"
     keep_ratio: "Khôi phục tỷ lệ"
+    remove: "Xóa hình ảnh"
   menu:
     cut: Cắt
     copy: Sao chép
@@ -98,16 +101,16 @@ editor:
     replace_all: Thay thế tất cả
   media:
     open_external: "Mở bằng trình phát của hệ thống"
-
+    unsupported: "Không thể phát định dạng này tại đây"
+    malformed: "Tệp này có vẻ bị hỏng"
     failed: "Không thể bắt đầu phát"
     loading: "Đang tải…"
-    malformed: "Tệp này có vẻ bị hỏng"
-    unsupported: "Không thể phát định dạng này tại đây"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: Quay lại
   next: Tiếp theo
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: Chế độ di động không khả dụng vì thư mục chương trình không thể ghi.
   security:
     none: Không mật khẩu
-    none_desc: NoteChest mở trực tiếp. Phù hợp nhất với máy tính cá nhân.
+    none_desc: "NoteChest mở ngay. Phù hợp nhất khi chỉ mình bạn dùng thiết bị này."
     single: Mật khẩu
     single_desc: Một tài khoản được bảo vệ bằng mật khẩu.
     multi: Nhiều người dùng
@@ -194,13 +197,13 @@ wizard:
     display_name: Tên hiển thị
     password: Mật khẩu
     confirm: Xác nhận mật khẩu
-    lock_password: Mật khẩu khóa (tùy chọn)
+    lock_password: "Mật khẩu của thẻ (không bắt buộc)"
     lock_password_hint: Dùng để mở khóa thẻ riêng tư và thẻ đã mã hóa. Bạn có thể đặt sau trong Cài đặt.
     allow_registration: Cho phép người dùng mới tạo tài khoản từ màn hình đăng nhập
   protection:
     intro: Chọn các mức bảo vệ có thể dùng cho thẻ.
     default: Bảo vệ cho thẻ mới
-    needs_password: Thẻ riêng tư và thẻ đã mã hóa cần có mật khẩu khóa. Hãy quay lại để đặt, hoặc đặt sau trong Cài đặt.
+    needs_password: "Thẻ riêng tư và thẻ mã hóa cần mật khẩu. Hãy quay lại để tạo, hoặc làm sau trong Cài đặt."
   appearance:
     intro: Chọn một giao diện. Bạn có thể đổi bất cứ lúc nào trong Cài đặt.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: Mật khẩu phải có ít nhất 4 ký tự.
     password_mismatch: Mật khẩu không khớp.
     portable: Không thể bật chế độ di động
+
+biometric:
+  name:
+    phone: "vân tay hoặc khuôn mặt"
+    windows: "Windows Hello"
+    linux: "vân tay"
+  unlock: "Mở khóa bằng %{name}"
+  use: "Dùng %{name}"
+  touch: "Chạm vào đầu đọc vân tay…"
+  hint: "Thay cho việc nhập mật khẩu, vốn vẫn luôn dùng được. Mật khẩu chỉ được giữ trên thiết bị này, được phần cứng niêm phong cho đến khi nhận ra bạn."
+  hint_linux: "Thay cho việc nhập mật khẩu. NoteChest không thể lưu mật khẩu an toàn trên Linux, nên hãy nhập một lần mỗi khi khởi động NoteChest, sau đó dùng ngón tay."
+  hint_cards: "Dùng để mở các thẻ được bảo vệ. Bản thân NoteChest mở mà không hỏi: để thay đổi, hãy bật “Hỏi mật khẩu khi mở”."
+  at_start: "Cũng hỏi khi mở NoteChest"
+  missing: "Chưa được thiết lập trên thiết bị này, hoặc thiết bị không có. Hãy thiết lập trong cài đặt của hệ thống."
+  no_password: "Chưa có gì để mở khóa. Hãy bật “Hỏi mật khẩu khi mở” trước."
+  turn_on: "Bật"
+  turn_on_body: "Nhập mật khẩu của bạn để bật."
+  done: "Xong. Từ giờ bạn cũng có thể mở khóa bằng cách này."
+  no_match: "Không nhận ra. Hãy thử lại hoặc nhập mật khẩu."
+  changed: "Đã tắt mở khóa bằng %{name}: mật khẩu của bạn hoặc những gì thiết bị nhận ra đã thay đổi. Hãy nhập mật khẩu rồi bật lại trong Cài đặt → Bảo mật."
+  again: "Đã tắt mở khóa bằng %{name} vì mật khẩu của bạn đã thay đổi. Bạn có thể bật lại trong Cài đặt → Bảo mật."
+  failed: "Hiện không dùng được. Hãy nhập mật khẩu."
+  prompt: "Mở khóa NoteChest"
+  use_password: "Dùng mật khẩu"
+
+tailscale:
+  title: "Tailscale chưa kết nối"
+  is_off: "Thiết bị này kết nối tới “%{name}” qua Tailscale, hiện đang tắt. Thẻ của bạn sẽ không đồng bộ cho đến khi kết nối."
+  connect: "Kết nối Tailscale"
+  always: "Từ giờ tự động kết nối"
+  connecting: "Đang kết nối Tailscale…"
+  failed: "Tailscale không kết nối được. Hãy mở ứng dụng để xem cần gì: có thể nó yêu cầu đăng nhập, hoặc chưa được cài đặt."
+  failed_linux: "Tailscale không kết nối được. Trên Linux nó chỉ nghe theo người điều hành: hãy chạy “sudo tailscale set --operator=$USER” một lần trong terminal rồi thử lại."
+  when: "Khi Tailscale chưa kết nối"
+  when_hint: "Bạn kết nối tới một số thiết bị qua nó."
+  ask: "Hỏi tôi"
+  by_itself: "Kết nối"
+  nothing: "Không làm gì"
 
 login:
   title: Đăng nhập
@@ -249,6 +290,27 @@ welcome:
     - [ ] Tạo thẻ đầu tiên của bạn
     - [ ] Thử một nhãn để sắp xếp thẻ
 
+  body_phone: |
+    ## Bắt đầu
+
+    NoteChest lưu ghi chú của bạn dưới dạng **thẻ**. Tạo thẻ bằng nút **+**.
+
+    - Định dạng văn bản bằng thanh công cụ: vuốt để xem hết.
+    - Gõ `# ` để tạo tiêu đề, `- ` để tạo danh sách hoặc `[] ` để tạo danh sách việc cần làm.
+    - Nhấn giữ một thẻ trong danh sách để ghim, xuất hoặc di chuyển.
+    - Menu ở góc trên bên trái có các nhãn, thùng rác và cài đặt.
+
+    ## Bảo vệ thẻ của bạn
+
+    Dùng ổ khóa ở đầu thẻ để đặt thẻ thành *chỉ đọc*, *riêng tư* hoặc *mã hóa*.
+
+    ## Các thiết bị khác của bạn
+
+    Trong *Cài đặt → Đồng bộ*, bạn có thể đồng bộ với các thiết bị khác, chẳng hạn máy tính, mà không giao ghi chú cho ai.
+
+    - [ ] Tạo thẻ đầu tiên
+    - [ ] Thử một nhãn để sắp xếp thẻ
+
 search:
   placeholder: Tìm thẻ
   focus: Tìm thẻ
@@ -257,17 +319,23 @@ nav:
   all: Tất cả thẻ
   favorites: Yêu thích
   recycle_bin: Thùng rác
-  tags: NHÃN
+  open: "Mở menu"
+  tags: "Nhãn"
   shared: "Được chia sẻ với tôi"
 
 list:
   count: "%{n} thẻ"
+  count_one: "1 thẻ"
   empty: Chưa có thẻ nào ở đây.
+  empty_favorites: "Thẻ bạn đánh dấu yêu thích sẽ hiện ở đây."
+  empty_recycle: "Thẻ bạn xóa sẽ chờ ở đây cho đến khi bạn dọn thùng rác."
+  empty_shared: "Thẻ người khác chia sẻ với bạn sẽ hiện ở đây."
   no_results: Không có thẻ nào khớp với tìm kiếm.
 
 sort:
   title: Sắp xếp
   manual: Thủ công (kéo để sắp xếp lại)
+  manual_phone: "Thứ tự của riêng bạn"
   updated: Sửa đổi lần cuối
   created: Ngày tạo
   title_asc: Tiêu đề
@@ -279,6 +347,8 @@ card:
   delete_body: "Chuyển “%{title}” vào thùng rác? Bạn có thể khôi phục sau."
   restore: Khôi phục
   pin: Ghim lên đầu
+  move_up: "Chuyển lên"
+  move_down: "Chuyển xuống"
   unpin: Bỏ ghim
   favorite: Thêm vào yêu thích
   unfavorite: Xóa khỏi yêu thích
@@ -292,7 +362,12 @@ card:
   invalid_content: "Không đọc được nội dung đã lưu của thẻ này. Thẻ được hiển thị ở chế độ chỉ đọc để không bị ghi đè; hãy khôi phục một phiên bản từ lịch sử để chỉnh sửa."
   saving: Đang lưu…
   updated: "Đã lưu %{date}"
+  save_failed: "Không thể lưu thẻ: %{error}. Các thay đổi được giữ lại và sẽ được lưu lại khi bạn chỉnh sửa tiếp."
+  not_unlocked: "Thẻ được mã hóa chưa được mở khóa."
+  delete_failed: "Không thể chuyển thẻ vào thùng rác: %{error}"
+  restore_failed: "Không thể khôi phục thẻ: %{error}"
   words: "%{n} từ"
+  words_one: "1 từ"
   unlock:
     private: Thẻ này là thẻ riêng tư
     encrypted: Thẻ này đã được mã hóa
@@ -300,12 +375,12 @@ card:
     button: Mở khóa
     hint: Thẻ sẽ khóa lại sau một thời gian không hoạt động.
     wrong: Mật khẩu không đúng.
-    no_password: Chưa đặt mật khẩu khóa. Hãy đặt trong Cài đặt → Bảo mật.
+    no_password: "Thẻ chưa có mật khẩu. Hãy tạo trong Cài đặt → Bảo mật."
     no_key: "Thẻ này chưa được chia sẻ với khóa của bạn. Hãy nhờ chủ sở hữu chia sẻ lại."
   protect:
     tooltip: Bảo vệ thẻ
     unlock_first: Hãy mở khóa thẻ trước.
-    needs_password: Hãy đặt mật khẩu khóa trong Cài đặt → Bảo mật trước.
+    needs_password: "Trước tiên hãy tạo mật khẩu của thẻ trong Cài đặt → Bảo mật."
     encrypt_title: Mã hóa thẻ
     encrypt_body: Nhập mật khẩu của bạn để mã hóa thẻ này. Không có mật khẩu sẽ không thể mở thẻ.
     failed: "Không thể thay đổi mức bảo vệ: %{error}"
@@ -317,10 +392,6 @@ card:
     failed: "Không thể xóa thẻ: %{error}"
   updated_by: "%{name} đã sửa lúc %{date}"
 
-  delete_failed: "Không thể chuyển thẻ vào thùng rác: %{error}"
-  not_unlocked: "Thẻ được mã hóa chưa được mở khóa."
-  restore_failed: "Không thể khôi phục thẻ: %{error}"
-  save_failed: "Không thể lưu thẻ: %{error}. Các thay đổi được giữ lại và sẽ được lưu lại khi bạn chỉnh sửa tiếp."
 tags:
   new: Nhãn mới…
   edit: Sửa nhãn
@@ -339,8 +410,8 @@ recycle:
   empty: Dọn sạch thùng rác
   empty_title: Dọn sạch thùng rác
   empty_body: Tất cả thẻ trong thùng rác sẽ bị xóa vĩnh viễn.
-
   empty_failed: "Không thể dọn sạch thùng rác: %{error}"
+
 export:
   markdown: Xuất dưới dạng Markdown
   html: Xuất dưới dạng HTML
@@ -353,6 +424,7 @@ export:
 
 backup:
   done: "Đã lưu bản sao lưu tại %{path}"
+  done_phone: "Đã lưu bản sao lưu"
 
 menu:
   settings: Cài đặt
@@ -409,41 +481,52 @@ settings:
   never: Không bao giờ
   "off": "Tắt"
   seconds: "%{n} giây"
+  minute: "1 phút"
   minutes: "%{n} phút"
   tab:
     general: Chung
     editor: Trình soạn thảo
     security: Bảo mật
     users: Người dùng
-    data: Dữ liệu
     ai_services: "Dịch vụ AI"
     ai_assistant: "Trợ lý"
     mcp: "Ứng dụng AI (MCP)"
     diagnostics: "Chẩn đoán"
+    sync: "Đồng bộ"
+    backups: "Sao lưu và tệp"
   general:
+    looks: "Giao diện"
+    cards: "Thẻ"
+    updates: "Cập nhật"
+    keyboard: "Bàn phím"
     theme: Giao diện
     language: Ngôn ngữ
+    language_system: "Ngôn ngữ hệ thống (%{name})"
     font_size: Cỡ chữ trình soạn thảo
     confirm_delete: Hỏi trước khi xóa thẻ
     check_updates: Kiểm tra cập nhật khi khởi động
     check_updates_hint: Chỉ kiểm tra GitHub xem có phiên bản mới hơn không. Không gửi dữ liệu nào.
-    keymap: Phím tắt
-    keymap_hint: Chỉnh sửa keymap.json để đổi bất kỳ phím tắt nào. Khởi động lại để áp dụng.
-    dictionary: "Từ điển chính tả"
-    dictionary_failed: "Không thể cài từ điển: %{error}"
-    dictionary_installed: "Đã cài từ điển chính tả."
-    dictionary_missing: "Chưa cài từ điển cho %{language}. Từ điển được tải từ github.com/wooorm/dictionaries."
-    install_dictionary: "Cài đặt"
-    installing_dictionary: "Đang cài đặt…"
     update_channel: "Kênh cập nhật"
     update_channel_hint: "Chọn bản phát hành được đề xuất hoặc bao gồm bản thử nghiệm vẫn có thể có lỗi. Đổi kênh không bao giờ cài phiên bản cũ hơn."
     update_latest: "Được đề xuất (Latest)"
     update_prerelease: "Thử nghiệm (Prerelease)"
+    keymap: Phím tắt
+    keymap_hint: Chỉnh sửa keymap.json để đổi bất kỳ phím tắt nào. Khởi động lại để áp dụng.
+    dictionary: "Từ điển chính tả"
+    dictionary_missing: "Chưa cài từ điển cho %{language}. Từ điển được tải từ github.com/wooorm/dictionaries."
+    install_dictionary: "Cài đặt"
+    installing_dictionary: "Đang cài đặt…"
+    dictionary_installed: "Đã cài từ điển chính tả."
+    dictionary_failed: "Không thể cài từ điển: %{error}"
   editor:
+    text: "Văn bản"
+    spelling: "Chính tả"
+    cards: "Thẻ"
     markdown_shortcuts: Phím tắt Markdown
     markdown_shortcuts_hint: "Gõ # , - , [] , **in đậm** và các mẫu tương tự sẽ tự động định dạng văn bản."
     spellcheck: Kiểm tra chính tả
     spellcheck_hint: Từ sai chính tả được gạch chân. Nhấp chuột phải để xem gợi ý.
+    spellcheck_hint_phone: "Từ viết sai được gạch chân. Nhấn giữ một từ để xem gợi ý."
     no_dictionaries: Chưa cài từ điển nào.
     spell_language: Từ điển
     search_scope: Tìm trong
@@ -455,31 +538,57 @@ settings:
     history: Số phiên bản giữ cho mỗi thẻ
     history_hint: Khi chỉnh sửa, một phiên bản được lưu tối đa mỗi 5 phút.
   security:
+    now_asks: "NoteChest hỏi mật khẩu khi mở."
+    now_open: "NoteChest mở mà không hỏi. Ai dùng thiết bị này cũng đọc được các thẻ bạn chưa bảo vệ."
+    opening: "Mở NoteChest"
+    opening_about: "Những gì cần để vào, trên thiết bị này."
+    ask: "Hỏi mật khẩu khi mở"
+    ask_about: "Ai không biết mật khẩu thì không xem được thẻ nào."
+    ask_several: "Luôn bật khi có nhiều người dùng NoteChest này."
+    password: "Mật khẩu"
     auto_lock: Khóa sau khi không hoạt động
     auto_lock_hint: Hỏi lại mật khẩu sau khoảng thời gian không hoạt động này.
-    relock: Ẩn thẻ riêng tư đã mở khóa sau
-    relock_hint: Thẻ riêng tư và thẻ đã mã hóa sẽ khóa lại sau khoảng thời gian không chỉnh sửa này.
-    mask: Số ký tự hiển thị của tiêu đề riêng tư
-    mask_hint: Phần còn lại của tiêu đề bị che trong danh sách.
-    lock_modes: Các mức bảo vệ khả dụng
-    auth_mode: Chế độ đăng nhập
-    auth_mode_hint: Cách mọi người mở NoteChest trên máy tính này.
-    auth_one_user: Hãy xóa các tài khoản người dùng khác trước khi chuyển sang chế độ một tài khoản.
-    auth_needs_password: Hãy đặt mật khẩu bên dưới trước.
-    auth_changed: Đã đổi chế độ đăng nhập. Sẽ áp dụng vào lần khởi động NoteChest tiếp theo.
+    several: "Có nhiều người dùng"
+    stop_asking: "Ngừng hỏi mật khẩu"
+    stop_asking_body: "Ai dùng thiết bị này cũng sẽ mở được NoteChest và đọc các thẻ bạn chưa bảo vệ. Thẻ được bảo vệ vẫn hỏi mật khẩu."
+    stop_asking_ok: "Ngừng hỏi"
+    cards: "Thẻ được bảo vệ"
+    cards_about: "Các thẻ bạn đánh dấu là riêng tư hoặc mã hóa bằng ổ khóa ở đầu thẻ. Chúng vẫn đóng ngay cả khi NoteChest đang mở."
+    cards_password: "Mật khẩu của thẻ"
+    cards_password_none: "Chưa tạo. Cần có để bảo vệ thẻ."
+    cards_password_set: "Mở các thẻ được bảo vệ."
+    cards_password_same: "Giống mật khẩu mở NoteChest."
+    cards_password_own: "Khác mật khẩu mở NoteChest."
+    close_again: "Đóng lại sau"
+    close_again_about: "Tính từ lần cuối bạn gõ trong thẻ."
+    letters: "Số chữ hiện của tiêu đề riêng tư"
+    letters_about: "Phần còn lại được ẩn trong danh sách thẻ."
+    kinds: "Các kiểu bảo vệ"
+    kinds_about: "Những kiểu bạn có thể chọn cho thẻ. Tắt một kiểu không thay đổi các thẻ đã dùng kiểu đó."
+    kind:
+      read_only: "Hỏi trước khi cho sửa, để không có gì thay đổi do nhầm lẫn. Không cần mật khẩu."
+      private: "Ẩn tiêu đề và nội dung cho đến khi bạn nhập mật khẩu."
+      encrypted: "Còn lưu nội dung ở dạng mã hóa. Nếu bạn quên mật khẩu, không ai khôi phục được."
+    create: "Tạo…"
+    change: "Đổi…"
+    use_another: "Dùng mật khẩu khác…"
+    create_password: "Tạo mật khẩu"
+    create_body_opening: "Mật khẩu này sẽ mở NoteChest và các thẻ được bảo vệ. Hãy ghi lại ở nơi an toàn: không ai khôi phục giúp bạn được."
+    create_body_cards: "Mật khẩu này sẽ mở các thẻ được bảo vệ. Hãy ghi lại ở nơi an toàn: không ai khôi phục giúp bạn được."
     change_password: Đổi mật khẩu
-    lock_password: Mật khẩu khóa
-    password_hint: Mật khẩu này mở khóa thẻ riêng tư và thẻ đã mã hóa. Thẻ đã mã hóa sẽ được mã hóa lại khi bạn đổi mật khẩu.
+    change_body_both: "Mở NoteChest và các thẻ được bảo vệ."
+    change_body_opening: "Mở NoteChest. Các thẻ được bảo vệ có mật khẩu khác."
+    change_cards_password: "Mật khẩu của thẻ"
+    change_body_cards: "Mở các thẻ được bảo vệ."
+    change_body_own: "Mở các thẻ được bảo vệ. Để dùng một mật khẩu cho tất cả, hãy nhập mật khẩu mở NoteChest làm mật khẩu mới."
+    change_body_same: "Từ giờ các thẻ được bảo vệ sẽ có mật khẩu riêng, còn NoteChest mở bằng mật khẩu hiện có. Mật khẩu hiện tại là mật khẩu mở NoteChest."
     current_password: Mật khẩu hiện tại
     new_password: Mật khẩu mới
     save_password: Lưu mật khẩu
-    password_saved: Đã đổi mật khẩu.
-    current_lock_password: "Mật khẩu khóa hiện tại"
-    new_lock_password: "Mật khẩu khóa mới"
-    save_lock_password: "Lưu mật khẩu khóa"
-    lock_hint_same: "Thẻ riêng tư và thẻ đã mã hóa được mở khóa bằng mật khẩu đăng nhập của bạn. Đặt một mật khẩu khác ở đây để dùng mật khẩu khóa riêng; nhập lại mật khẩu đăng nhập sẽ quay về dùng một mật khẩu."
-    lock_hint_separate: "Bạn đang dùng mật khẩu khóa riêng cho thẻ riêng tư và thẻ đã mã hóa. Nhập mật khẩu đăng nhập làm mật khẩu khóa mới để dùng một mật khẩu cho cả hai."
-    lock_hint_nopw: "Mật khẩu này bảo vệ các thẻ riêng tư và thẻ đã mã hóa của bạn. Mỗi người dùng có mật khẩu riêng."
+    password_saved: "Đã lưu mật khẩu."
+    auth_one_user: Hãy xóa các tài khoản người dùng khác trước khi chuyển sang chế độ một tài khoản.
+    auth_needs_password: Hãy đặt mật khẩu bên dưới trước.
+    auth_changed: "Đã lưu. Sẽ áp dụng vào lần mở NoteChest tiếp theo."
   users:
     admin: quản trị viên
     add: Thêm người dùng
@@ -490,17 +599,34 @@ settings:
   data:
     moved: "Thư mục tùy chỉnh, đã chuyển khỏi vị trí mặc định."
     command_line: "Thư mục được đặt bằng --data-dir khi khởi động NoteChest."
-    location: Thư mục dữ liệu
     portable: Chế độ di động đang bật.
     standard: Chế độ tiêu chuẩn.
-    files: "Thẻ và cài đặt của bạn nằm trong notechest.db, phím tắt nằm trong keymap.json, cả hai đều ở thư mục này. Hãy sao chép hoặc đồng bộ toàn bộ thư mục để giữ lại mọi thứ."
+    phone: "Ghi chú của bạn nằm trong bộ nhớ riêng của ứng dụng, nơi không ứng dụng nào khác đọc được. Chúng bị xóa nếu bạn gỡ ứng dụng: hãy lưu một bản sao hoặc dùng đồng bộ để giữ lại."
+    files: "Thẻ và cài đặt của bạn nằm trong notechest.db, phím tắt trong keymap.json, đều ở thư mục này. Để chuyển tất cả, hãy sao chép cả thư mục khi NoteChest đã đóng."
     export: Xuất
+    backups: "Sao lưu"
+    backups_about: "Bản sao lưu là bản sao của mọi thứ: thẻ, tệp đính kèm và người dùng. Thẻ mã hóa vẫn được mã hóa trong đó; phần còn lại ai có tệp đều đọc được."
+    daily_about: "Thực hiện mỗi 24 giờ khi NoteChest đang mở."
+    backup_now: "Sao lưu ngay"
+    backup_make: "Sao lưu"
+    restore: "Quay lại một bản sao lưu"
+    restore_about: "Thay thế mọi thứ bạn đang có. NoteChest lưu một bản sao trước."
+    restore_choose: "Chọn…"
+    backup_folder: "Thư mục sao lưu"
+    backup_folder_usual: "Bên trong thư mục chứa thẻ. Ổ đĩa khác sẽ an toàn hơn."
+    change_folder: "Đổi…"
+    where: "Nơi lưu thẻ của bạn"
+    portable_copy: "Mang theo trên USB"
+    portable_copy_about: "Tạo một thư mục gồm NoteChest và tất cả thẻ của bạn, chạy trên mọi máy tính mà không cần cài đặt."
+    portable_copy_make: "Tạo…"
+    empty: "Dọn sạch"
+    empty_about: "Xóa vĩnh viễn các thẻ trong đó."
     export_hint: Xuất tất cả thẻ không phải thẻ riêng tư hoặc đã mã hóa.
   group:
     app: "Ứng dụng"
     privacy: "Quyền riêng tư và bảo mật"
     ai: "AI"
-    data: "Dữ liệu"
+    cards: "Thẻ của bạn"
 
 telemetry:
   ask_title: "Giúp cải thiện NoteChest?"
@@ -569,12 +695,12 @@ ai:
     get_key: "Lấy khóa API"
     test: "Kiểm tra kết nối"
     test_ok: "Đã kết nối. Dịch vụ đã phản hồi."
+    remove_confirm: "Xóa %{name}? Khóa của dịch vụ này cũng bị xóa."
     incomplete: "Hãy điền tên, URL và mô hình."
     not_ready: "Thiếu cài đặt (khóa API, URL hoặc mô hình)"
     active: "Đang dùng"
     use: "Dùng"
   chat:
-    title: "Trợ lý"
     allow_private: "Cho phép trợ lý đọc và sửa thẻ riêng tư"
     encrypted_note: "Thẻ đã mã hóa không bao giờ được cung cấp cho bất kỳ AI nào."
   mcp:
@@ -606,6 +732,7 @@ ai:
     empty: "AI chưa thay đổi gì."
   services:
     yours: "Dịch vụ AI của bạn"
+    none_phone: "Chưa có dịch vụ AI nào. Hãy chọn một dịch vụ bên dưới: bạn cần khóa API từ nhà cung cấp."
     none: "Chưa có dịch vụ AI nào. Hãy chọn một dịch vụ bên dưới: dịch vụ đám mây cần khóa API từ nhà cung cấp; dịch vụ cục bộ chạy miễn phí trên máy tính này."
     ready: "Sẵn sàng"
     ready_local: "Sẵn sàng (trên máy tính này)"
@@ -636,6 +763,21 @@ chat:
   close: "Ẩn trợ lý"
   thinking: "Đang xử lý…"
   no_provider: "Hãy cấu hình dịch vụ AI trong Cài đặt → AI trước."
+  step_limit: "Trợ lý dừng sau quá nhiều bước mà chưa hoàn tất. Hãy yêu cầu tiếp tục nếu cần."
+  error:
+    start: "Không thể khởi động trợ lý."
+    generic: "Trợ lý không thể trả lời."
+    network: "Không thể kết nối tới dịch vụ AI. Hãy kiểm tra kết nối internet."
+    timeout: "Dịch vụ AI phản hồi quá lâu. Hãy thử lại."
+    auth: "Dịch vụ AI đã từ chối khóa API. Hãy kiểm tra trong Cài đặt → AI."
+    insecure_url: "Dịch vụ AI này dùng http:// trên một máy tính khác, nên khóa và thẻ của bạn sẽ được gửi đi mà không mã hóa. Hãy dùng https:// (http:// chỉ được phép cho localhost)."
+  approval:
+    title: "Cho phép trợ lý làm việc này?"
+    approve: "Cho phép"
+    approve_all: "Cho phép tất cả trong cuộc trò chuyện này"
+    reject: "Từ chối"
+    declined: "Không được cho phép"
+    more: "và %{count} mục khác"
   empty: "Hỏi bất cứ điều gì về thẻ của bạn. Ví dụ:"
   example1: "“Tìm các ghi chú về chuyến đi và gắn nhãn Du lịch.”"
   example2: "“Biến thẻ ghi chú cuộc họp thành danh sách kiểm tra gọn gàng.”"
@@ -656,50 +798,266 @@ chat:
     delete_card: "Đã chuyển vào thùng rác"
     restore_card: "Đã khôi phục thẻ"
 
-  step_limit: "Trợ lý dừng sau quá nhiều bước mà chưa hoàn tất. Hãy yêu cầu tiếp tục nếu cần."
-  error:
-    start: "Không thể khởi động trợ lý."
-    generic: "Trợ lý không thể trả lời."
-    network: "Không thể kết nối tới dịch vụ AI. Hãy kiểm tra kết nối internet."
-    timeout: "Dịch vụ AI phản hồi quá lâu. Hãy thử lại."
-    auth: "Dịch vụ AI đã từ chối khóa API. Hãy kiểm tra trong Cài đặt → AI."
-    insecure_url: "Dịch vụ AI này dùng http:// trên một máy tính khác, nên khóa và thẻ của bạn sẽ được gửi đi mà không mã hóa. Hãy dùng https:// (http:// chỉ được phép cho localhost)."
-  approval:
-    title: "Cho phép trợ lý làm việc này?"
-    approve: "Cho phép"
-    approve_all: "Cho phép tất cả trong cuộc trò chuyện này"
-    reject: "Từ chối"
-    declined: "Không được cho phép"
-    more: "và %{count} mục khác"
 attachment:
-  no_app: "Không có ứng dụng nào trên máy tính này có thể mở “%{name}”. Hãy cài đặt một chương trình cho loại tệp này (với video, hãy dùng trình phát đa phương tiện như VLC) rồi thử lại."
   not_found: "Không tìm thấy tệp đính kèm."
+  no_app: "Không ứng dụng nào trên thiết bị này mở được “%{name}”. Hãy cài chương trình cho loại tệp này (với video, một trình phát như VLC) rồi thử lại."
+
 data_operations:
   move_button: "Di chuyển…"
+  save_copy: "Lưu một bản sao…"
+  from_file: "Từ tệp…"
   move_tooltip: "Sao chép cơ sở dữ liệu, bản sao lưu và cài đặt sang thư mục khác và dùng thư mục đó từ nay"
   move: "Di chuyển thư mục dữ liệu"
   choose_move: "Chọn nơi để di chuyển thư mục dữ liệu"
   move_confirm: "NoteChest sẽ sao chép cơ sở dữ liệu, các bản sao lưu và cài đặt của bạn sang %{path}, rồi khởi động lại với thư mục đó. Thư mục hiện tại giữ nguyên: hãy tự xóa nó sau khi kiểm tra rằng mọi thứ đã có trong thư mục mới."
   move_unavailable: "Không thể di chuyển thư mục dữ liệu của bản di động, hoặc thư mục được chọn bằng --data-dir, từ đây."
   admin_required: "Chỉ quản trị viên mới có thể sao lưu toàn bộ bộ sưu tập."
-  backups: "Bản sao lưu cơ sở dữ liệu"
-  busy: "Đang chuẩn bị bộ sưu tập. Vui lòng đợi…"
   choose_backup: "Chọn thư mục sao lưu"
-  choose_portable: "Chọn thư mục chứa NoteChest portable"
-  choose_restore: "Chọn bản sao lưu cơ sở dữ liệu NoteChest"
-  contents: "Bản sao lưu gồm tất cả người dùng, tệp đính kèm và thẻ đã mã hóa. Mã hóa hiện có được giữ nguyên, nhưng nội dung chưa mã hóa sẽ không được mã hóa. Không bao gồm khóa AI trong kho thông tin xác thực của hệ thống."
-  daily: "Tự động sao lưu hằng ngày"
-  daily_hint: "Khi NoteChest đang mở, bản sao lưu được tạo mỗi 24 giờ. Bản sao lưu bị lỡ được thực hiện khi đăng nhập; đích không khả dụng được thử lại mỗi giờ."
   default_backup: "Dùng thư mục mặc định"
-  destination_exists: "Đích đã tồn tại. Hãy chọn thư mục cha khác; dữ liệu hiện có sẽ không bị ghi đè."
-  failed: "Thao tác thất bại: %{error}"
-  invalid_destination: "Đích không phải là thư mục hợp lệ."
-  nested_destination: "Chọn đích bên ngoài thư mục dữ liệu đang dùng và thư mục từ điển của chương trình."
-  open_backup: "Mở thư mục sao lưu"
-  portable: "Tạo bản sao di động"
-  portable_confirm: "Sao chép tất cả người dùng, thẻ và tệp đính kèm vào thư mục mới 'NoteChest portable'? MCP và sao lưu tự động sẽ bị tắt trong bản sao. Trên máy khác, nhập lại khóa AI từ kho lưu trữ của hệ thống. Đóng NoteChest và chờ OneDrive đồng bộ xong trước khi đổi máy."
-  portable_unsupported: "Tải gói di động từ https://github.com/FittyAr/NoteChest/releases để sao chép bản cài từ cửa hàng hoặc trình quản lý gói này."
-  protection_busy: "Đợi thay đổi bảo vệ thẻ hoàn tất rồi thử lại."
+  daily: "Tự động sao lưu hằng ngày"
+  retention: "Số bản sao tự động cần giữ"
+  choose_restore: "Chọn bản sao lưu cơ sở dữ liệu NoteChest"
+  not_a_backup: "Tệp này không phải là bản sao lưu của NoteChest."
   restore: "Khôi phục bản sao lưu"
   restore_confirm: "Thay thế TẤT CẢ người dùng, thẻ, tệp đính kèm và quyền bằng bản sao lưu này? NoteChest sẽ tạo bản sao an toàn và khởi động lại. Đăng nhập bằng tài khoản và mật khẩu đã khôi phục. Các bộ sưu tập không được hợp nhất."
-  retention: "Số bản sao tự động cần giữ"
+  portable: "Tạo bản sao di động"
+  portable_confirm: "Sao chép tất cả người dùng, thẻ và tệp đính kèm vào thư mục mới 'NoteChest portable'? MCP và sao lưu tự động sẽ bị tắt trong bản sao. Trên máy khác, nhập lại khóa AI từ kho lưu trữ của hệ thống. Đóng NoteChest trước khi đổi máy và nếu một dịch vụ như OneDrive đồng bộ thư mục, hãy chờ đến khi xong."
+  choose_portable: "Chọn thư mục chứa NoteChest portable"
+  portable_unsupported: "Tải gói di động từ https://github.com/FittyAr/NoteChest/releases để sao chép bản cài từ cửa hàng hoặc trình quản lý gói này."
+  destination_exists: "Đích đã tồn tại. Hãy chọn thư mục cha khác; dữ liệu hiện có sẽ không bị ghi đè."
+  invalid_destination: "Đích không phải là thư mục hợp lệ."
+  nested_destination: "Chọn đích bên ngoài thư mục dữ liệu đang dùng và thư mục từ điển của chương trình."
+  protection_busy: "Đợi thay đổi bảo vệ thẻ hoàn tất rồi thử lại."
+  busy: "Đang chuẩn bị bộ sưu tập. Vui lòng đợi…"
+  failed: "Thao tác thất bại: %{error}"
+
+sync:
+  intro: "Các thiết bị của bạn nói chuyện với nhau, hoặc để lại tệp mã hóa cho nhau ở nơi bạn chọn. NoteChest không có máy chủ, và không ai khác nhận được thẻ của bạn."
+  intro_phone: "Các thiết bị của bạn nói chuyện với nhau, hoặc để lại tệp mã hóa cho nhau trên máy chủ bạn chọn. NoteChest không có máy chủ, và không ai khác nhận được thẻ của bạn."
+  scope: "Thẻ, nhãn, tệp đính kèm và mật khẩu của thẻ được đồng bộ. Cài đặt, lịch sử, khóa AI và mật khẩu mở NoteChest ở lại trên từng thiết bị."
+  now_off: "Đang tắt. Thẻ của thiết bị này chỉ có ở đây."
+  start: "Bắt đầu đồng bộ"
+  first: "Đây là thiết bị đầu tiên"
+  first_about: "Bắt đầu với các thẻ bạn có ở đây. Các thiết bị khác tham gia sau."
+  set_up: "Thiết lập…"
+  another: "Một thiết bị khác của tôi đã đồng bộ"
+  another_about: "Trên thiết bị đó, chọn “Liên kết thiết bị…” rồi nhập ở đây mã hiện ra. Thiết bị này không được có thẻ."
+  with_phrase: "Tôi có 24 từ"
+  with_phrase_about: "Để tham gia qua thư mục hoặc máy chủ, hoặc khôi phục thẻ nếu bạn mất các thiết bị khác."
+  enter_phrase: "Nhập…"
+  what: "Những gì được đồng bộ"
+  devices: "Thiết bị của bạn"
+  ways: "Các cách đồng bộ khác"
+  ways_about: "Không bắt buộc. Với thư mục hoặc máy chủ, các thiết bị không cần bật cùng lúc, và có thêm một bản sao thẻ được mã hóa."
+  use: "Dùng…"
+  change: "Đổi…"
+  stop_using: "Ngừng dùng"
+  start_here: "Bắt đầu"
+  folder_about: "USB, thư mục mạng, hoặc thư mục được Syncthing, Google Drive hay OneDrive cập nhật."
+  leave_title: "Đưa thiết bị này ra"
+  leave_about: "Thẻ vẫn ở đây và trên các thiết bị khác, nhưng thay đổi không còn được chuyển đi."
+  place:
+    title: "Nơi các thiết bị gặp nhau"
+    about: "Chọn một cách để bắt đầu. Bạn có thể thêm các cách khác sau."
+    lan: "Trực tiếp, qua mạng nội bộ"
+    lan_about: "Đơn giản nhất. Đồng bộ khi có hai thiết bị cùng bật, và không có bản sao ở nơi nào khác: nếu mất hết thiết bị thì mất thẻ."
+    folder: "Trong một thư mục"
+    folder_about: "USB, thư mục mạng, hoặc thư mục được Syncthing, Google Drive hay OneDrive cập nhật."
+    server: "Trên máy chủ WebDAV"
+    server_about: "Bất kỳ máy chủ WebDAV nào, chẳng hạn Nextcloud. Nó giữ các tệp mã hóa mà nó không đọc được."
+  choose_folder: "Chọn thư mục đồng bộ"
+  other_user: "Một người dùng khác của cơ sở dữ liệu này đã dùng đồng bộ. Mỗi cơ sở dữ liệu chỉ một người dùng được."
+  phrase:
+    title: "Cụm từ khôi phục của bạn"
+    body: "Hãy ghi 24 từ này theo đúng thứ tự ra giấy hoặc trình quản lý mật khẩu. Chúng cần để tham gia qua thư mục hoặc máy chủ, và là cách duy nhất để quay lại nếu bạn mất hết thiết bị. NoteChest không giữ và sẽ không hiện lại chúng."
+    copy: "Sao chép"
+    written: "Tôi đã ghi lại"
+    check: "Để chắc chắn, hãy nhập các từ sau trong cụm từ của bạn:"
+    word: "Từ thứ %{n}"
+    wrong_word: "Có từ không khớp. Hãy kiểm tra những gì bạn đã ghi."
+    enter: "24 từ, cách nhau bằng dấu cách"
+    invalid: "Đó không phải cụm từ khôi phục hợp lệ. Hãy kiểm tra chính tả và thứ tự."
+  join_body: "Trên thiết bị đầu tiên, hãy thiết lập đồng bộ. Sau đó nhập cụm từ khôi phục của nó ở đây và chọn cùng thư mục hoặc máy chủ. Bộ sưu tập này phải trống; nó nhận danh tính và mật khẩu của thẻ từ thiết bị đầu tiên."
+  join_button: "Chọn thư mục và tham gia…"
+  need_key: "Thiết bị này không có khóa của kho đồng bộ. Hãy nhập cụm từ khôi phục để tiếp tục đồng bộ."
+  unlock: "Tiếp tục"
+  need_place: "Đồng bộ đã được thiết lập, nhưng thiết bị này không có thư mục, máy chủ hay thiết bị khác để đồng bộ. Hãy chọn một cách, hoặc liên kết bằng mã."
+  key_not_kept: "Kho thông tin đăng nhập của thiết bị này không dùng được, nên lần khởi động NoteChest tiếp theo sẽ cần cụm từ khôi phục."
+  needs_attention: "Đồng bộ đang chờ bạn: xem Cài đặt → Đồng bộ."
+  restored:
+    body: "Một bản sao lưu đã được khôi phục nên đồng bộ tạm dừng. Dùng thẻ nào?"
+    newest: "Lấy bản mới nhất từ các thiết bị của tôi"
+    newest_hint: "Thẻ đã đổi sau bản sao lưu sẽ trở lại như trên các thiết bị khác."
+    backup: "Dùng bản sao lưu này ở mọi nơi"
+    backup_hint: "Mọi thiết bị của bạn quay về bản sao lưu này. Thẻ tạo sau đó vào thùng rác."
+    backup_confirm: "Thay thẻ trên mọi thiết bị bằng bản sao lưu này? Các thay đổi sau đó sẽ mất trên mọi thiết bị, và thẻ tạo sau đó vào thùng rác."
+  folder: "Thư mục"
+  dav:
+    title: "Máy chủ WebDAV"
+    intro: "Bất kỳ máy chủ WebDAV nào, chẳng hạn Nextcloud. Nó giữ các tệp mã hóa: không đọc được thẻ, nhưng thấy thẻ thay đổi khi nào và chiếm bao nhiêu chỗ."
+    used: "%{address} (%{user})"
+    join: "Tham gia qua máy chủ WebDAV…"
+    body: "Với Nextcloud, chỉ cần địa chỉ của nó. Với máy chủ khác, hãy nhập địa chỉ thư mục. Nếu trong đó có thứ khác, NoteChest tạo thư mục riêng bên trong."
+    address: "Địa chỉ"
+    user: "Tên người dùng"
+    password: "Mật khẩu"
+    password_hint: "Nếu máy chủ có mật khẩu ứng dụng, hãy tạo một cái cho NoteChest (trong Nextcloud: Cài đặt → Bảo mật): bạn có thể hủy nó mà không đổi mật khẩu của mình. Nó được giữ trên thiết bị này ở dạng mã hóa."
+    connect: "Kết nối"
+    paused: "NoteChest không tự thử lại, để máy chủ không khóa tài khoản của bạn: hãy đổi mật khẩu hoặc chọn “Đồng bộ ngay”."
+    incomplete: "Hãy điền địa chỉ, tên người dùng và mật khẩu."
+    unencrypted: "Kết nối không mã hóa"
+    unencrypted_confirm: "Địa chỉ này bắt đầu bằng http://, nên ai trong mạng nội bộ cũng có thể đọc mật khẩu máy chủ trên đường truyền. Dù vậy thẻ vẫn được mã hóa. Chỉ dùng nếu bạn tin mạng đó."
+    unencrypted_ok: "Vẫn dùng"
+    error:
+      bad_address: "Đó không phải địa chỉ web. Nó có dạng https://cloud.example."
+      unencrypted: "Địa chỉ phải bắt đầu bằng https://. Với http://, mật khẩu có thể bị đọc trên đường truyền; chỉ dùng được trong mạng nội bộ."
+      login: "Máy chủ không chấp nhận tên người dùng hoặc mật khẩu."
+      forbidden: "Máy chủ không cho người dùng này ghi vào đó."
+      missing: "Thư mục đó không có trên máy chủ. Hãy kiểm tra địa chỉ."
+      not_dav: "Không có thư mục WebDAV ở địa chỉ đó, hoặc máy chủ không cho liệt kê nội dung."
+      moved: "Máy chủ chuyển sang địa chỉ khác. Nếu đó là của bạn, hãy dùng: %{address}"
+      full: "Máy chủ hết chỗ. Hãy giải phóng bớt, đồng bộ sẽ tự tiếp tục."
+      too_large: "Máy chủ không nhận tệp lớn như vậy, có lẽ là một tệp đính kèm. Hãy tăng giới hạn tải lên."
+      certificate: "Chứng chỉ của máy chủ không hợp lệ, nên kết nối có thể không an toàn. Nếu là máy chủ của bạn, hãy dùng chứng chỉ của Let's Encrypt hoặc thêm tổ chức cấp chứng chỉ riêng vào thiết bị này; chứng chỉ tự ký có thể không đủ."
+      unreachable: "Không kết nối được với máy chủ. Đồng bộ sẽ tự tiếp tục khi có thể."
+      status: "Máy chủ trả lời lỗi %{status}. Sẽ thử lại sau."
+  lan:
+    intro: "Chúng đồng bộ trực tiếp, có mã hóa, khi hai thiết bị cùng bật trong một mạng và NoteChest đang mở."
+    turn_off: "Ngừng dùng mạng nội bộ"
+    show_code: "Liên kết thiết bị…"
+    enter_code: "Nhập mã…"
+    code: "Mã hoặc lời mời"
+    address: "Địa chỉ của thiết bị kia (chỉ khi không tự tìm thấy)"
+    link_body: "Trên thiết bị kia, mở Cài đặt → Đồng bộ và chọn “Liên kết thiết bị…”. Sau đó nhập mã hiện ra hoặc, nếu nó ở mạng khác, dán lời mời của nó: khi đó thiết bị này sẽ dùng internet, vốn là tính năng thử nghiệm, và cả relay của thiết bị kia. Bộ sưu tập tham gia phải trống; nó nhận danh tính và mật khẩu của thẻ từ bên kia."
+    link_button: "Liên kết"
+    linking: "Đang tìm thiết bị kia. Khi nó hỏi có cho thiết bị này vào không, hãy đồng ý ở đó."
+    bad_code: "Mã có 16 chữ và số. Hãy kiểm tra lại."
+    bad_address: "Đó không phải địa chỉ. Nó có dạng 192.168.1.20."
+    code_body: "Trên thiết bị kia, mở Cài đặt → Đồng bộ, chọn “Nhập mã…” và gõ mã này. Mã có hiệu lực 10 phút cho một thiết bị."
+    code_address: "Nếu không tìm thấy, hãy nhập thêm địa chỉ này: %{address}"
+    asks: "“%{name}” biết mã và muốn đồng bộ thẻ của bạn. Đó có phải thiết bị của bạn không?"
+    asks_hint: "Nó sẽ nhận tất cả thẻ của bạn. Thẻ được bảo vệ vẫn mã hóa cho đến khi nhập mật khẩu của chúng."
+    allow: "Cho vào"
+    deny: "Không"
+    somebody_asks: "Một thiết bị muốn liên kết: xem Cài đặt → Đồng bộ."
+    nobody: "Chưa có. Hiện mã ở đây và nhập trên thiết bị kia, hoặc ngược lại. Nếu các thiết bị khác dùng chung thư mục hoặc máy chủ với thiết bị này, chúng cũng cần làm vậy."
+    add: "Thêm thiết bị"
+    add_about: "Hiện mã ở đây và nhập trên thiết bị kia, hoặc ngược lại."
+    off_title: "Các thiết bị không nói chuyện với nhau"
+    off_about: "Chúng chỉ gặp nhau trong thư mục hoặc máy chủ. Nếu trực tiếp, thay đổi đến ngay."
+    turn_on_here: "Bật"
+    away: "Không tìm thấy: có thể nó đang tắt, NoteChest đang đóng, hoặc ở mạng khác."
+    refused: "Nó không chấp nhận thiết bị này: nó chưa biết, hoặc thiết bị này đã bị gỡ ở đó. Nếu vài phút nữa không đổi, hãy liên kết lại."
+    remove: "Gỡ"
+    remove_confirm: "Ngừng đồng bộ với “%{name}”? Các thiết bị khác cũng sẽ ngừng khi biết điều này. Nó giữ các thẻ đã có, và nếu cũng dùng thư mục hoặc máy chủ thì vẫn đọc được nội dung ở đó."
+    error:
+      not_found: "Không tìm thấy thiết bị nào. Hãy kiểm tra cả hai ở cùng mạng và mã đang hiện trên màn hình thiết bị kia. Tường lửa có thể đang chặn NoteChest (cổng 51927); nhập địa chỉ có thể giúp ích."
+      not_accepted: "Có thiết bị, nhưng không thiết bị nào chấp nhận mã đó. Hãy kiểm tra hoặc hiện mã mới."
+      not_local: "Địa chỉ đó không thuộc mạng nội bộ."
+      denied: "Thiết bị kia không cho thiết bị này vào."
+  internet:
+    title: "Qua internet"
+    experimental: "Thử nghiệm"
+    experimental_body: "Đồng bộ qua internet là tính năng thử nghiệm. Có thể không kết nối được ở một số mạng. Hãy giữ bản sao lưu thẻ của bạn."
+    intro: "Đang tắt. Các thiết bị đã liên kết cũng có thể tìm thấy nhau từ các mạng khác nhau, trực tiếp và có mã hóa."
+    body: "Hầu hết các mạng không cho bên ngoài vào. Relay là một máy chủ nhỏ mà bạn có thể tự chạy (iroh-relay), giúp các thiết bị tìm thấy nhau và, khi không kết nối trực tiếp được, chuyển tiếp những gì chúng gửi. Nó không đọc được, nhưng thấy thiết bị nào kết nối, từ đâu, khi nào và bao nhiêu."
+    relay: "Địa chỉ relay của bạn (không bắt buộc)"
+    token: "Khóa của relay, nếu nó yêu cầu"
+    no_relay: "Không có relay, chỉ gọi được các thiết bị có địa chỉ công khai; NoteChest xin một địa chỉ từ bộ định tuyến. NoteChest không dùng relay của công ty khác."
+    connect: "Kết nối"
+    relay_on: "Đã kết nối với relay của bạn: %{relay}"
+    relay_away: "Relay hiện chưa trả lời: %{relay}. Đang tự thử lại."
+    relay_refused: "Relay không cho thiết bị này vào: %{relay}. Hãy kiểm tra khóa."
+    direct: "Không có relay. Thiết bị này có địa chỉ công khai nên các thiết bị khác gọi được."
+    direct_hidden: "Không có relay. Mạng này không cấp địa chỉ công khai: các thiết bị khác không gọi được thiết bị này, nhưng nó gọi được những thiết bị có địa chỉ. Với relay của riêng bạn thì dùng được từ mọi mạng."
+    invite: "Nếu thiết bị kia ở mạng khác, hãy sao chép lời mời và dán ở đó thay cho mã. Chỉ gửi bằng cách bạn tin tưởng: nó chứa mã và, nếu relay yêu cầu khóa, cả khóa đó."
+    copy_invitation: "Sao chép lời mời"
+    error:
+      bad_relay: "Đó không phải địa chỉ relay. Nó có dạng https://relay.example; http:// chỉ dùng được trong mạng nội bộ."
+      not_found: "Không kết nối được với thiết bị kia. Hãy kiểm tra nó đang bật, mã đang hiện trên màn hình và relay của nó hoạt động."
+      turn_on_first: "Lời mời đó đến từ mạng khác. Trước tiên hãy bật “Qua internet” ở đây."
+  now: "Đồng bộ ngay"
+  leave: "Ngừng đồng bộ"
+  leave_confirm: "Ngừng đồng bộ trên thiết bị này? Thẻ vẫn ở đây, trong thư mục hoặc máy chủ nếu bạn dùng, và trên các thiết bị khác, nhưng thay đổi không còn được chuyển đi. Để đồng bộ lại thiết bị này, bộ sưu tập của nó phải trống."
+  working: "Đang đồng bộ…"
+  never: "Chưa đồng bộ"
+  last: "Đồng bộ lần cuối: %{time}"
+  unreadable: "Tệp chưa đọc được, có thể đang đến: %{n}"
+  missing: "Tệp của thiết bị khác không có trong thư mục hoặc máy chủ: %{n}"
+  missing_attachments: "Tệp đính kèm chưa đến: %{n}"
+  leave_conflicts: "Bạn chưa chọn phiên bản ở một số thẻ (%{n}). Phiên bản còn lại của mỗi thẻ sẽ thành một thẻ riêng. Với thẻ được bảo vệ, nó không được giữ trên thiết bị này: nếu muốn có, hãy chọn trước."
+  conflicts: "Thẻ có hai phiên bản cần chọn: %{n}. Chúng có dấu cảnh báo trong danh sách."
+  new_conflicts: "Một thẻ đã được sửa trên hai thiết bị. Hãy mở để chọn phiên bản; không có gì bị mất."
+  conflict:
+    banner: "Thẻ này cũng đã được sửa trên thiết bị khác."
+    compare: "So sánh…"
+    title: "Hai phiên bản của thẻ này"
+    shown: "Đang hiện"
+    other: "Phiên bản khác, %{date}"
+    keep: "Giữ bản đang hiện"
+    use: "Dùng bản kia"
+    both: "Giữ cả hai"
+    unlock_body: "Nhập mật khẩu của thẻ để so sánh các phiên bản."
+    unreadable: "Không thể hiện phiên bản này."
+  error:
+    no_folder: "Thư mục đồng bộ không dùng được. Nếu nó ở trên ổ đĩa, hãy cắm vào; đồng bộ sẽ tự tiếp tục."
+    no_vault: "Ở đó không có kho đồng bộ. Nếu công cụ khác mang tệp đến, hãy chờ đến khi chúng tới."
+    vault_exists: "Ở đó đã có kho đồng bộ. Hãy chọn nơi khác, hoặc tham gia bằng cụm từ khôi phục của nó."
+    other_vault: "Nơi đó thuộc về kho đồng bộ khác."
+    wrong_phrase: "Cụm từ khôi phục không khớp với kho ở đó."
+    not_empty: "Bộ sưu tập này đã có thẻ hoặc nhãn (hãy xem cả thùng rác). Chỉ bộ sưu tập trống mới tham gia được, để không bị lẫn lộn."
+    newer_format: "Một thiết bị khác dùng phiên bản NoteChest mới hơn. Hãy cập nhật thiết bị này để tiếp tục đồng bộ."
+    no_such_version: "Phiên bản đó không còn nữa: đã được quyết định trên thiết bị khác."
+    locked: "Hãy mở khóa thẻ trước."
+    data_folder: "Hãy chọn thư mục nằm ngoài thư mục dữ liệu của NoteChest."
+    other: "Đồng bộ thất bại: %{error}"
+
+help:
+  about: "“%{name}” dùng để làm gì"
+  close: "Đã hiểu"
+  language: "Ngôn ngữ của menu và thông báo. Không dịch thẻ của bạn.\nVới “Ngôn ngữ hệ thống”, NoteChest theo ngôn ngữ của thiết bị này và dùng tiếng Anh nếu chưa có bản dịch. Nếu bạn chọn một ngôn ngữ, nó được giữ nguyên dù ngôn ngữ thiết bị thay đổi."
+  dictionary: "Danh sách từ mà trình kiểm tra chính tả dùng. Mỗi ngôn ngữ cần danh sách riêng.\nChỉ tải một lần, sau đó dùng được không cần internet. Văn bản của bạn không bao giờ được gửi đi đâu."
+  confirm_delete: "Hỏi bạn trước khi thẻ vào thùng rác.\nNếu tắt, thẻ vào đó ngay. Bạn vẫn lấy lại được cho đến khi dọn thùng rác."
+  updates: "Khi mở, NoteChest hỏi GitHub xem có phiên bản mới hơn không và báo cho bạn. Chỉ cài đặt khi bạn đồng ý.\nNếu tắt, bạn vẫn kiểm tra được từ menu."
+  update_channel: "Khuyên dùng: phiên bản hoàn chỉnh, để dùng hằng ngày.\nThử nghiệm: có tính năng mới trước mọi người, nhưng có thể còn lỗi. Hãy sao lưu nếu bạn chọn."
+  keymap: "Mở tệp văn bản chứa mọi phím tắt. Đổi phím, lưu tệp rồi khởi động lại NoteChest.\nĐể trở về phím tắt ban đầu, hãy xóa tệp."
+  markdown: "Định dạng khi bạn gõ. Ví dụ, “# ” ở đầu dòng tạo tiêu đề, “- ” bắt đầu danh sách và **hai dấu sao** làm chữ đậm.\nHãy tắt nếu bạn muốn giữ nguyên các ký tự đó."
+  spellcheck: "Gạch chân các từ không có trong từ điển. Mở menu của từ bị gạch chân để xem gợi ý hoặc thêm vào từ điển của bạn.\nChạy ngay trên thiết bị này; văn bản của bạn không được gửi đi đâu."
+  default_lock: "Kiểu bảo vệ ban đầu của mỗi thẻ mới. Bạn có thể đổi trong từng thẻ bằng ổ khóa ở trên cùng.\nThẻ riêng tư cần mật khẩu của thẻ. Hãy tạo trước trong Bảo mật."
+  history: "NoteChest lưu các phiên bản trước của mỗi thẻ khi bạn sửa, để bạn có thể quay lại.\nCàng nhiều phiên bản càng tốn chỗ. Với 0, không phiên bản nào được giữ và không thể hoàn tác thay đổi sau khi đóng thẻ."
+  search_scope: "Nơi ô tìm kiếm tìm. Chỉ tiêu đề thì ra ít thẻ hơn nhưng đúng ý hơn.\nNội dung thẻ riêng tư và thẻ mã hóa không bao giờ được tìm."
+  ask: "Tắt: NoteChest mở ngay, ai cầm thiết bị này đều đọc được thẻ của bạn. Thẻ được bảo vệ vẫn đóng.\nBật: không thấy gì cho đến khi bạn nhập mật khẩu. Nếu chưa có, bạn sẽ tạo ngay bây giờ.\nNếu bạn quên mật khẩu, không ai khôi phục giúp bạn được."
+  biometric: "Ngón tay hoặc khuôn mặt thay cho việc gõ mật khẩu. Nó không thay thế chính mật khẩu, vẫn cần khi thiết bị không nhận ra bạn và để bật lại tính năng này.\nNoteChest không bao giờ thấy ngón tay hay khuôn mặt của bạn: hệ thống chỉ cho biết có phải bạn không.\nTính năng này tắt nếu bạn đổi mật khẩu hoặc, trên điện thoại, nếu ai đó thêm ngón tay hay khuôn mặt khác."
+  auto_lock: "Nếu không ai dùng NoteChest trong khoảng thời gian này, nó đóng các thẻ và hỏi lại mật khẩu hoặc vân tay. Trên điện thoại, thời gian bạn ở ứng dụng khác cũng được tính.\nVới “Không bao giờ”, nó chỉ hỏi khi bạn đóng rồi mở lại NoteChest."
+  several: "Mỗi người có tên, mật khẩu và thẻ riêng mà người khác không thấy. Có thể chia sẻ từng thẻ một.\nĐể trở lại một người, hãy xóa các tài khoản khác trước."
+  registration: "Thêm một nút vào màn hình đăng nhập để ai cũng có thể tự tạo tài khoản. Họ sẽ không thấy thẻ của bạn.\nNếu tắt, chỉ bạn mới thêm được người, trong Người dùng."
+  protected: "Có hai loại khóa khác nhau. Khóa của NoteChest đóng cả ứng dụng. Khóa của thẻ chỉ đóng thẻ đó, ngay cả khi NoteChest đang mở.\nĐể bảo vệ thẻ, hãy mở thẻ và chạm vào ổ khóa ở trên cùng."
+  cards_password: "Mở các thẻ riêng tư và thẻ mã hóa. Thường giống mật khẩu mở NoteChest, nhưng bạn có thể dùng mật khẩu khác, ví dụ khi có người biết mật khẩu đầu.\nThẻ mã hóa không đọc được nếu thiếu nó. Nếu bạn quên, nội dung sẽ mất."
+  close_again: "Sau khi bạn mở thẻ được bảo vệ, thẻ tự đóng khi hết khoảng thời gian này mà bạn không gõ gì. Bạn sẽ phải nhập lại mật khẩu."
+  letters: "Bao nhiêu chữ trong tiêu đề thẻ riêng tư hiện trong danh sách, để bạn nhận ra. Ví dụ với 3, “Tài khoản ngân hàng” hiện là “Tài ••••• •••• ••••”.\nVới 0, cả tiêu đề được ẩn."
+  kinds: "Chỉ đọc: tránh thay đổi do nhầm lẫn. Không ẩn gì cả.\nRiêng tư: ẩn thẻ trong NoteChest, nhưng ai sao chép tệp cơ sở dữ liệu có thể đọc được.\nMã hóa: không thể đọc nội dung ở bất cứ đâu nếu thiếu mật khẩu, kể cả từ tệp. Đây là kiểu dành cho mật khẩu và các bí mật khác."
+  daily: "Tự động sao chép mọi thứ mỗi ngày một lần khi NoteChest đang mở. Nếu hôm đó NoteChest đóng, việc này diễn ra ở lần mở tiếp theo.\nĐó là đường lui nếu có gì bị xóa hoặc hỏng."
+  retention: "Số bản sao hằng ngày được giữ. Khi vượt quá, bản cũ nhất bị xóa.\nCác bản sao bạn tự tạo không bao giờ bị xóa."
+  backup_now: "Sao chép mọi thứ ngay lúc này, ví dụ trước một thay đổi quan trọng. Không chờ bản hằng ngày."
+  restore: "Mọi thứ trở lại như lúc tạo bản sao: thẻ, tệp đính kèm, người dùng và mật khẩu. Những gì bạn làm sau đó bị thay thế, không được gộp.\nNoteChest lưu trước một bản sao của hiện trạng, phòng khi bạn đổi ý, rồi khởi động lại."
+  backup_folder: "Nơi lưu các bản sao. Nếu chúng ở cùng ổ đĩa với thẻ và ổ hỏng, bạn mất cả hai. USB hoặc máy tính khác an toàn hơn.\nNếu thư mục không dùng được, NoteChest báo cho bạn và thử lại sau."
+  export: "Tạo tệp mà chương trình khác mở được. Markdown và HTML để đọc hoặc đăng, PDF để in, JSON cho chương trình.\nĐây không phải bản sao lưu: thẻ riêng tư và thẻ mã hóa không được đưa vào."
+  where: "Thư mục chứa mọi thứ của NoteChest: thẻ, tệp đính kèm, cài đặt và bản sao. Bạn không cần đụng vào.\nNếu bạn chuyển nó, NoteChest sao chép mọi thứ sang thư mục mới và dùng thư mục đó. Thư mục cũ vẫn còn cho đến khi bạn xóa."
+  portable_copy: "Tạo thư mục gồm chương trình và mọi thẻ của bạn, để dùng trên máy tính khác mà không cần cài gì.\nĐây là bản sao riêng: những gì bạn viết trong đó không tự quay về đây."
+  empty_bin: "Thẻ trong thùng rác và tệp đính kèm của chúng bị xóa vĩnh viễn, trên thiết bị này và các thiết bị đồng bộ với nó. Chỉ có thể lấy lại từ bản sao lưu."
+  ai_services: "Trợ lý cần một dịch vụ để suy nghĩ. Dịch vụ đám mây yêu cầu khóa từ trang web của họ và thường tính phí theo mức dùng. Dịch vụ trên máy tính của bạn miễn phí và riêng tư, nhưng cần máy mạnh.\nVới dịch vụ đám mây, những gì trợ lý đọc từ thẻ được gửi cho công ty đó."
+  ai_private: "Nếu bật, trợ lý có thể đọc và sửa thẻ riêng tư khi bạn yêu cầu, và nội dung được gửi đến dịch vụ AI bạn dùng.\nThẻ mã hóa không bao giờ được cho trợ lý xem, trong mọi trường hợp."
+  mcp: "Cho phép các chương trình AI khác, như Claude hoặc một trình soạn thảo, tìm và sửa thẻ khi NoteChest đang mở. Chúng cần khóa mà bạn tạo bên dưới.\nChỉ hoạt động trong máy tính này. Hãy để tắt nếu bạn không biết nó dùng làm gì."
+  mcp_port: "Số mà các chương trình khác dùng để tìm NoteChest trên máy tính này. Chỉ đổi nếu chương trình khác đã dùng số đó, và khi ấy đổi cả trong các chương trình kia."
+  ai_keys: "Mỗi chương trình cần một khóa để vào. Hãy tạo riêng cho từng chương trình, để có thể thu hồi một khóa mà không ảnh hưởng các khóa khác.\n“Chỉ đọc” không cho thay đổi gì. Khóa chỉ hiện một lần."
+  sync_first: "Chọn mục này nếu chưa thiết bị nào của bạn đồng bộ. NoteChest đưa cho bạn 24 từ, là chìa khóa chính của các thẻ: hãy ghi ra giấy.\nSau đó bạn chọn nơi các thiết bị gặp nhau và thêm các thiết bị khác."
+  sync_another: "Chọn mục này để thêm thiết bị này vào những thiết bị bạn đã có. Trên một thiết bị trong số đó, mở Cài đặt → Đồng bộ và chọn “Liên kết thiết bị…”. Nó hiện mã: hãy nhập ở đây.\nNếu thiết bị này đã có thẻ, hãy sao lưu: chỉ có thể tham gia khi trống."
+  sync_phrase: "24 từ này do NoteChest đưa khi bạn thiết lập thiết bị đầu tiên. Cần đến khi các thiết bị gặp nhau trong thư mục hoặc trên máy chủ, hoặc khi bạn mất hết thiết bị.\nNếu vẫn còn một thiết bị đồng bộ với các thiết bị khác qua mạng, dùng mã từ nó sẽ dễ hơn."
+  sync_devices: "Các thiết bị nói chuyện trực tiếp với nhau, không qua ai, khi cùng bật, cùng mạng và NoteChest đang mở.\nNếu một thiết bị tắt, thay đổi sẽ đến sau. Để luôn có sẵn một bản sao, hãy thêm thư mục hoặc máy chủ."
+  sync_folder: "NoteChest để tệp mã hóa trong một thư mục mà mọi thiết bị của bạn đều thấy. Chương trình như Syncthing, Google Drive hoặc OneDrive có thể lo việc chuyển.\nAi thấy thư mục cũng không đọc được thẻ. Đừng chọn thư mục NoteChest giữ dữ liệu."
+  sync_server: "WebDAV là cách lưu tệp có trong Nextcloud và nhiều máy chủ khác. Bạn cần địa chỉ, tên người dùng và mật khẩu; trong Nextcloud, hãy tạo mật khẩu ứng dụng cho NoteChest.\nThẻ được mã hóa trước khi rời thiết bị này."
+  sync_internet: "Đây là tính năng thử nghiệm: có thể không kết nối được ở một số mạng và có thể thay đổi trong các phiên bản sau. Hãy giữ bản sao lưu, và dùng thư mục hoặc máy chủ nếu cần thứ đáng tin cậy.\nNó giúp các thiết bị tìm thấy nhau khi ở những nơi khác nhau. Tốt nhất là có relay, một máy chủ nhỏ của bạn giúp chúng liên lạc.\nKhông cần tính năng này nếu các thiết bị đã kết nối được với nhau qua mạng riêng, chẳng hạn Tailscale."
+  relay: "Relay là một chương trình, iroh-relay, bạn cài trên máy chủ có địa chỉ công khai. Nó giới thiệu các thiết bị với nhau và, khi không kết nối trực tiếp được, chuyển tiếp những gì chúng gửi mà không đọc được.\nNếu không có, hãy để trống: khi đó chỉ hoạt động nếu một thiết bị có địa chỉ công khai."
+  relay_key: "Đoạn chữ bạn đặt là “access.shared_token” trong relay, để không ai khác dùng được. Nếu relay của bạn không có, hãy để trống."
+  tailscale: "Tailscale là ứng dụng nối các thiết bị của bạn trong một mạng riêng. Nếu các thiết bị kết nối với nhau qua nó mà nó đang tắt thì không đồng bộ được.\nNoteChest có thể hỏi bạn, tự kết nối, hoặc không làm gì."
+  sync_leave: "Thiết bị này ngừng nhận và gửi thay đổi, và quên khóa. Thẻ ở đây vẫn còn, trên các thiết bị khác cũng vậy.\nĐể quay lại, nó phải tham gia lần nữa khi không có thẻ."

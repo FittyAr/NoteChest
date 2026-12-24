@@ -27,13 +27,15 @@ keys = set()
 # Crates without user-visible text: their dotted names (OTLP attributes such as
 # `app.channel`, `telemetry.json`) are not translation keys.
 NO_UI_TEXT = ("notechest-telemetry",)
+# File names that look like keys.
+FILES = {"sync.json", "sync.json.adopted", "tailscale.exe"}
 
 for path in glob.glob(str(ROOT / "crates" / "**" / "*.rs"), recursive=True):
     if any(f"/crates/{c}/" in path.replace("\\", "/") for c in NO_UI_TEXT):
         continue
     text = pathlib.Path(path).read_text(encoding="utf-8")
     for m in re.finditer(r'"((?:[a-z_]+\.)+[a-z_0-9]+)"', text):
-        if m.group(1).split(".")[0] in locale:
+        if m.group(1) not in FILES and m.group(1).split(".")[0] in locale:
             keys.add(m.group(1))
 
 missing = sorted(k for k in keys if not has(k))

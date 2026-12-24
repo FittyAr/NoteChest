@@ -3,6 +3,33 @@
 All notable changes to this project are documented here. Generated with
 [git-cliff](https://git-cliff.org) from Conventional Commits (`cliff.toml`).
 
+## [2.2.0-beta.1] - 2026-12-24
+
+### Features
+
+- **NoteChest for Android** (preview): the same app, with the same cards and settings, arranged for
+  a small screen. The APK is attached to the release; it needs Android 8 or later on a 64-bit ARM
+  phone.
+- **Sync between your devices** without a NoteChest server, encrypted before anything leaves the
+  device: over your local network, through a folder that another service copies, through a WebDAV
+  server or through the internet (experimental). It is off until you set it up in
+  **Settings → Sync**. When two devices change the same text, NoteChest shows both versions.
+- Unlock NoteChest and protected cards with your fingerprint or face: on Android 11 or later, on
+  Windows with Windows Hello, and on Linux with `fprintd`.
+- When your devices sync through Tailscale and it is off, NoteChest says so and can connect it.
+- Settings are easier to follow, and a small button explains what each option does.
+- The 21 languages are complete, and NoteChest starts in the language of the system.
+- Spelling dictionaries are installed from **Settings → Editor**.
+- Photos are added at a size that fits the screen, and can be resized.
+- The desktop window can be made as narrow as a phone.
+
+### Bug fixes
+
+- A read-only card can no longer be edited after choosing "Read-only" again, and private cards ask
+  for the password again once you leave them.
+- Photos taken with a phone are the right way up in PDF files.
+- Enter on an empty line leaves a quote.
+
 ## [2.1.0] - 2026-12-06
 
 ### Features

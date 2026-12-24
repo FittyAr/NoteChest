@@ -8,13 +8,15 @@ app:
     body: "Açık kart kaydedilemedi: %{error}. Şimdi çıkarsanız son kayıttan bu yana yapılan değişiklikler kaybolur."
     quit: "Kaydetmeden çık"
   name: NoteChest
+  db_error_title: "NoteChest veritabanını açamıyor"
   db_error_body: "%{path} veritabanı açılamadı: %{error}"
   open_keymap_failed: "Kısayol dosyası açılamadı: %{error}"
-  db_error_title: "NoteChest veritabanını açamıyor"
 test:
   greeting: "Merhaba, %{name}!"
 
 editor:
+  a11y:
+    content: "Kart metni"
   placeholder: "Yazmaya başlayın…"
   link:
     title: Bağlantı ekle
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Daha küçük
     larger: Daha büyük
-    fit: Genişliğe sığdır
+    fit: "Görünüme sığdır"
     keep_ratio: "Oranları geri yükle"
+    remove: "Görseli kaldır"
   menu:
     cut: Kes
     copy: Kopyala
@@ -98,16 +101,16 @@ editor:
     replace_all: Tümünü değiştir
   media:
     open_external: "Sistem oynatıcısında aç"
-
+    unsupported: "Bu biçim burada oynatılamaz"
+    malformed: "Bu dosya hasarlı görünüyor"
     failed: "Oynatma başlatılamadı"
     loading: "Yükleniyor…"
-    malformed: "Bu dosya hasarlı görünüyor"
-    unsupported: "Bu biçim burada oynatılamaz"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: Geri
   next: İleri
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: Program klasörü yazılabilir olmadığı için taşınabilir mod kullanılamıyor.
   security:
     none: Parola yok
-    none_desc: NoteChest doğrudan açılır. Kişisel bilgisayar için en uygunu.
+    none_desc: "NoteChest doğrudan açılır. Bu cihazı yalnızca siz kullanıyorsanız en iyisidir."
     single: Parola
     single_desc: Parolayla korunan tek bir hesap.
     multi: Birden çok kullanıcı
@@ -194,13 +197,13 @@ wizard:
     display_name: Görünen ad
     password: Parola
     confirm: Parolayı onayla
-    lock_password: Kilit parolası (isteğe bağlı)
+    lock_password: "Kartların parolası (isteğe bağlı)"
     lock_password_hint: Özel ve şifreli kartların kilidini açmak için kullanılır. Daha sonra Ayarlar'dan belirleyebilirsiniz.
     allow_registration: Yeni kullanıcıların oturum açma ekranından hesap oluşturmasına izin ver
   protection:
     intro: Kartlar için hangi koruma düzeylerinin kullanılabileceğini seçin.
     default: Yeni kartlar için koruma
-    needs_password: Özel ve şifreli kartlar için bir kilit parolası gerekir. Belirlemek için geri dönün ya da daha sonra Ayarlar'dan belirleyin.
+    needs_password: "Özel ve şifreli kartlar için parola gerekir. Oluşturmak için geri dönün veya bunu daha sonra Ayarlar'da yapın."
   appearance:
     intro: Bir tema seçin. İstediğiniz zaman Ayarlar'dan değiştirebilirsiniz.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: Parola en az 4 karakter olmalıdır.
     password_mismatch: Parolalar eşleşmiyor.
     portable: Taşınabilir mod etkinleştirilemedi
+
+biometric:
+  name:
+    phone: "parmak izi veya yüz"
+    windows: "Windows Hello"
+    linux: "parmak izi"
+  unlock: "Kilit açma: %{name}"
+  use: "Kullan: %{name}"
+  touch: "Parmak izi okuyucusuna dokunun…"
+  hint: "Her zaman geçerli olan parolanızı yazmak yerine. Parola yalnızca bu cihazda, sizi tanıyana kadar donanımı tarafından mühürlenmiş olarak saklanır."
+  hint_linux: "Parolanızı yazmak yerine. NoteChest onu Linux'ta güvenle saklayamaz: NoteChest'i her başlattığınızda bir kez yazın, sonrasında parmağınızı kullanın."
+  hint_cards: "Korumalı kartlarınızı açar. NoteChest'in kendisi sormadan açılır: bunu değiştirmek için “Açılırken parola sor” seçeneğini açın."
+  at_start: "NoteChest açılırken de sor"
+  missing: "Bu cihazda ayarlanmamış veya cihazda bu özellik yok. Sistem ayarlarından ayarlayın."
+  no_password: "Henüz kilidi açılacak bir şey yok. Önce “Açılırken parola sor” seçeneğini açın."
+  turn_on: "Aç"
+  turn_on_body: "Bunu açmak için parolanızı girin."
+  done: "Tamam. Artık kilidi böyle de açabilirsiniz."
+  no_match: "Tanınmadı. Yeniden deneyin veya parolanızı girin."
+  changed: "Kilit açma kapatıldı (%{name}): parolanız veya bu cihazın tanıdıkları değişti. Parolanızı girin ve Ayarlar → Güvenlik bölümünden yeniden açın."
+  again: "Parolanız değiştiği için kilit açma kapatıldı (%{name}). Ayarlar → Güvenlik bölümünden yeniden açabilirsiniz."
+  failed: "Şu anda kullanılamıyor. Parolanızı girin."
+  prompt: "NoteChest'in kilidini aç"
+  use_password: "Parola kullan"
+
+tailscale:
+  title: "Tailscale bağlı değil"
+  is_off: "Bu cihaz “%{name}” cihazına şu anda kapalı olan Tailscale üzerinden ulaşıyor. Bağlanana kadar kartlarınız eşitlenmeyecek."
+  connect: "Tailscale'i bağla"
+  always: "Bundan sonra kendiliğinden bağla"
+  connecting: "Tailscale bağlanıyor…"
+  failed: "Tailscale bağlanmadı. Neye ihtiyacı olduğunu görmek için açın: oturum açmanızı istiyor olabilir veya yüklü olmayabilir."
+  failed_linux: "Tailscale bağlanmadı. Linux'ta yalnızca operatörünü dinler: bir terminalde bir kez “sudo tailscale set --operator=$USER” komutunu çalıştırıp yeniden deneyin."
+  when: "Tailscale bağlı olmadığında"
+  when_hint: "Bazı cihazlarınıza onun üzerinden ulaşıyorsunuz."
+  ask: "Bana sor"
+  by_itself: "Bağla"
+  nothing: "Hiçbir şey yapma"
 
 login:
   title: Oturum aç
@@ -249,6 +290,27 @@ welcome:
     - [ ] İlk kartınızı oluşturun
     - [ ] Kartları düzenlemek için bir etiket deneyin
 
+  body_phone: |
+    ## Başlarken
+
+    NoteChest notlarınızı **kart** olarak saklar. **+** düğmesiyle bir tane oluşturun.
+
+    - Metni araç çubuğuyla biçimlendirin: tamamını görmek için kaydırın.
+    - Başlık için `# `, liste için `- `, yapılacaklar listesi için `[] ` yazın.
+    - Sabitlemek, dışa aktarmak veya taşımak için listedeki bir karta basılı tutun.
+    - Sol üstteki menüde etiketleriniz, geri dönüşüm kutusu ve ayarlar bulunur.
+
+    ## Kartlarınızı koruyun
+
+    Bir kartın üstündeki kilitle onu *salt okunur*, *özel* veya *şifreli* yapın.
+
+    ## Diğer cihazlarınız
+
+    *Ayarlar → Eşitleme* bölümünde, notlarınızı kimseye vermeden bilgisayar gibi başka cihazlarla eşitleme yapabilirsiniz.
+
+    - [ ] İlk kartınızı oluşturun
+    - [ ] Kartları düzenlemek için bir etiket deneyin
+
 search:
   placeholder: Kartlarda ara
   focus: Kartlarda ara
@@ -257,17 +319,23 @@ nav:
   all: Tüm kartlar
   favorites: Sık kullanılanlar
   recycle_bin: Geri dönüşüm kutusu
-  tags: ETİKETLER
+  open: "Menüyü aç"
+  tags: "Etiketler"
   shared: "Benimle paylaşılanlar"
 
 list:
   count: "%{n} kart"
+  count_one: "1 kart"
   empty: Henüz burada kart yok.
+  empty_favorites: "Sık kullanılan olarak işaretlediğiniz kartlar burada görünür."
+  empty_recycle: "Sildiğiniz kartlar, siz kutuyu boşaltana kadar burada bekler."
+  empty_shared: "Başkalarının sizinle paylaştığı kartlar burada görünür."
   no_results: Aramanızla eşleşen kart yok.
 
 sort:
   title: Sırala
   manual: Elle (sıralamak için sürükleyin)
+  manual_phone: "Kendi sıranız"
   updated: Son değiştirilme
   created: Oluşturulma tarihi
   title_asc: Başlık
@@ -279,6 +347,8 @@ card:
   delete_body: "“%{title}” geri dönüşüm kutusuna taşınsın mı? Daha sonra geri yükleyebilirsiniz."
   restore: Geri yükle
   pin: En üste sabitle
+  move_up: "Yukarı taşı"
+  move_down: "Aşağı taşı"
   unpin: Sabitlemeyi kaldır
   favorite: Sık kullanılanlara ekle
   unfavorite: Sık kullanılanlardan kaldır
@@ -292,7 +362,12 @@ card:
   invalid_content: "Bu kartın kayıtlı içeriği okunamadı. Üzerine yazılmaması için salt okunur gösteriliyor; düzenlemek için geçmişten bir sürümü geri yükleyin."
   saving: Kaydediliyor…
   updated: "%{date} kaydedildi"
+  save_failed: "Kart kaydedilemedi: %{error}. Değişiklikler korunur ve bir sonraki düzenlemede yeniden kaydedilir."
+  not_unlocked: "Şifrelenmiş kartın kilidi açılmamış."
+  delete_failed: "Kart çöp kutusuna taşınamadı: %{error}"
+  restore_failed: "Kart geri yüklenemedi: %{error}"
   words: "%{n} sözcük"
+  words_one: "1 sözcük"
   unlock:
     private: Bu kart özel
     encrypted: Bu kart şifreli
@@ -300,12 +375,12 @@ card:
     button: Kilidi aç
     hint: Kart, bir süre işlem yapılmazsa yeniden kilitlenir.
     wrong: Parola hatalı.
-    no_password: Kilit parolası belirlenmedi. Ayarlar → Güvenlik bölümünden belirleyin.
+    no_password: "Kartların henüz parolası yok. Ayarlar → Güvenlik bölümünde oluşturun."
     no_key: "Bu kart anahtarınızla paylaşılmadı. Sahibinden kartı yeniden paylaşmasını isteyin."
   protect:
     tooltip: Kart koruması
     unlock_first: Önce kartın kilidini açın.
-    needs_password: Önce Ayarlar → Güvenlik bölümünde bir kilit parolası belirleyin.
+    needs_password: "Önce Ayarlar → Güvenlik bölümünde kartların parolasını oluşturun."
     encrypt_title: Kartı şifrele
     encrypt_body: Bu kartı şifrelemek için parolanızı girin. Parola olmadan kart açılamaz.
     failed: "Koruma değiştirilemedi: %{error}"
@@ -317,10 +392,6 @@ card:
     failed: "Kart silinemedi: %{error}"
   updated_by: "%{date} tarihinde %{name} tarafından düzenlendi"
 
-  delete_failed: "Kart çöp kutusuna taşınamadı: %{error}"
-  not_unlocked: "Şifrelenmiş kartın kilidi açılmamış."
-  restore_failed: "Kart geri yüklenemedi: %{error}"
-  save_failed: "Kart kaydedilemedi: %{error}. Değişiklikler korunur ve bir sonraki düzenlemede yeniden kaydedilir."
 tags:
   new: Yeni etiket…
   edit: Etiketi düzenle
@@ -339,8 +410,8 @@ recycle:
   empty: Geri dönüşüm kutusunu boşalt
   empty_title: Geri dönüşüm kutusunu boşalt
   empty_body: Geri dönüşüm kutusundaki tüm kartlar sonsuza dek silinecek.
-
   empty_failed: "Çöp kutusu boşaltılamadı: %{error}"
+
 export:
   markdown: Markdown olarak dışa aktar
   html: HTML olarak dışa aktar
@@ -353,6 +424,7 @@ export:
 
 backup:
   done: "Yedek %{path} konumuna kaydedildi"
+  done_phone: "Yedek kaydedildi"
 
 menu:
   settings: Ayarlar
@@ -409,41 +481,52 @@ settings:
   never: Asla
   "off": "Kapalı"
   seconds: "%{n} saniye"
+  minute: "1 dakika"
   minutes: "%{n} dakika"
   tab:
     general: Genel
     editor: Düzenleyici
     security: Güvenlik
     users: Kullanıcılar
-    data: Veriler
     ai_services: "Yapay zekâ hizmetleri"
     ai_assistant: "Asistan"
     mcp: "Yapay zekâ uygulamaları (MCP)"
     diagnostics: "Tanılama"
+    sync: "Eşitleme"
+    backups: "Yedekler ve dosyalar"
   general:
+    looks: "Görünüm"
+    cards: "Kartlar"
+    updates: "Güncellemeler"
+    keyboard: "Klavye"
     theme: Tema
     language: Dil
+    language_system: "Sistem dili (%{name})"
     font_size: Düzenleyici metin boyutu
     confirm_delete: Kartları silmeden önce sor
     check_updates: Başlangıçta güncellemeleri denetle
     check_updates_hint: Yalnızca GitHub'da daha yeni bir sürüm olup olmadığına bakar. Hiçbir veri gönderilmez.
-    keymap: Klavye kısayolları
-    keymap_hint: Herhangi bir kısayolu değiştirmek için keymap.json dosyasını düzenleyin. Uygulamak için yeniden başlatın.
-    dictionary: "Yazım sözlüğü"
-    dictionary_failed: "Sözlük yüklenemedi: %{error}"
-    dictionary_installed: "Yazım sözlüğü yüklendi."
-    dictionary_missing: "%{language} sözlüğü yüklü değil. github.com/wooorm/dictionaries adresinden indirilir."
-    install_dictionary: "Yükle"
-    installing_dictionary: "Yükleniyor…"
     update_channel: "Güncelleme kanalı"
     update_channel_hint: "Önerilen sürümleri seçin veya hâlâ hatalar içerebilen test sürümlerini dahil edin. Kanal değiştirmek daha eski bir sürüm yüklemez."
     update_latest: "Önerilen (Latest)"
     update_prerelease: "Test (Prerelease)"
+    keymap: Klavye kısayolları
+    keymap_hint: Herhangi bir kısayolu değiştirmek için keymap.json dosyasını düzenleyin. Uygulamak için yeniden başlatın.
+    dictionary: "Yazım sözlüğü"
+    dictionary_missing: "%{language} sözlüğü yüklü değil. github.com/wooorm/dictionaries adresinden indirilir."
+    install_dictionary: "Yükle"
+    installing_dictionary: "Yükleniyor…"
+    dictionary_installed: "Yazım sözlüğü yüklendi."
+    dictionary_failed: "Sözlük yüklenemedi: %{error}"
   editor:
+    text: "Metin"
+    spelling: "Yazım"
+    cards: "Kartlar"
     markdown_shortcuts: Markdown kısayolları
     markdown_shortcuts_hint: "# , - , [] , **kalın** gibi ifadeleri yazmak metni otomatik olarak biçimlendirir."
     spellcheck: Yazımı denetle
     spellcheck_hint: Yanlış yazılan sözcüklerin altı çizilir. Öneriler için sağ tıklayın.
+    spellcheck_hint_phone: "Yanlış yazılan sözcüklerin altı çizilir. Önerileri görmek için bir sözcüğe basılı tut."
     no_dictionaries: Yüklü sözlük yok.
     spell_language: Sözlük
     search_scope: Arama kapsamı
@@ -455,31 +538,57 @@ settings:
     history: Kart başına tutulan sürümler
     history_hint: Düzenleme sırasında en fazla 5 dakikada bir sürüm kaydedilir.
   security:
+    now_asks: "NoteChest açılırken parolanızı sorar."
+    now_open: "NoteChest sormadan açılır. Bu cihazı kullanan herkes korumadığınız kartları okuyabilir."
+    opening: "NoteChest'i açma"
+    opening_about: "Bu cihazda girmek için gerekenler."
+    ask: "Açılırken parola sor"
+    ask_about: "Parolayı bilmeyen hiçbir kartı göremez."
+    ask_several: "Bu NoteChest'i birden çok kişi kullandığı sürece her zaman açıktır."
+    password: "Parola"
     auto_lock: Hareketsizlikten sonra kilitle
     auto_lock_hint: Bu süre boyunca etkinlik olmazsa parolanızı yeniden ister.
-    relock: Kilidi açılmış özel kartları şu süreden sonra gizle
-    relock_hint: Özel ve şifreli kartlar, bu süre boyunca düzenlenmezse yeniden kilitlenir.
-    mask: Özel başlıkların görünen karakterleri
-    mask_hint: Başlığın geri kalanı listede gizlenir.
-    lock_modes: Kullanılabilir koruma düzeyleri
-    auth_mode: Oturum açma modu
-    auth_mode_hint: İnsanların bu bilgisayarda NoteChest'ı nasıl açtığı.
-    auth_one_user: Tek hesaplı bir moda geçmeden önce diğer kullanıcı hesaplarını kaldırın.
-    auth_needs_password: Önce aşağıda bir parola belirleyin.
-    auth_changed: Oturum açma modu değişti. NoteChest'ın bir sonraki başlatılışında uygulanır.
+    several: "Birden çok kişi kullanıyor"
+    stop_asking: "Parola sormayı bırak"
+    stop_asking_body: "Bu cihazı kullanan herkes NoteChest'i açıp korumadığınız kartları okuyabilecek. Korumalı kartlar parola sormaya devam eder."
+    stop_asking_ok: "Sormayı bırak"
+    cards: "Korumalı kartlar"
+    cards_about: "Üstündeki kilitle özel veya şifreli olarak işaretlediğiniz kartlar. NoteChest açıkken bile kapalı kalırlar."
+    cards_password: "Kartların parolası"
+    cards_password_none: "Henüz oluşturulmadı. Bir kartı korumak için gereklidir."
+    cards_password_set: "Korumalı kartlarınızı açar."
+    cards_password_same: "NoteChest'i açanla aynı."
+    cards_password_own: "NoteChest'i açandan farklı."
+    close_again: "Şu süre sonra yeniden kapat"
+    close_again_about: "Karta son yazdığınız andan itibaren sayılır."
+    letters: "Özel başlığın görünen harfleri"
+    letters_about: "Geri kalanı kart listesinde gizlenir."
+    kinds: "Koruma türleri"
+    kinds_about: "Bir kart için seçebileceğiniz türler. Birini kapatmak, onu zaten kullanan kartları değiştirmez."
+    kind:
+      read_only: "Hiçbir şey yanlışlıkla değişmesin diye düzenlemeden önce sorar. Parola gerektirmez."
+      private: "Parolayı girene kadar başlığı ve içeriği gizler."
+      encrypted: "İçeriği ayrıca şifreli saklar. Parolayı unutursanız kimse kurtaramaz."
+    create: "Oluştur…"
+    change: "Değiştir…"
+    use_another: "Başka bir parola…"
+    create_password: "Parola oluştur"
+    create_body_opening: "NoteChest'i ve korumalı kartlarınızı açacak. Güvenli bir yere yazın: kimse sizin için kurtaramaz."
+    create_body_cards: "Korumalı kartlarınızı açacak. Güvenli bir yere yazın: kimse sizin için kurtaramaz."
     change_password: Parolayı değiştir
-    lock_password: Kilit parolası
-    password_hint: Bu parola özel ve şifreli kartların kilidini açar. Değiştirdiğinizde şifreli kartlar yeniden şifrelenir.
+    change_body_both: "NoteChest'i ve korumalı kartlarınızı açar."
+    change_body_opening: "NoteChest'i açar. Korumalı kartlarınızın parolası farklıdır."
+    change_cards_password: "Kartların parolası"
+    change_body_cards: "Korumalı kartlarınızı açar."
+    change_body_own: "Korumalı kartlarınızı açar. Her şey için tek parola kullanmak isterseniz, yeni parola olarak NoteChest'i açanı girin."
+    change_body_same: "Bundan sonra korumalı kartlarınızın kendi parolası olacak, NoteChest ise şimdiki parolasıyla açılacak. Geçerli parola, NoteChest'i açan paroladır."
     current_password: Geçerli parola
     new_password: Yeni parola
     save_password: Parolayı kaydet
-    password_saved: Parola değiştirildi.
-    current_lock_password: "Geçerli kilit parolası"
-    new_lock_password: "Yeni kilit parolası"
-    save_lock_password: "Kilit parolasını kaydet"
-    lock_hint_same: "Özel ve şifreli kartların kilidi oturum açma parolanızla açılır. Ayrı bir kilit parolası kullanmak için burada farklı bir parola belirleyin; oturum açma parolanızı yeniden girerseniz tek parolaya dönersiniz."
-    lock_hint_separate: "Özel ve şifreli kartlar için ayrı bir kilit parolası kullanıyorsunuz. Her ikisi için tek parola kullanmak istiyorsanız yeni kilit parolası olarak oturum açma parolanızı girin."
-    lock_hint_nopw: "Bu parola özel ve şifreli kartlarınızı korur. Her kullanıcının kendi parolası vardır."
+    password_saved: "Parola kaydedildi."
+    auth_one_user: Tek hesaplı bir moda geçmeden önce diğer kullanıcı hesaplarını kaldırın.
+    auth_needs_password: Önce aşağıda bir parola belirleyin.
+    auth_changed: "Kaydedildi. NoteChest bir sonraki açılışında geçerli olur."
   users:
     admin: yönetici
     add: Kullanıcı ekle
@@ -490,17 +599,34 @@ settings:
   data:
     moved: "Özel klasör, varsayılan konumdan taşındı."
     command_line: "NoteChest başlatılırken --data-dir ile belirlenen klasör."
-    location: Veri klasörü
     portable: Taşınabilir mod etkin.
     standard: Standart mod.
-    files: "Kartlarınız ve ayarlarınız notechest.db içinde, kısayollarınız keymap.json içinde; ikisi de bu klasörde. Her şeyi korumak için klasörün tamamını kopyalayın veya eşitleyin."
+    phone: "Notlarınız uygulamanın özel depolama alanındadır; başka hiçbir uygulama okuyamaz. Uygulamayı kaldırırsanız silinirler: korumak için bir kopya kaydedin veya eşitlemeyi kullanın."
+    files: "Kartlarınız ve ayarlarınız notechest.db, kısayollarınız keymap.json dosyasındadır; ikisi de bu klasörde. Her şeyi taşımak için NoteChest kapalıyken klasörün tamamını kopyalayın."
     export: Dışa aktar
+    backups: "Yedekler"
+    backups_about: "Yedek, her şeyin kopyasıdır: kartlar, ekler ve kullanıcılar. Şifreli kartlar yedekte de şifreli kalır; geri kalanını dosyaya sahip olan okuyabilir."
+    daily_about: "NoteChest açıkken her 24 saatte bir alınır."
+    backup_now: "Şimdi yedekle"
+    backup_make: "Yedekle"
+    restore: "Bir yedeğe dön"
+    restore_about: "Şu anda sahip olduğunuz her şeyin yerini alır. NoteChest önce bir kopya kaydeder."
+    restore_choose: "Seç…"
+    backup_folder: "Yedeklerin klasörü"
+    backup_folder_usual: "Kartlarınızın klasörünün içinde. Başka bir disk daha güvenlidir."
+    change_folder: "Değiştir…"
+    where: "Kartlarınızın yeri"
+    portable_copy: "USB bellekte taşı"
+    portable_copy_about: "NoteChest'i ve tüm kartlarınızı içeren, her bilgisayarda kurulum gerektirmeden çalışan bir klasör oluşturur."
+    portable_copy_make: "Oluştur…"
+    empty: "Boşalt"
+    empty_about: "İçindeki kartları kalıcı olarak siler."
     export_hint: Özel veya şifreli olmayan tüm kartları dışa aktarır.
   group:
     app: "Uygulama"
     privacy: "Gizlilik ve güvenlik"
     ai: "Yapay zekâ"
-    data: "Veriler"
+    cards: "Kartlarınız"
 
 telemetry:
   ask_title: "NoteChest'i geliştirmeye yardım etmek ister misiniz?"
@@ -569,12 +695,12 @@ ai:
     get_key: "API anahtarı al"
     test: "Bağlantıyı test et"
     test_ok: "Bağlandı. Hizmet yanıt verdi."
+    remove_confirm: "%{name} kaldırılsın mı? Anahtarı da silinir."
     incomplete: "Adı, URL'yi ve modeli doldurun."
     not_ready: "Eksik ayarlar (API anahtarı, URL veya model)"
     active: "Kullanımda"
     use: "Kullan"
   chat:
-    title: "Asistan"
     allow_private: "Asistanın özel kartları okumasına ve düzenlemesine izin ver"
     encrypted_note: "Şifreli kartlar hiçbir yapay zekâya açık değildir."
   mcp:
@@ -606,6 +732,7 @@ ai:
     empty: "Yapay zekâ henüz hiçbir şeyi değiştirmedi."
   services:
     yours: "Yapay zekâ hizmetleriniz"
+    none_phone: "Henüz yapay zekâ hizmeti yok. Aşağıdan birini seçin: sağlayıcıdan bir API anahtarı gerekir."
     none: "Henüz yapay zekâ hizmeti yok. Aşağıdan birini seçin: bulut hizmetleri sağlayıcıdan bir API anahtarı gerektirir; yerel hizmetler bu bilgisayarda ücretsiz çalışır."
     ready: "Hazır"
     ready_local: "Hazır (bu bilgisayarda)"
@@ -636,6 +763,21 @@ chat:
   close: "Asistanı gizle"
   thinking: "Çalışıyor…"
   no_provider: "Önce Ayarlar → Yapay zekâ bölümünden bir yapay zekâ hizmeti yapılandırın."
+  step_limit: "Asistan, işi bitirmeden çok fazla adımdan sonra durdu. Gerekirse devam etmesini isteyin."
+  error:
+    start: "Asistan başlatılamadı."
+    generic: "Asistan yanıt veremedi."
+    network: "Yapay zekâ hizmetine ulaşılamadı. İnternet bağlantınızı kontrol edin."
+    timeout: "Yapay zekâ hizmeti yanıt vermekte çok gecikti. Yeniden deneyin."
+    auth: "Yapay zekâ hizmeti API anahtarını reddetti. Ayarlar → Yapay zekâ bölümünden kontrol edin."
+    insecure_url: "Bu yapay zekâ hizmeti başka bir bilgisayarda http:// kullanıyor; bu, anahtarınızı ve kartlarınızı şifrelenmeden gönderir. https:// kullanın (http:// yalnızca localhost için izinlidir)."
+  approval:
+    title: "Asistanın bunu yapmasına izin verilsin mi?"
+    approve: "İzin ver"
+    approve_all: "Bu konuşmada hepsine izin ver"
+    reject: "Reddet"
+    declined: "İzin verilmedi"
+    more: "ve %{count} tane daha"
   empty: "Kartlarınızla ilgili her şeyi sorabilirsiniz. Örneğin:"
   example1: "“Gezi notlarımı bul ve onları Seyahat olarak etiketle.”"
   example2: "“Toplantı notları kartını düzenli bir yapılacaklar listesine dönüştür.”"
@@ -656,50 +798,266 @@ chat:
     delete_card: "Geri dönüşüm kutusuna taşındı"
     restore_card: "Kart geri yüklendi"
 
-  step_limit: "Asistan, işi bitirmeden çok fazla adımdan sonra durdu. Gerekirse devam etmesini isteyin."
-  error:
-    start: "Asistan başlatılamadı."
-    generic: "Asistan yanıt veremedi."
-    network: "Yapay zekâ hizmetine ulaşılamadı. İnternet bağlantınızı kontrol edin."
-    timeout: "Yapay zekâ hizmeti yanıt vermekte çok gecikti. Yeniden deneyin."
-    auth: "Yapay zekâ hizmeti API anahtarını reddetti. Ayarlar → Yapay zekâ bölümünden kontrol edin."
-    insecure_url: "Bu yapay zekâ hizmeti başka bir bilgisayarda http:// kullanıyor; bu, anahtarınızı ve kartlarınızı şifrelenmeden gönderir. https:// kullanın (http:// yalnızca localhost için izinlidir)."
-  approval:
-    title: "Asistanın bunu yapmasına izin verilsin mi?"
-    approve: "İzin ver"
-    approve_all: "Bu konuşmada hepsine izin ver"
-    reject: "Reddet"
-    declined: "İzin verilmedi"
-    more: "ve %{count} tane daha"
 attachment:
-  no_app: "Bu bilgisayarda “%{name}” dosyasını açabilecek bir uygulama yok. Bu dosya türü için bir program kurun (videolar için VLC gibi bir medya oynatıcı) ve yeniden deneyin."
   not_found: "Ek bulunamadı."
+  no_app: "Bu cihazdaki hiçbir uygulama “%{name}” dosyasını açamıyor. Bu dosya türü için bir program yükleyin (videolar için VLC gibi bir oynatıcı) ve yeniden deneyin."
+
 data_operations:
   move_button: "Taşı…"
+  save_copy: "Kopya kaydet…"
+  from_file: "Dosyadan…"
   move_tooltip: "Veritabanını, yedekleri ve ayarları başka bir klasöre kopyala ve bundan sonra onu kullan"
   move: "Veri klasörünü taşı"
   choose_move: "Veri klasörünün taşınacağı yeri seçin"
   move_confirm: "NoteChest veritabanını, yedeklerini ve ayarlarınızı %{path} konumuna kopyalayacak, ardından o klasörle yeniden başlayacak. Mevcut klasör olduğu gibi kalır: her şeyin yenisinde olduğunu kontrol ettikten sonra onu kendiniz silin."
   move_unavailable: "Taşınabilir bir kopyanın veri klasörü veya --data-dir ile seçilen klasör buradan taşınamaz."
   admin_required: "Koleksiyonun tamamını yalnızca bir yönetici yedekleyebilir."
-  backups: "Veritabanı yedekleri"
-  busy: "Koleksiyonunuz hazırlanıyor. Lütfen bekleyin…"
   choose_backup: "Yedek klasörünü seç"
-  choose_portable: "NoteChest portable için üst klasörü seç"
-  choose_restore: "Bir NoteChest veritabanı yedeği seç"
-  contents: "Yedekler tüm kullanıcıları, ekleri ve şifrelenmiş kartları içerir. Mevcut şifreleme korunur ancak şifrelenmemiş içerik şifrelenmez. Sistemin kimlik bilgisi deposundaki yapay zekâ anahtarları dahil edilmez."
-  daily: "Otomatik günlük yedekleme"
-  daily_hint: "NoteChest açıkken her 24 saatte bir yedek alınır. Kaçırılan yedekler girişte oluşturulur; kullanılamayan hedefler her saat yeniden denenir."
   default_backup: "Varsayılan klasörü kullan"
-  destination_exists: "Hedef zaten var. Başka bir üst klasör seçin; mevcut verilerin üzerine yazılmaz."
-  failed: "İşlem başarısız oldu: %{error}"
-  invalid_destination: "Hedef geçerli bir klasör değil."
-  nested_destination: "Etkin veri klasörünün ve program sözlüklerinin dışında bir hedef seçin."
-  open_backup: "Yedek klasörünü aç"
-  portable: "Taşınabilir kopya oluştur"
-  portable_confirm: "Tüm kullanıcılar, kartlar ve ekler yeni bir 'NoteChest portable' klasörüne kopyalansın mı? Kopyada MCP ve otomatik yedekleme kapatılır. Başka bir bilgisayarda sistem deposundaki yapay zekâ anahtarlarını yeniden girin. Bilgisayar değiştirmeden önce NoteChest’ı kapatın ve OneDrive eşitlemesinin tamamlanmasını bekleyin."
-  portable_unsupported: "Bu mağaza veya paket yöneticisi kurulumunu kopyalamak için https://github.com/FittyAr/NoteChest/releases adresinden taşınabilir arşivi indirin."
-  protection_busy: "Kart koruması değişikliği tamamlanana kadar bekleyip yeniden deneyin."
+  daily: "Otomatik günlük yedekleme"
+  retention: "Saklanacak otomatik kopya sayısı"
+  choose_restore: "Bir NoteChest veritabanı yedeği seç"
+  not_a_backup: "Bu dosya bir NoteChest yedeği değil."
   restore: "Yedeği geri yükle"
   restore_confirm: "TÜM kullanıcılar, kartlar, ekler ve izinler bu yedekle değiştirilsin mi? NoteChest bir güvenlik kopyası oluşturup yeniden başlar. Geri yüklenen hesap ve parolalarla giriş yapın. Koleksiyonlar birleştirilmez."
-  retention: "Saklanacak otomatik kopya sayısı"
+  portable: "Taşınabilir kopya oluştur"
+  portable_confirm: "Tüm kullanıcılar, kartlar ve ekler yeni bir 'NoteChest portable' klasörüne kopyalansın mı? Kopyada MCP ve otomatik yedekleme kapatılır. Başka bir bilgisayarda sistem deposundaki yapay zekâ anahtarlarını yeniden girin. Bilgisayar değiştirmeden önce NoteChest’ı kapatın ve klasörü OneDrive gibi bir hizmet eşitliyorsa bitmesini bekleyin."
+  choose_portable: "NoteChest portable için üst klasörü seç"
+  portable_unsupported: "Bu mağaza veya paket yöneticisi kurulumunu kopyalamak için https://github.com/FittyAr/NoteChest/releases adresinden taşınabilir arşivi indirin."
+  destination_exists: "Hedef zaten var. Başka bir üst klasör seçin; mevcut verilerin üzerine yazılmaz."
+  invalid_destination: "Hedef geçerli bir klasör değil."
+  nested_destination: "Etkin veri klasörünün ve program sözlüklerinin dışında bir hedef seçin."
+  protection_busy: "Kart koruması değişikliği tamamlanana kadar bekleyip yeniden deneyin."
+  busy: "Koleksiyonunuz hazırlanıyor. Lütfen bekleyin…"
+  failed: "İşlem başarısız oldu: %{error}"
+
+sync:
+  intro: "Cihazlarınız birbiriyle konuşur veya seçtiğiniz bir yere birbirleri için şifreli dosyalar bırakır. NoteChest'in sunucusu yoktur ve kartlarınızı başka kimse almaz."
+  intro_phone: "Cihazlarınız birbiriyle konuşur veya seçtiğiniz bir sunucuya birbirleri için şifreli dosyalar bırakır. NoteChest'in sunucusu yoktur ve kartlarınızı başka kimse almaz."
+  scope: "Kartlar, etiketler, ekler ve kartların parolası eşitlenir. Ayarlar, geçmiş, yapay zekâ anahtarları ve NoteChest'i açan parola her cihazda kalır."
+  now_off: "Kapalı. Bu cihazın kartları yalnızca burada."
+  start: "Eşitlemeye başla"
+  first: "Bu ilk cihaz"
+  first_about: "Burada bulunan kartlarınızla başlar. Diğerleri sonra katılır."
+  set_up: "Ayarla…"
+  another: "Başka bir cihazım zaten eşitliyor"
+  another_about: "O cihazda “Cihaz bağla…” seçeneğini seçin ve gösterdiği kodu buraya girin. Bu cihazda kart olmamalıdır."
+  with_phrase: "24 kelime bende var"
+  with_phrase_about: "Bir klasör veya sunucu üzerinden katılmak ya da diğer cihazları kaybettiyseniz kartlarınızı kurtarmak için."
+  enter_phrase: "Gir…"
+  what: "Neler eşitlenir"
+  devices: "Cihazlarınız"
+  ways: "Eşitlemenin diğer yolları"
+  ways_about: "İsteğe bağlı. Bir klasör veya sunucuyla cihazlarınızın aynı anda açık olması gerekmez ve kartlarınızın şifreli bir kopyası daha olur."
+  use: "Kullan…"
+  change: "Değiştir…"
+  stop_using: "Kullanmayı bırak"
+  start_here: "Başla"
+  folder_about: "USB bellek, ağ klasörü ya da Syncthing, Google Drive veya OneDrive'ın güncel tuttuğu bir klasör."
+  leave_title: "Bu cihazı çıkar"
+  leave_about: "Kartlarınız burada ve diğerlerinde kalır, ancak değişiklikler artık aktarılmaz."
+  place:
+    title: "Cihazlarınızın buluştuğu yer"
+    about: "Başlamak için birini seçin. Diğerlerini sonra ekleyebilirsiniz."
+    lan: "Doğrudan, yerel ağ üzerinden"
+    lan_about: "En basiti. İkisi açıkken eşitlenirler ve başka hiçbir yerde kopya yoktur: hepsini kaybederseniz kartlar da kaybolur."
+    folder: "Bir klasörde"
+    folder_about: "USB bellek, ağ klasörü ya da Syncthing, Google Drive veya OneDrive'ın güncel tuttuğu bir klasör."
+    server: "Bir WebDAV sunucusunda"
+    server_about: "Nextcloud gibi herhangi bir WebDAV sunucusu. Okuyamadığı şifreli dosyaları saklar."
+  choose_folder: "Eşitleme klasörünü seçin"
+  other_user: "Bu veritabanının başka bir kullanıcısı zaten eşitleme kullanıyor. Veritabanı başına yalnızca bir kullanıcı kullanabilir."
+  phrase:
+    title: "Kurtarma ifadeniz"
+    body: "Bu 24 kelimeyi sırasıyla kâğıda veya bir parola yöneticisine yazın. Klasör veya sunucu üzerinden katılmak için gereklidir ve tüm cihazlarınızı kaybederseniz geri dönmenin tek yoludur. NoteChest onları saklamaz ve yeniden göstermez."
+    copy: "Kopyala"
+    written: "Yazdım"
+    check: "Emin olmak için ifadenizin şu kelimelerini girin:"
+    word: "%{n}. kelime"
+    wrong_word: "Bir kelime eşleşmiyor. Yazdıklarınızı kontrol edin."
+    enter: "24 kelime, aralarında boşlukla"
+    invalid: "Bu geçerli bir kurtarma ifadesi değil. Yazımı ve sırayı kontrol edin."
+  join_body: "İlk cihazda eşitlemeyi ayarlayın. Sonra onun kurtarma ifadesini buraya girin ve aynı klasörü veya sunucuyu seçin. Bu koleksiyon boş olmalıdır; ilk cihazın kimliğini ve kartların parolasını alır."
+  join_button: "Klasörü seç ve katıl…"
+  need_key: "Bu cihazda eşitleme kasanızın anahtarı yok. Eşitlemeye devam etmek için kurtarma ifadesini girin."
+  unlock: "Devam et"
+  need_place: "Eşitleme ayarlı, ancak bu cihazın eşitleneceği bir klasör, sunucu veya başka cihaz yok. Birini seçin veya bir kodla bağlayın."
+  key_not_kept: "Bu cihazın kimlik bilgisi deposu kullanılamıyor; bu nedenle NoteChest bir sonraki başlatılışında kurtarma ifadesi gerekecek."
+  needs_attention: "Eşitleme sizi bekliyor: Ayarlar → Eşitleme bölümüne bakın."
+  restored:
+    body: "Bir yedek geri yüklendiği için eşitleme duraklatıldı. Hangi kartlar geçerli olsun?"
+    newest: "Cihazlarımdan en yenileri getir"
+    newest_hint: "Yedekten sonra değişen kartlar diğer cihazlarınızdaki hâliyle geri gelir."
+    backup: "Bu yedeği her yerde kullan"
+    backup_hint: "Tüm cihazlarınız bu yedeğe döner. Sonradan oluşturulan kartlar geri dönüşüm kutusuna gider."
+    backup_confirm: "Tüm cihazlarınızdaki kartlar bu yedekle değiştirilsin mi? Sonraki değişiklikler her cihazda kaybolur ve sonradan oluşturulan kartlar geri dönüşüm kutusuna gider."
+  folder: "Klasör"
+  dav:
+    title: "WebDAV sunucusu"
+    intro: "Nextcloud gibi herhangi bir WebDAV sunucusu. Şifreli dosyalar saklar: kartlarınızı okuyamaz ama ne zaman değiştiklerini ve ne kadar yer kapladıklarını görür."
+    used: "%{address} (%{user})"
+    join: "WebDAV sunucusu üzerinden katıl…"
+    body: "Nextcloud için adresi yeterlidir. Diğer sunucular için klasörün adresini girin. İçinde başka şeyler varsa NoteChest orada kendi klasörünü oluşturur."
+    address: "Adres"
+    user: "Kullanıcı adı"
+    password: "Parola"
+    password_hint: "Sunucuda uygulama parolaları varsa NoteChest için bir tane oluşturun (Nextcloud'da: Ayarlar → Güvenlik): kendi parolanızı değiştirmeden iptal edebilirsiniz. Bu cihazda şifreli saklanır."
+    connect: "Bağlan"
+    paused: "Sunucu hesabınızı kilitlemesin diye NoteChest kendiliğinden yeniden denemez: parolayı değiştirin veya “Şimdi eşitle” seçeneğini seçin."
+    incomplete: "Adresi, kullanıcı adını ve parolayı doldurun."
+    unencrypted: "Şifresiz bağlantı"
+    unencrypted_confirm: "Bu adres http:// ile başlıyor; yerel ağınızdaki herkes sunucu parolasını yolda okuyabilir. Kartlar yine de şifrelidir. Yalnızca o ağa güveniyorsanız kullanın."
+    unencrypted_ok: "Yine de kullan"
+    error:
+      bad_address: "Bu bir web adresi değil. Şuna benzer: https://cloud.example."
+      unencrypted: "Adres https:// ile başlamalıdır. http:// ile parola yolda okunabilir; bu yalnızca yerel ağınızda mümkündür."
+      login: "Sunucu kullanıcı adını veya parolayı kabul etmiyor."
+      forbidden: "Sunucu bu kullanıcının oraya yazmasına izin vermiyor."
+      missing: "Bu klasör sunucuda yok. Adresi kontrol edin."
+      not_dav: "Bu adreste WebDAV klasörü yok veya sunucu içeriğini listelemeye izin vermiyor."
+      moved: "Sunucu başka bir adrese yönlendiriyor. Sizinse şunu kullanın: %{address}"
+      full: "Sunucuda yer kalmadı. Biraz yer açın, eşitleme kendiliğinden sürer."
+      too_large: "Sunucu bu kadar büyük bir dosyayı kabul etmiyor, büyük olasılıkla bir ek. Yükleme sınırını artırın."
+      certificate: "Sunucunun sertifikası geçerli değil, bu nedenle bağlantı güvenli olmayabilir. Sunucu sizinse Let's Encrypt sertifikası kullanın veya kendi yetkilinizi bu cihaza ekleyin; kendinden imzalı bir sertifika yetmeyebilir."
+      unreachable: "Sunucuya ulaşılamıyor. Mümkün olduğunda eşitleme kendiliğinden sürer."
+      status: "Sunucu %{status} hatasıyla yanıt verdi. Daha sonra yeniden denenecek."
+  lan:
+    intro: "NoteChest açıkken ikisi aynı ağda olduğunda doğrudan ve şifreli olarak eşitlenirler."
+    turn_off: "Yerel ağı kullanmayı bırak"
+    show_code: "Cihaz bağla…"
+    enter_code: "Kod gir…"
+    code: "Kod veya davet"
+    address: "Diğer cihazın adresi (yalnızca kendiliğinden bulunmazsa)"
+    link_body: "Diğer cihazda Ayarlar → Eşitleme bölümünü açın ve “Cihaz bağla…” seçeneğini seçin. Sonra gösterdiği kodu girin veya başka bir ağdaysa davetini yapıştırın: bu cihaz o zaman deneysel olan interneti ve diğerinin aktarıcısını da kullanır. Katılan koleksiyon boş olmalıdır; diğerinin kimliğini ve kartların parolasını alır."
+    link_button: "Bağla"
+    linking: "Diğer cihaz aranıyor. Bunu içeri alıp almayacağını sorduğunda orada evet deyin."
+    bad_code: "Kod 16 harf ve rakamdan oluşur. Kontrol edin."
+    bad_address: "Bu bir adres değil. Şuna benzer: 192.168.1.20."
+    code_body: "Diğer cihazda Ayarlar → Eşitleme bölümünü açın, “Kod gir…” seçeneğini seçin ve bunu yazın. 10 dakika boyunca ve tek bir cihaz için geçerlidir."
+    code_address: "Bulunamazsa şu adresi de girin: %{address}"
+    asks: "“%{name}” kodu biliyor ve kartlarınızı eşitlemek istiyor. Sizin mi?"
+    asks_hint: "Tüm kartlarınızı alacak. Korumalı olanlar parolaları girilene kadar şifreli kalır."
+    allow: "İçeri al"
+    deny: "Hayır"
+    somebody_asks: "Bir cihaz bağlanmak istiyor: Ayarlar → Eşitleme bölümüne bakın."
+    nobody: "Henüz yok. Burada bir kod gösterip diğer cihaza girin veya tersini yapın. Başka cihazlar bu cihazla bir klasörü veya sunucuyu paylaşıyorsa onların da buna ihtiyacı vardır."
+    add: "Cihaz ekle"
+    add_about: "Burada bir kod gösterip diğer cihaza girin veya tersini yapın."
+    off_title: "Cihazlarınız birbiriyle konuşmuyor"
+    off_about: "Yalnızca klasörünüzde veya sunucunuzda buluşurlar. Doğrudan olursa değişiklikler hemen ulaşır."
+    turn_on_here: "Aç"
+    away: "Bulunamadı: kapalı olabilir, NoteChest kapalı olabilir veya başka bir ağda olabilir."
+    refused: "Bu cihazı kabul etmiyor: henüz haberi yok veya orada kaldırıldı. Birkaç dakika içinde değişmezse yeniden bağlayın."
+    remove: "Kaldır"
+    remove_confirm: "“%{name}” ile eşitleme durdurulsun mu? Diğer cihazlarınız da haberdar oldukça duracak. Zaten sahip olduğu kartlar onda kalır; klasörü veya sunucuyu da kullanıyorsa oradakileri okumaya devam edebilir."
+    error:
+      not_found: "Cihaz bulunamadı. İkisinin de aynı ağda olduğunu ve diğerinin ekranında kodun göründüğünü kontrol edin. Bir güvenlik duvarı NoteChest'i engelliyor olabilir (bağlantı noktası 51927); adresi girmek yardımcı olabilir."
+      not_accepted: "Cihazlar var ama hiçbiri bu kodu kabul etmiyor. Kontrol edin veya yeni bir kod gösterin."
+      not_local: "Bu adres bir yerel ağa ait değil."
+      denied: "Diğer cihaz bunu içeri almadı."
+  internet:
+    title: "İnternet üzerinden"
+    experimental: "Deneysel"
+    experimental_body: "İnternet üzerinden eşitleme deneyseldir. Bazı ağlarda bağlanmayabilir. Kartlarınızın yedeğini alın."
+    intro: "Kapalı. Bağlı cihazlarınız birbirlerini farklı ağlardan da doğrudan ve şifreli olarak bulabilir."
+    body: "Çoğu ağ dışarıdan kimseyi almaz. Aktarıcı, cihazlarınızın birbirini bulmasını sağlayan ve doğrudan bağlanamadıklarında gönderdiklerini ileten, kendiniz çalıştırabileceğiniz küçük bir sunucudur (iroh-relay). İçeriği okuyamaz ama hangi cihazların nereden, ne zaman ve ne kadar bağlandığını görür."
+    relay: "Aktarıcınızın adresi (isteğe bağlı)"
+    token: "İstiyorsa aktarıcının anahtarı"
+    no_relay: "Aktarıcı olmadan yalnızca genel adresi olan cihazlar aranabilir; NoteChest yönlendiricinizden bir adres ister. NoteChest başka şirketlerin aktarıcılarını kullanmaz."
+    connect: "Bağlan"
+    relay_on: "Aktarıcınıza bağlı: %{relay}"
+    relay_away: "Aktarıcı şu anda yanıt vermiyor: %{relay}. Kendiliğinden yeniden deneniyor."
+    relay_refused: "Aktarıcı bu cihazı içeri almıyor: %{relay}. Anahtarını kontrol edin."
+    direct: "Aktarıcısız. Bu cihazın genel adresi var, diğer cihazlarınız onu arayabilir."
+    direct_hidden: "Aktarıcısız. Bu ağ genel adres vermiyor: diğer cihazlarınız bunu arayamaz ama bu, adresi olanları arayabilir. Kendi aktarıcınızla her ağdan çalışırdı."
+    invite: "Diğer cihaz başka bir ağdaysa bir davet kopyalayın ve kod yerine oraya yapıştırın. Yalnızca güvendiğiniz bir yolla gönderin: kodu ve aktarıcınız anahtar istiyorsa o anahtarı içerir."
+    copy_invitation: "Daveti kopyala"
+    error:
+      bad_relay: "Bu bir aktarıcı adresi değil. Şuna benzer: https://relay.example; http:// yalnızca yerel ağınızda mümkündür."
+      not_found: "Diğer cihaza ulaşılamadı. Açık olduğunu, ekranında kodun göründüğünü ve aktarıcısının çalıştığını kontrol edin."
+      turn_on_first: "Bu davet başka bir ağdan. Önce burada “İnternet üzerinden” seçeneğini açın."
+  now: "Şimdi eşitle"
+  leave: "Eşitlemeyi durdur"
+  leave_confirm: "Bu cihazda eşitleme durdurulsun mu? Kartlarınız burada, kullanıyorsanız klasörde veya sunucuda ve diğer cihazlarınızda kalır, ancak değişiklikler artık aktarılmaz. Bu cihazı yeniden eşitlemek için koleksiyonunun boş olması gerekir."
+  working: "Eşitleniyor…"
+  never: "Henüz eşitlenmedi"
+  last: "Son eşitleme: %{time}"
+  unreadable: "Henüz okunamayan, belki hâlâ gelmekte olan dosyalar: %{n}"
+  missing: "Başka bir cihazın klasörde veya sunucuda bulunmayan dosyaları: %{n}"
+  missing_attachments: "Henüz gelmeyen ekler: %{n}"
+  leave_conflicts: "Bazı kartlarda sürüm seçmediniz (%{n}). Her birinin diğer sürümü ayrı bir kart olacak. Korumalı kartlarda bu sürüm bu cihazda tutulmaz: istiyorsanız önce seçin."
+  conflicts: "Seçilecek iki sürümü olan kartlar: %{n}. Listede uyarı işareti taşırlar."
+  new_conflicts: "Bir kart iki cihazda değiştirildi. Sürüm seçmek için açın; hiçbir şey kaybolmadı."
+  conflict:
+    banner: "Bu kart başka bir cihazda da değiştirildi."
+    compare: "Karşılaştır…"
+    title: "Bu kartın iki sürümü"
+    shown: "Şu an gösterilen"
+    other: "Diğer sürüm, %{date}"
+    keep: "Gösterileni koru"
+    use: "Diğerini kullan"
+    both: "İkisini de koru"
+    unlock_body: "Sürümleri karşılaştırmak için kartların parolasını girin."
+    unreadable: "Bu sürüm gösterilemiyor."
+  error:
+    no_folder: "Eşitleme klasörü kullanılamıyor. Bir sürücüdeyse bağlayın; eşitleme kendiliğinden sürer."
+    no_vault: "Orada eşitleme kasası yok. Dosyaları başka bir araç getiriyorsa gelmelerini bekleyin."
+    vault_exists: "Orada zaten bir eşitleme kasası var. Başka bir yer seçin veya kurtarma ifadesiyle ona katılın."
+    other_vault: "Orası başka bir eşitleme kasasına ait."
+    wrong_phrase: "Kurtarma ifadesi oradaki kasayla eşleşmiyor."
+    not_empty: "Bu koleksiyonda zaten kartlar veya etiketler var (geri dönüşüm kutusuna da bakın). Hiçbir şey karışmasın diye yalnızca boş olan katılabilir."
+    newer_format: "Başka bir cihaz NoteChest'in daha yeni bir sürümünü kullanıyor. Eşitlemeye devam etmek için bunu güncelleyin."
+    no_such_version: "Bu sürüm artık yok: başka bir cihazda karar verildi."
+    locked: "Önce kartın kilidini açın."
+    data_folder: "NoteChest veri klasörünün dışında bir klasör seçin."
+    other: "Eşitleme başarısız oldu: %{error}"
+
+help:
+  about: "“%{name}” ne işe yarar"
+  close: "Anladım"
+  language: "Menülerin ve iletilerin dili. Kartlarınızı çevirmez.\n“Sistem dili” ile NoteChest bu cihazın dilini izler, çevirisi yoksa İngilizce kullanır. Bir dil seçerseniz cihazın dili değişse bile öyle kalır."
+  dictionary: "Yazım denetiminin kullandığı kelime listesi. Her dilin kendi listesi gerekir.\nBir kez indirilir ve sonrasında internet olmadan çalışır. Metniniz hiçbir yere gönderilmez."
+  confirm_delete: "Bir kart geri dönüşüm kutusuna gitmeden önce size sorar.\nKapatırsanız kart hemen oraya gider. Kutuyu boşaltana kadar yine geri alabilirsiniz."
+  updates: "NoteChest açılırken GitHub'a daha yeni bir sürüm olup olmadığını sorar ve size bildirir. Yalnızca siz isterseniz yüklenir.\nKapatırsanız menüden yine denetleyebilirsiniz."
+  update_channel: "Önerilen: günlük kullanım için tamamlanmış sürümler.\nÖnizleme: herkesten önce, henüz hata verebilen yenilikler. Seçerseniz yedek alın."
+  keymap: "Tüm klavye kısayollarını içeren bir metin dosyası açar. Tuşları değiştirin, dosyayı kaydedin ve NoteChest'i yeniden başlatın.\nİlk kısayollara dönmek için dosyayı silin."
+  markdown: "Yazarken biçimlendirir. Örneğin satır başında “# ” başlık yapar, “- ” liste başlatır ve **iki yıldız** metni kalın yapar.\nBu karakterlerin yazdığınız gibi kalmasını istiyorsanız kapatın."
+  spellcheck: "Sözlükte olmayan kelimelerin altını çizer. Önerileri görmek veya sözlüğünüze eklemek için altı çizili kelimenin menüsünü açın.\nBu cihazda çalışır; metniniz hiçbir yere gönderilmez."
+  default_lock: "Her yeni kartın başladığı koruma. Üstteki kilitle istediğiniz kartta değiştirebilirsiniz.\nÖzel kartlar için kartların parolası gerekir. Önce Güvenlik bölümünde oluşturun."
+  history: "NoteChest, birine dönebilmeniz için siz düzenlerken her kartın önceki sürümlerini saklar.\nDaha çok sürüm daha çok yer kaplar. 0 ile hiçbir sürüm saklanmaz ve kart kapatıldıktan sonra değişiklikler geri alınamaz."
+  search_scope: "Arama kutusunun baktığı yer. Yalnızca başlıklar daha az ama daha isabetli kart bulur.\nÖzel ve şifreli kartların içeriği asla aranmaz."
+  ask: "Kapalı: NoteChest hemen açılır ve bu cihazı eline alan kartlarınızı okuyabilir. Korumalı olanlar kapalı kalır.\nAçık: parolanızı girene kadar hiçbir şey görünmez. Henüz parolanız yoksa şimdi oluşturursunuz.\nParolayı unutursanız kimse sizin için kurtaramaz."
+  biometric: "Parmağınız veya yüzünüz parolayı yazmanın yerini alır. Parolanın kendisinin yerini almaz; bu cihaz sizi tanımadığında ve bunu yeniden açmak için gerekir.\nNoteChest parmağınızı veya yüzünüzü asla görmez: sistem ona yalnızca siz olup olmadığınızı söyler.\nParolanızı değiştirirseniz veya telefonda biri başka bir parmak ya da yüz eklerse kapanır."
+  auto_lock: "Bu süre boyunca kimse NoteChest'i kullanmazsa kartlarınızı kapatır ve parolayı veya parmak izini yeniden ister. Telefonda diğer uygulamalarda geçen süre de sayılır.\n“Hiçbir zaman” ile yalnızca NoteChest'i kapatıp yeniden açtığınızda sorar."
+  several: "Herkesin bir adı, parolası ve başkalarının görmediği kendi kartları olur. Kartlar tek tek paylaşılabilir.\nTek kişiye dönmek için önce diğer hesapları kaldırın."
+  registration: "Herkesin kendi hesabını oluşturabilmesi için oturum açma ekranına bir düğme ekler. Kartlarınızı görmezler.\nKapalıysa yalnızca siz Kullanıcılar bölümünden kişi ekleyebilirsiniz."
+  protected: "İki farklı kilit vardır. NoteChest'inki tüm uygulamayı kapatır. Kartınki, NoteChest açıkken bile yalnızca o kartı kapatır.\nBir kartı korumak için açın ve üstteki kilide dokunun."
+  cards_password: "Özel ve şifreli kartlarınızı açar. Normalde NoteChest'i açanla aynıdır, ancak örneğin ilkini başkası biliyorsa farklı bir parola kullanabilirsiniz.\nŞifreli kartlar onsuz okunamaz. Unutursanız içerikleri kaybolur."
+  close_again: "Açtığınız korumalı kart, içine yazmadan bu süre geçince kendiliğinden kapanır. Parolayı yeniden girmeniz gerekir."
+  letters: "Tanıyabilmeniz için özel bir kartın başlığından listede kaç harfin göründüğü. Örneğin 3 ile “Banka hesabı” şöyle görünür: “Ban•• ••••••”.\n0 ile başlığın tamamı gizlenir."
+  kinds: "Salt okunur: yanlışlıkla değişikliği önler. Hiçbir şeyi gizlemez.\nÖzel: kartı NoteChest içinde gizler, ancak veritabanı dosyasını kopyalayan okuyabilir.\nŞifreli: içerik parola olmadan hiçbir yerde, dosyadan bile okunamaz. Parolalar ve diğer sırlar için doğru seçenektir."
+  daily: "NoteChest açıkken günde bir kez kendiliğinden her şeyin kopyasını alır. O gün kapalıysa bir sonraki açışınızda alır.\nBir şey silinir veya bozulursa geri dönüş yolu budur."
+  retention: "Kaç günlük kopyanın saklanacağı. Daha fazlası olursa en eskisi silinir.\nElle aldığınız kopyalar asla silinmez."
+  backup_now: "Şu anda, örneğin önemli bir değişiklikten önce, her şeyin kopyasını alır. Günlük kopyayı beklemez."
+  restore: "Her şey kopyanın alındığı andaki hâline döner: kartlar, ekler, kullanıcılar ve parolalar. Sonradan yaptıklarınız birleştirilmez, değiştirilir.\nNoteChest, fikriniz değişirse diye önce şimdiki durumun kopyasını kaydeder, sonra yeniden başlar."
+  backup_folder: "Kopyaların kaydedildiği yer. Kartlarınızla aynı diskteyse ve disk bozulursa ikisini de kaybedersiniz. USB bellek veya başka bir bilgisayar daha güvenlidir.\nKlasör kullanılamıyorsa NoteChest size bildirir ve daha sonra yeniden dener."
+  export: "Diğer programların açabileceği dosyalar oluşturur. Markdown ve HTML okumak veya yayımlamak, PDF yazdırmak, JSON ise programlar içindir.\nBu bir yedek değildir: özel ve şifreli kartlar dışarıda kalır."
+  where: "NoteChest'e ait her şeyin bulunduğu klasör: kartlar, ekler, ayarlar ve kopyalar. Dokunmanız gerekmez.\nTaşırsanız NoteChest her şeyi yeni klasöre kopyalar ve onu kullanır. Eskisi siz silene kadar kalır."
+  portable_copy: "Başka bir bilgisayarda hiçbir şey yüklemeden kullanmak için programı ve tüm kartlarınızı içeren bir klasör oluşturur.\nAyrı bir kopyadır: içine yazdıklarınız kendiliğinden buraya dönmez."
+  empty_bin: "Geri dönüşüm kutusundaki kartlar ve ekleri bu cihazda ve onunla eşitlenenlerde kalıcı olarak silinir. Yalnızca bir yedekten geri gelebilirler."
+  ai_services: "Asistanın, düşünme işini yapan bir hizmete ihtiyacı vardır. Buluttakiler sitelerinden bir anahtar ister ve genellikle kullanıma göre ücretlidir. Bilgisayarınızdakiler ücretsiz ve gizlidir ama güçlü bir bilgisayar ister.\nBulut hizmetinde asistanın kartlarınızdan okudukları o şirkete gönderilir."
+  ai_private: "Açıksa asistan, ondan bir şey istediğinizde özel kartlarınızı okuyup değiştirebilir ve içerikleri kullandığınız yapay zekâ hizmetine gönderilir.\nŞifreli kartlar ona hiçbir durumda gösterilmez."
+  mcp: "Claude veya bir düzenleyici gibi yapay zekâlı diğer programların, NoteChest açıkken kartlarınızı aramasına ve değiştirmesine izin verir. Aşağıda oluşturacağınız bir anahtar gerekir.\nYalnızca bu bilgisayarın içinde çalışır. Ne işe yaradığını bilmiyorsanız kapalı bırakın."
+  mcp_port: "Diğer programların bu bilgisayarda NoteChest'i bulduğu numara. Yalnızca başka bir program zaten kullanıyorsa değiştirin ve o programlarda da değiştirin."
+  ai_keys: "Her programın girmek için bir anahtara ihtiyacı vardır. Her biri için ayrı oluşturun; böylece diğerlerine dokunmadan birinden geri alabilirsiniz.\n“Salt okunur” hiçbir şeyi değiştirmesine izin vermez. Anahtar yalnızca bir kez gösterilir."
+  sync_first: "Cihazlarınızdan hiçbiri henüz eşitlemiyorsa bunu seçin. NoteChest size kartlarınızın ana anahtarı olan 24 kelime verir: kâğıda yazın.\nSonra cihazlarınızın nerede buluşacağını seçip diğerlerini eklersiniz."
+  sync_another: "Bu cihazı elinizdekilere eklemek için seçin. Onlardan birinde Ayarlar → Eşitleme bölümünü açıp “Cihaz bağla…” seçeneğini seçin. Bir kod gösterir: buraya girin.\nBu cihazda zaten kart varsa yedek alın: yalnızca boşken katılabilir."
+  sync_phrase: "24 kelime, ilk cihazı ayarladığınızda NoteChest'in verdikleridir. Cihazlarınız bir klasörde veya sunucuda buluşuyorsa ya da hepsini kaybettiyseniz gerekir.\nAğ üzerinden diğerleriyle eşitlenen bir cihazınız hâlâ varsa, ondan alınan bir kod daha kolaydır."
+  sync_devices: "Cihazlar açıkken, aynı ağdayken ve NoteChest açıkken arada kimse olmadan birbiriyle konuşur.\nBiri kapalıysa değişiklikler sonra ulaşır. Her zaman erişilebilir bir kopya için bir klasör veya sunucu ekleyin."
+  sync_folder: "NoteChest, tüm cihazlarınızın görebildiği bir klasöre şifreli dosyalar bırakır. Taşıma işini Syncthing, Google Drive veya OneDrive gibi bir program üstlenebilir.\nKlasörü gören kartlarınızı okuyamaz. NoteChest'in verilerini tuttuğu klasörü seçmeyin."
+  sync_server: "WebDAV, Nextcloud'da ve birçok sunucuda bulunan bir dosya saklama yöntemidir. Adres, kullanıcınız ve bir parola gerekir; Nextcloud'da NoteChest için bir uygulama parolası oluşturun.\nKartlarınız bu cihazdan çıkmadan önce şifrelenir."
+  sync_internet: "Bu deneyseldir: bazı ağlarda bağlanmayabilir ve sonraki sürümlerde değişebilir. Yedek alın ve güvenilir bir şeye ihtiyacınız varsa klasör veya sunucu kullanın.\nCihazlarınızın farklı yerlerdeyken birbirini bulmasını sağlar. En iyi, onları buluşturan size ait küçük bir sunucu olan aktarıcıyla çalışır.\nCihazlar Tailscale gibi özel bir ağ üzerinden birbirine zaten ulaşıyorsa buna gerek yoktur."
+  relay: "Aktarıcı, genel adresi olan bir sunucuya yüklediğiniz iroh-relay adlı programdır. Cihazlarınızı birbirine tanıtır ve doğrudan bağlanamadıklarında gönderdiklerini okuyamadan iletir.\nYoksa boş bırakın: yalnızca cihazlarınızdan birinin genel adresi varsa çalışır."
+  relay_key: "Başkası kullanamasın diye aktarıcınızda “access.shared_token” olarak ayarladığınız metin. Aktarıcınızda yoksa boş bırakın."
+  tailscale: "Tailscale, cihazlarınızı özel bir ağda birleştiren bir uygulamadır. Cihazlarınız birbirine onun üzerinden ulaşıyorsa ve kapalıysa eşitlenemezler.\nNoteChest size sorabilir, onu kendiliğinden bağlayabilir veya hiçbir şey yapmayabilir."
+  sync_leave: "Bu cihaz değişiklik alıp göndermeyi bırakır ve anahtarı unutur. Buradaki kartlar kalır, diğer cihazlarınızdakiler de.\nGeri dönmek için kartsız olarak yeniden katılması gerekir."

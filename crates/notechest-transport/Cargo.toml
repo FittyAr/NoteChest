@@ -1,0 +1,36 @@
+[package]
+name = "notechest-transport"
+description = "Direct connections between a user's devices for NoteChest sync"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+base64.workspace = true
+notechest-sync.workspace = true
+iroh.workspace = true
+n0-future.workspace = true
+parking_lot.workspace = true
+roxmltree.workspace = true
+serde.workspace = true
+swarm-discovery.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+# The certificates the system trusts: home servers often have their own.
+ureq = { workspace = true, features = ["platform-verifier"] }
+url.workspace = true
+zeroize.workspace = true
+
+[dev-dependencies]
+notechest-core.workspace = true
+notechest-db.workspace = true
+tiny_http.workspace = true
+uuid.workspace = true

@@ -1,37 +1,96 @@
 //! Settings dialog.
 
 use gpui_kit::assets::IconName;
+use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::dialog::DialogButtonProps;
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, Div, Entity, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _, Window,
-    div, img, px,
+    ParentElement as _, Render, ScrollHandle, SharedString, StatefulInteractiveElement as _,
+    Styled as _, Window, div, img, px,
 };
 use notechest_core::{AuthMode, SearchScope, User, UserId};
+use notechest_editor::touch::{self, Fit as _, ListMenu as _};
 use notechest_i18n::{t, t_args};
 
 use notechest_db::CredentialUpdate;
 use zeroize::Zeroizing;
 
+use crate::biometric;
 use crate::keymap::*;
-use crate::local_config::LocalConfig;
 use crate::lock_picker::{PROTECTIONS, lock_choices, lock_label};
+use crate::reveal::reveal;
 use crate::state::{AppState, run_db};
-use crate::widgets::{error, field, hint, section};
+use crate::widgets::{
+    Label, error, explained, field, group, hint, screen, setting, setting_wide, share,
+    side_by_side, state,
+};
 use crate::workspace::Workspace;
 
+/// The password of the cards becomes the one to sign in with.
+fn lock_to_sign_in(
+    db: &notechest_db::Database,
+    user: notechest_core::UserId,
+    hash: Option<&str>,
+) -> Result<(), notechest_db::DbError> {
+    db.set_password_hash(user, hash)?;
+    db.set_lock_hash(user, None)
+}
+
+/// Ask for the password of the cards to open NoteChest too, which has none.
+pub(crate) fn ask_to_open(user: &notechest_core::User, window: &mut Window, cx: &mut App) {
+    let (db, id, hash) = (AppState::db(cx), user.id, user.lock_hash.clone());
+    if hash.is_none() || AppState::get(cx).app.auth_mode != AuthMode::NoPassword {
+        return;
+    }
+    let task = cx.background_spawn(async move {
+        lock_to_sign_in(&db, id, hash.as_deref())?;
+        db.user(id)
+    });
+    window
+        .spawn(cx, async move |cx| {
+            let result = task.await;
+            let _ = cx.update(|window, cx| match result {
+                Ok(user) => {
+                    AppState::refresh_user(cx, user);
+                    AppState::get_mut(cx).app.auth_mode = AuthMode::SingleUser;
+                    AppState::save_app_settings(cx);
+                    cx.refresh_windows();
+                }
+                Err(e) => window.push_notification(Notification::error(e.to_string()), cx),
+            });
+        })
+        .detach();
+}
+
 pub fn open(window: &mut Window, cx: &mut App) {
+    if touch::compact() {
+        if let Some(ws) = crate::workspace::Workspace::current(cx) {
+            ws.update(cx, |ws, cx| ws.open_settings(window, cx));
+        }
+        return;
+    }
     let view = cx.new(|cx| SettingsView::new(window, cx));
     // Large enough for the sidebar layout, never wider than the window.
     let width = (window.viewport_size().width * 0.9).clamp(px(640.), px(1080.));
-    window.open_dialog(cx, move |dialog, _, _| {
+    // Built again in every frame, also while it fades out.
+    let moved = std::cell::Cell::new(false);
+    window.open_dialog(cx, move |dialog, window, cx| {
+        if touch::compact() && !moved.replace(true) {
+            // The window was made narrow: go on in the screen that takes its place there.
+            let view = view.clone();
+            window.defer(cx, move |window, cx| {
+                window.close_dialog(cx);
+                if let Some(ws) = crate::workspace::Workspace::current(cx) {
+                    ws.update(cx, |ws, cx| ws.show_settings(view, window, cx));
+                }
+            });
+        }
         dialog
             .title(t("settings.title"))
             .w(width)
@@ -54,7 +113,7 @@ fn about(cx: &App) -> AnyElement {
     let platform = format!("{} · {}", std::env::consts::OS, std::env::consts::ARCH);
     let link = |id: &'static str, label: String, url: &'static str| {
         Button::new(id)
-            .small()
+            .fit()
             .ghost()
             .label(label)
             .on_click(move |_, _, cx| cx.open_url(url))
@@ -65,7 +124,7 @@ fn about(cx: &App) -> AnyElement {
             .py(px(4.))
             .border_b_1()
             .border_color(th.border.opacity(0.6))
-            .text_size(px(12.))
+            .text_size(touch::text(12.))
             .child(div().text_color(th.muted_foreground).child(label))
             .child(div().child(value))
     };
@@ -78,6 +137,8 @@ fn about(cx: &App) -> AnyElement {
                 .child(img("notechest/icon.png").size(px(72.)))
                 .child(
                     v_flex()
+                        .flex_1()
+                        .min_w_0()
                         .gap(px(2.))
                         .child(
                             div()
@@ -88,7 +149,7 @@ fn about(cx: &App) -> AnyElement {
                         .child(
                             div()
                                 .text_color(th.muted_foreground)
-                                .child(t("about.description")),
+                                .child(crate::widgets::paragraph(t("about.description"))),
                         ),
                 ),
         )
@@ -105,15 +166,15 @@ fn about(cx: &App) -> AnyElement {
         )
         .child(
             div()
-                .text_size(px(12.))
+                .text_size(touch::text(12.))
                 .text_color(th.muted_foreground)
-                .child(t("about.built_with")),
+                .child(crate::widgets::paragraph(t("about.built_with"))),
         )
         .child(
             div()
-                .text_size(px(12.))
+                .text_size(touch::text(12.))
                 .text_color(th.muted_foreground)
-                .child(t("about.translations")),
+                .child(crate::widgets::paragraph(t("about.translations"))),
         )
         .child(
             h_flex()
@@ -141,21 +202,22 @@ fn about(cx: &App) -> AnyElement {
                 ))
                 .child(
                     Button::new("about-licenses")
-                        .small()
+                        .fit()
                         .ghost()
                         .label(t("about.third_party"))
                         .on_click(|_, _, cx| open_third_party(cx)),
                 ),
         )
-        .child(
+        // On a phone the store brings the updates.
+        .children((!touch::PHONE).then(|| {
             h_flex().justify_end().child(
                 Button::new("about-update")
-                    .small()
+                    .fit()
                     .primary()
                     .label(t("menu.check_updates"))
                     .on_click(|_, window, cx| crate::updater::check_now(window, cx)),
-            ),
-        )
+            )
+        }))
         .into_any_element()
 }
 
@@ -182,6 +244,7 @@ enum Tab_ {
     AiServices,
     AiAssistant,
     Mcp,
+    Sync,
     Data,
 }
 
@@ -194,6 +257,10 @@ enum Secret {
 
 pub struct SettingsView {
     tab: Tab_,
+    /// In a narrow window: the section is shown, not the list of them.
+    inside: bool,
+    /// Kept here: during a backup the screen is another one for a moment.
+    scroll: ScrollHandle,
     current_pw: Entity<InputState>,
     new_pw: Entity<InputState>,
     confirm_pw: Entity<InputState>,
@@ -203,7 +270,10 @@ pub struct SettingsView {
     lock_new: Entity<InputState>,
     lock_confirm: Entity<InputState>,
     lock_error: Option<SharedString>,
+    /// What to ask for once there is a password.
+    then_ask: Option<AuthMode>,
     ai: Entity<crate::ai_settings::AiSettings>,
+    sync: Entity<crate::sync_settings::SyncSettings>,
     users: Vec<User>,
     new_user: Entity<InputState>,
     new_user_pw: Entity<InputState>,
@@ -219,23 +289,46 @@ const AUTO_LOCK: &[u32] = &[0, 60, 300, 900, 1800, 3600];
 const RELOCK: &[u32] = &[0, 30, 60, 300, 900];
 const HISTORY: &[u32] = &[0, 10, 25, 50, 100, 250];
 
+/// The languages to choose from: first the one of the system, which is what there is until
+/// the user chooses.
+pub(crate) fn languages() -> Vec<String> {
+    std::iter::once(notechest_i18n::SYSTEM_LANGUAGE.to_owned())
+        .chain(notechest_i18n::available_locales())
+        .collect()
+}
+
+pub(crate) fn language_label(code: &str) -> String {
+    if code == notechest_i18n::SYSTEM_LANGUAGE {
+        let name = language_name(&notechest_i18n::system_locale());
+        t_args("settings.general.language_system", &[("name", &name)])
+    } else {
+        language_name(code)
+    }
+}
+
 impl SettingsView {
-    fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+    pub(crate) fn new(window: &mut Window, cx: &mut Context<Self>) -> Self {
+        // The user may have added a finger in the settings of the system.
+        biometric::look(cx).detach();
         let masked = |p: String, window: &mut Window, cx: &mut Context<Self>| {
             cx.new(|cx| InputState::new(window, cx).masked(true).placeholder(p))
         };
         let mut v = Self {
             tab: Tab_::General,
-            current_pw: masked(t("settings.security.current_password"), window, cx),
-            new_pw: masked(t("settings.security.new_password"), window, cx),
-            confirm_pw: masked(t("wizard.security.confirm"), window, cx),
+            inside: false,
+            scroll: ScrollHandle::new(),
+            current_pw: masked(String::new(), window, cx),
+            new_pw: masked(String::new(), window, cx),
+            confirm_pw: masked(String::new(), window, cx),
             pw_error: None,
             pw_busy: false,
-            lock_current: masked(t("settings.security.current_lock_password"), window, cx),
-            lock_new: masked(t("settings.security.new_lock_password"), window, cx),
-            lock_confirm: masked(t("wizard.security.confirm"), window, cx),
+            lock_current: masked(String::new(), window, cx),
+            lock_new: masked(String::new(), window, cx),
+            lock_confirm: masked(String::new(), window, cx),
             lock_error: None,
+            then_ask: None,
             ai: cx.new(|cx| crate::ai_settings::AiSettings::new(window, cx)),
+            sync: cx.new(|cx| crate::sync_settings::SyncSettings::new(window, cx)),
             users: Vec::new(),
             new_user: cx.new(|cx| InputState::new(window, cx).placeholder(t("login.username"))),
             new_user_pw: masked(t("login.password"), window, cx),
@@ -279,6 +372,76 @@ impl SettingsView {
         }
     }
 
+    /// The way to install the dictionary of the interface language, when it is missing.
+    fn missing_dictionary(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let locale = notechest_i18n::locale();
+        let code = crate::dictionaries::for_locale(&locale)
+            .filter(|code| self.dictionaries.is_some() && !self.has_dictionary(code))?;
+        let installing = self.installing_dictionary.is_some();
+        let row = Self::row(
+            explained(t("settings.general.dictionary"), "dictionary"),
+            Some(t_args(
+                "settings.general.dictionary_missing",
+                &[("language", &language_name(&locale))],
+            )),
+            Button::new("install-dictionary")
+                .fit()
+                .outline()
+                .loading(installing)
+                .label(if installing {
+                    t("settings.general.installing_dictionary")
+                } else {
+                    t("settings.general.install_dictionary")
+                })
+                .on_click(cx.listener(move |v, _, window, cx| {
+                    v.install_dictionary(code, window, cx);
+                })),
+            cx,
+        );
+        Some(row.into_any_element())
+    }
+
+    /// The dictionaries to choose from: those that are here, and those that can be downloaded,
+    /// which choosing them does.
+    fn spell_languages(&self, current: &str, cx: &mut Context<Self>) -> AnyElement {
+        if self.installing_dictionary.is_some() {
+            return Button::new("dict")
+                .fit()
+                .outline()
+                .loading(true)
+                .label(t("settings.general.installing_dictionary"))
+                .into_any_element();
+        }
+        let here = self.dictionaries.clone().unwrap_or_default();
+        let name = |code: &str| {
+            crate::dictionaries::locale_of(code).map_or_else(|| code.to_owned(), language_name)
+        };
+        let missing: Vec<_> = crate::dictionaries::downloadable()
+            .filter(|code| !self.has_dictionary(code))
+            .collect();
+        let install = t("settings.general.install_dictionary");
+        let options: Vec<(usize, String)> = here
+            .iter()
+            .map(|code| name(code))
+            .chain(missing.iter().map(|c| format!("{} · {install}", name(c))))
+            .enumerate()
+            .collect();
+        let current = here
+            .iter()
+            .map(String::as_str)
+            .chain(missing.iter().copied())
+            .position(|code| code == current)
+            .unwrap_or(usize::MAX);
+        let view = cx.entity();
+        Self::choice("dict", current, options, move |i, window, cx| {
+            view.update(cx, |v, cx| match here.get(i) {
+                Some(code) => v.set(window, cx, |s| s.spellcheck_language = code.clone()),
+                None => v.install_dictionary(missing[i - here.len()], window, cx),
+            });
+        })
+        .into_any_element()
+    }
+
     fn install_dictionary(
         &mut self,
         code: &'static str,
@@ -304,8 +467,7 @@ impl SettingsView {
                             list.push(code.to_owned());
                             list.sort();
                         }
-                        let locale = AppState::user_settings(cx).language;
-                        this.match_spell_language(&locale, window, cx);
+                        this.set(window, cx, |s| s.spellcheck_language = code.into());
                         window.push_notification(
                             Notification::success(t("settings.general.dictionary_installed")),
                             cx,
@@ -330,6 +492,8 @@ impl SettingsView {
 
     fn select(&mut self, tab: Tab_, _window: &mut Window, cx: &mut Context<Self>) {
         self.tab = tab;
+        self.inside = true;
+        self.scroll = ScrollHandle::new();
         let page = match tab {
             Tab_::AiAssistant => Some(crate::ai_settings::AiPage::Assistant),
             Tab_::Mcp => Some(crate::ai_settings::AiPage::Mcp),
@@ -340,6 +504,21 @@ impl SettingsView {
             self.ai.update(cx, |a, cx| a.set_page(page, cx));
         }
         cx.notify();
+    }
+
+    /// Go back from a section to the list of them; `false` if there is nothing to go back to.
+    pub(crate) fn back(&mut self, window: &mut Window, cx: &mut Context<Self>) -> bool {
+        if !self.inside {
+            return false;
+        }
+        let stayed = match self.tab {
+            Tab_::Sync => self.sync.update(cx, |s, cx| s.back(window, cx)),
+            Tab_::AiServices => self.ai.update(cx, |a, cx| a.back(cx)),
+            _ => false,
+        };
+        self.inside = stayed;
+        cx.notify();
+        true
     }
 
     fn is_admin(cx: &App) -> bool {
@@ -401,23 +580,16 @@ impl SettingsView {
         }
     }
 
-    fn row(label: String, desc: Option<String>, control: impl IntoElement, cx: &App) -> AnyElement {
-        h_flex()
-            .justify_between()
-            .gap(px(16.))
-            .py(px(6.))
-            .child(
-                v_flex()
-                    .flex_1()
-                    .min_w_0()
-                    .child(div().text_size(px(14.)).child(label))
-                    .children(desc.map(|d| hint(d, cx))),
-            )
-            .child(div().flex_shrink_0().child(control))
-            .into_any_element()
+    fn row(
+        label: impl Into<Label>,
+        desc: Option<String>,
+        control: impl IntoElement,
+        cx: &App,
+    ) -> AnyElement {
+        setting(label, desc, control, cx)
     }
 
-    fn choice<T: Copy + PartialEq + 'static>(
+    pub(crate) fn choice<T: Copy + PartialEq + 'static>(
         id: &'static str,
         current: T,
         options: Vec<(T, String)>,
@@ -430,16 +602,16 @@ impl SettingsView {
             .unwrap_or_default();
         let on_pick = std::rc::Rc::new(on_pick);
         Button::new(id)
-            .small()
+            .fit()
             .outline()
             .label(label)
             .dropdown_caret(true)
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu(id, move |mut menu, _, _| {
                 for (value, label) in &options {
                     let f = on_pick.clone();
                     let value = *value;
                     menu = menu.item(
-                        PopupMenuItem::new(label.clone())
+                        touch::item(label.clone())
                             .checked(value == current)
                             .on_click(move |_, window, cx| f(value, window, cx)),
                     );
@@ -452,6 +624,7 @@ impl SettingsView {
         match secs {
             0 => t("settings.never"),
             s if s < 60 => t_args("settings.seconds", &[("n", &s.to_string())]),
+            60 => t("settings.minute"),
             s => t_args("settings.minutes", &[("n", &(s / 60).to_string())]),
         }
     }
@@ -469,10 +642,7 @@ impl SettingsView {
             .find(|(_, n)| *n == s.theme)
             .map_or(0, |(i, _)| *i);
         let theme_names = themes.clone();
-        let languages: Vec<(usize, String)> = notechest_i18n::available_locales()
-            .into_iter()
-            .enumerate()
-            .collect();
+        let languages: Vec<(usize, String)> = languages().into_iter().enumerate().collect();
         let current_lang = languages
             .iter()
             .find(|(_, l)| *l == s.language)
@@ -481,14 +651,7 @@ impl SettingsView {
         let v1 = view.clone();
         let v2 = view.clone();
         let channel_view = view.clone();
-        // The interface language's dictionary, when it is not installed yet.
-        let missing_dictionary = crate::dictionaries::for_locale(&s.language).filter(|code| {
-            self.dictionaries.is_some()
-                && !self.has_dictionary(code)
-                && crate::dictionaries::is_downloadable(code)
-        });
-        let installing = self.installing_dictionary.is_some();
-        v_flex()
+        let looks = group(t("settings.general.looks"), None, cx)
             .child(Self::row(
                 t("settings.general.theme"),
                 None,
@@ -499,50 +662,111 @@ impl SettingsView {
                 }),
                 cx,
             ))
-            .child(Self::row(
-                t("settings.general.language"),
+            .child(setting_wide(
+                explained(t("settings.general.language"), "language"),
                 Some(t("about.translations")),
-                Self::choice(
+                [Self::choice(
                     "language",
                     current_lang,
                     languages
                         .iter()
-                        .map(|(i, l)| (*i, language_name(l)))
+                        .map(|(i, l)| (*i, language_label(l)))
                         .collect(),
                     move |i, window, cx| {
                         let lang = langs[i].1.clone();
-                        notechest_i18n::set_locale(&lang);
+                        crate::app::use_language(&lang, cx);
                         v2.update(cx, |v, cx| {
                             v.set(window, cx, |s| s.language = lang.clone());
-                            v.match_spell_language(&lang, window, cx);
+                            v.match_spell_language(&notechest_i18n::locale(), window, cx);
                         });
                         window.refresh();
                     },
-                ),
+                )
+                .into_any_element()],
                 cx,
             ))
-            .when_some(missing_dictionary, |d, code| {
-                d.child(Self::row(
-                    t("settings.general.dictionary"),
-                    Some(t_args(
-                        "settings.general.dictionary_missing",
-                        &[("language", &language_name(&s.language))],
-                    )),
-                    Button::new("install-dictionary")
-                        .small()
-                        .outline()
-                        .loading(installing)
-                        .label(if installing {
-                            t("settings.general.installing_dictionary")
-                        } else {
-                            t("settings.general.install_dictionary")
-                        })
-                        .on_click(cx.listener(move |v, _, window, cx| {
-                            v.install_dictionary(code, window, cx);
+            .children(self.missing_dictionary(cx));
+        let cards = group(t("settings.general.cards"), None, cx).child(Self::row(
+            explained(t("settings.general.confirm_delete"), "confirm_delete"),
+            None,
+            Switch::new("confirm-delete")
+                .checked(s.confirm_delete)
+                .on_click(cx.listener(|v, on: &bool, window, cx| {
+                    let on = *on;
+                    v.set(window, cx, |s| s.confirm_delete = on);
+                })),
+            cx,
+        ));
+        let updates = crate::updater::enabled().then(|| {
+            group(t("settings.general.updates"), None, cx)
+                .child(Self::row(
+                    explained(t("settings.general.check_updates"), "updates"),
+                    Some(t("settings.general.check_updates_hint")),
+                    Switch::new("check-updates")
+                        .checked(s.check_for_updates)
+                        .on_click(cx.listener(|v, on: &bool, window, cx| {
+                            let on = *on;
+                            v.set(window, cx, |s| s.check_for_updates = on);
                         })),
                     cx,
                 ))
-            })
+                .child(setting_wide(
+                    explained(t("settings.general.update_channel"), "update_channel"),
+                    Some(t("settings.general.update_channel_hint")),
+                    [Self::choice(
+                        "update-channel",
+                        usize::from(s.update_channel == notechest_core::UpdateChannel::Prerelease),
+                        vec![
+                            (0, t("settings.general.update_latest")),
+                            (1, t("settings.general.update_prerelease")),
+                        ],
+                        move |i, window, cx| {
+                            channel_view.update(cx, |v, cx| {
+                                v.set(window, cx, |s| {
+                                    s.update_channel = if i == 0 {
+                                        notechest_core::UpdateChannel::Latest
+                                    } else {
+                                        notechest_core::UpdateChannel::Prerelease
+                                    };
+                                })
+                            });
+                            crate::updater::check_now(window, cx);
+                        },
+                    )
+                    .into_any_element()],
+                    cx,
+                ))
+        });
+        let keys = (!touch::PHONE).then(|| {
+            group(t("settings.general.keyboard"), None, cx).child(Self::row(
+                explained(t("settings.general.keymap"), "keymap"),
+                Some(t("settings.general.keymap_hint")),
+                Button::new("keymap")
+                    .fit()
+                    .outline()
+                    .label(t("settings.open"))
+                    .on_click(self.dispatcher(OpenKeymap, cx)),
+                cx,
+            ))
+        });
+        v_flex()
+            .child(looks)
+            .child(cards)
+            .children(updates)
+            .children(keys)
+            .into_any_element()
+    }
+
+    fn editor(&mut self, cx: &mut Context<Self>) -> AnyElement {
+        let s = AppState::user_settings(cx);
+        let view = cx.entity();
+        let lock_options = lock_choices(&AppState::get(cx).app.enabled_lock_modes, false)
+            .into_iter()
+            .map(|m| (m, lock_label(m)))
+            .collect();
+        let no_dictionaries = self.dictionaries.as_ref().is_some_and(Vec::is_empty);
+        let (v2, v3, v4) = (view.clone(), view.clone(), view.clone());
+        let text = group(t("settings.editor.text"), None, cx)
             .child(Self::row(
                 t("settings.general.font_size"),
                 None,
@@ -551,7 +775,7 @@ impl SettingsView {
                     .items_center()
                     .child(
                         Button::new("font-dec")
-                            .small()
+                            .fit()
                             .outline()
                             .label("A−")
                             .on_click(cx.listener(|v, _, window, cx| {
@@ -568,7 +792,7 @@ impl SettingsView {
                     )
                     .child(
                         Button::new("font-inc")
-                            .small()
+                            .fit()
                             .outline()
                             .label("A+")
                             .on_click(cx.listener(|v, _, window, cx| {
@@ -580,99 +804,7 @@ impl SettingsView {
                 cx,
             ))
             .child(Self::row(
-                t("settings.general.confirm_delete"),
-                None,
-                Switch::new("confirm-delete")
-                    .checked(s.confirm_delete)
-                    .on_click(cx.listener(|v, on: &bool, window, cx| {
-                        let on = *on;
-                        v.set(window, cx, |s| s.confirm_delete = on);
-                    })),
-                cx,
-            ))
-            .when(crate::updater::enabled(), |d| {
-                d.child(Self::row(
-                    t("settings.general.check_updates"),
-                    Some(t("settings.general.check_updates_hint")),
-                    Switch::new("check-updates")
-                        .checked(s.check_for_updates)
-                        .on_click(cx.listener(|v, on: &bool, window, cx| {
-                            let on = *on;
-                            v.set(window, cx, |s| s.check_for_updates = on);
-                        })),
-                    cx,
-                ))
-                .child(
-                    v_flex()
-                        .min_w_0()
-                        .gap(px(6.))
-                        .py(px(6.))
-                        .child(
-                            div()
-                                .text_size(px(14.))
-                                .child(t("settings.general.update_channel")),
-                        )
-                        .child(h_flex().child(Self::choice(
-                            "update-channel",
-                            usize::from(
-                                s.update_channel == notechest_core::UpdateChannel::Prerelease,
-                            ),
-                            vec![
-                                (0, t("settings.general.update_latest")),
-                                (1, t("settings.general.update_prerelease")),
-                            ],
-                            move |i, window, cx| {
-                                channel_view.update(cx, |v, cx| {
-                                    v.set(window, cx, |s| {
-                                        s.update_channel = if i == 0 {
-                                            notechest_core::UpdateChannel::Latest
-                                        } else {
-                                            notechest_core::UpdateChannel::Prerelease
-                                        };
-                                    })
-                                });
-                                crate::updater::check_now(window, cx);
-                            },
-                        )))
-                        .child(hint(t("settings.general.update_channel_hint"), cx)),
-                )
-            })
-            .child(Self::row(
-                t("settings.general.keymap"),
-                Some(t("settings.general.keymap_hint")),
-                Button::new("keymap")
-                    .small()
-                    .outline()
-                    .label(t("settings.open"))
-                    .on_click(self.dispatcher(OpenKeymap, cx)),
-                cx,
-            ))
-            .into_any_element()
-    }
-
-    fn editor(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let s = AppState::user_settings(cx);
-        let view = cx.entity();
-        let lock_options = lock_choices(&AppState::get(cx).app.enabled_lock_modes, false)
-            .into_iter()
-            .map(|m| (m, lock_label(m)))
-            .collect();
-        let dict_langs: Vec<(usize, String)> = self
-            .dictionaries
-            .clone()
-            .unwrap_or_default()
-            .into_iter()
-            .enumerate()
-            .collect();
-        let current_dict = dict_langs
-            .iter()
-            .find(|(_, l)| *l == s.spellcheck_language)
-            .map_or(usize::MAX, |(i, _)| *i);
-        let dl = dict_langs.clone();
-        let (v1, v2, v3, v4) = (view.clone(), view.clone(), view.clone(), view.clone());
-        v_flex()
-            .child(Self::row(
-                t("settings.editor.markdown_shortcuts"),
+                explained(t("settings.editor.markdown_shortcuts"), "markdown"),
                 Some(t("settings.editor.markdown_shortcuts_hint")),
                 Switch::new("md-shortcuts")
                     .checked(s.markdown_shortcuts)
@@ -681,13 +813,18 @@ impl SettingsView {
                         v.set(window, cx, |s| s.markdown_shortcuts = on);
                     })),
                 cx,
-            ))
+            ));
+        let spelling = group(t("settings.editor.spelling"), None, cx)
             .child(Self::row(
-                t("settings.editor.spellcheck"),
-                Some(if dict_langs.is_empty() {
+                explained(t("settings.editor.spellcheck"), "spellcheck"),
+                Some(if no_dictionaries {
                     t("settings.editor.no_dictionaries")
                 } else {
-                    t("settings.editor.spellcheck_hint")
+                    t(if touch::PHONE {
+                        "settings.editor.spellcheck_hint_phone"
+                    } else {
+                        "settings.editor.spellcheck_hint"
+                    })
                 }),
                 Switch::new("spellcheck")
                     .checked(s.spellcheck)
@@ -697,46 +834,16 @@ impl SettingsView {
                     })),
                 cx,
             ))
-            .when(!dict_langs.is_empty(), |d| {
-                d.child(Self::row(
-                    t("settings.editor.spell_language"),
-                    None,
-                    Self::choice(
-                        "dict",
-                        current_dict,
-                        dict_langs.clone(),
-                        move |i, window, cx| {
-                            let lang = dl[i].1.clone();
-                            v1.update(cx, |v, cx| {
-                                v.set(window, cx, |s| s.spellcheck_language = lang)
-                            });
-                        },
-                    ),
-                    cx,
-                ))
-            })
+            .children(self.missing_dictionary(cx))
             .child(Self::row(
-                t("settings.editor.search_scope"),
+                explained(t("settings.editor.spell_language"), "dictionary"),
                 None,
-                Self::choice(
-                    "scope",
-                    s.search_scope,
-                    vec![
-                        (SearchScope::TitleOnly, t("settings.editor.scope_title")),
-                        (
-                            SearchScope::TitleAndContent,
-                            t("settings.editor.scope_content"),
-                        ),
-                        (SearchScope::Everything, t("settings.editor.scope_all")),
-                    ],
-                    move |sc, window, cx| {
-                        v2.update(cx, |v, cx| v.set(window, cx, |s| s.search_scope = sc))
-                    },
-                ),
+                self.spell_languages(&s.spellcheck_language, cx),
                 cx,
-            ))
+            ));
+        let cards = group(t("settings.editor.cards"), None, cx)
             .child(Self::row(
-                t("settings.editor.default_lock"),
+                explained(t("settings.editor.default_lock"), "default_lock"),
                 Some(t("settings.editor.default_lock_hint")),
                 Self::choice(
                     "default-lock",
@@ -749,7 +856,7 @@ impl SettingsView {
                 cx,
             ))
             .child(Self::row(
-                t("settings.editor.history"),
+                explained(t("settings.editor.history"), "history"),
                 Some(t("settings.editor.history_hint")),
                 Self::choice(
                     "history",
@@ -773,40 +880,212 @@ impl SettingsView {
                 ),
                 cx,
             ))
+            .child(Self::row(
+                explained(t("settings.editor.search_scope"), "search_scope"),
+                None,
+                Self::choice(
+                    "scope",
+                    s.search_scope,
+                    vec![
+                        (SearchScope::TitleOnly, t("settings.editor.scope_title")),
+                        (
+                            SearchScope::TitleAndContent,
+                            t("settings.editor.scope_content"),
+                        ),
+                        (SearchScope::Everything, t("settings.editor.scope_all")),
+                    ],
+                    move |sc, window, cx| {
+                        v2.update(cx, |v, cx| v.set(window, cx, |s| s.search_scope = sc))
+                    },
+                ),
+                cx,
+            ));
+        v_flex()
+            .child(text)
+            .child(spelling)
+            .child(cards)
             .into_any_element()
     }
 
+    /// `has_password`: without one there is nothing to unlock.
+    fn biometric(has_password: bool, cx: &App) -> AnyElement {
+        let user = AppState::session(cx).map(|s| s.user.clone());
+        let on = user.as_ref().is_some_and(|u| biometric::is_on(u, cx));
+        let about = if !on && !biometric::available(cx) {
+            "biometric.missing"
+        } else if !on && !has_password {
+            "biometric.no_password"
+        } else if on && AppState::get(cx).app.auth_mode == AuthMode::NoPassword {
+            "biometric.hint_cards"
+        } else if cfg!(target_os = "linux") {
+            "biometric.hint_linux"
+        } else {
+            "biometric.hint"
+        };
+        let id = user.map(|u| u.id.to_string()).unwrap_or_default();
+        Self::row(
+            explained(
+                t_args("biometric.unlock", &[("name", &biometric::name())]),
+                "biometric",
+            ),
+            Some(t(about)),
+            Switch::new("biometric")
+                .checked(on)
+                .disabled(!on && !(has_password && biometric::available(cx)))
+                .on_click(move |on: &bool, window, cx| {
+                    if *on {
+                        biometric::turn_on(window, cx);
+                    } else {
+                        biometric::turn_off(&id, cx);
+                    }
+                }),
+            cx,
+        )
+    }
+
     fn security(&mut self, cx: &mut Context<Self>) -> AnyElement {
-        let s = AppState::user_settings(cx);
+        let asks = AppState::get(cx).app.auth_mode != AuthMode::NoPassword;
+        let (icon, now) = if asks {
+            (IconName::Lock, t("settings.security.now_asks"))
+        } else {
+            (IconName::LockOpen, t("settings.security.now_open"))
+        };
+        v_flex()
+            .pt(px(4.))
+            .child(state(icon, asks, now, cx))
+            .child(self.opening(asks, cx))
+            .child(self.protected_cards(asks, cx))
+            .into_any_element()
+    }
+
+    /// What NoteChest asks for before it opens.
+    fn opening(&mut self, asks: bool, cx: &mut Context<Self>) -> Div {
         let app = AppState::get(cx).app.clone();
-        let admin = Self::is_admin(cx);
-        let view = cx.entity();
-        let (v1, v2, v3) = (view.clone(), view.clone(), view.clone());
+        let several = app.auth_mode == AuthMode::MultiUser;
         let has_lock = AppState::lock_password_hash(cx).is_some();
-        let separate_lock = AppState::session(cx).is_some_and(|s| s.user.lock_hash.is_some());
-        let mut col = v_flex();
-        if app.auth_mode != AuthMode::NoPassword {
+        let secs = AppState::user_settings(cx).auto_lock_secs;
+        let view = cx.entity();
+        let mut col = group(
+            t("settings.security.opening"),
+            Some(t("settings.security.opening_about")),
+            cx,
+        );
+        if Self::is_admin(cx) {
             col = col.child(Self::row(
-                t("settings.security.auto_lock"),
+                explained(t("settings.security.ask"), "ask"),
+                Some(t(if several {
+                    "settings.security.ask_several"
+                } else {
+                    "settings.security.ask_about"
+                })),
+                Switch::new("ask-password")
+                    .checked(asks)
+                    .disabled(several)
+                    .on_click(cx.listener(|v, on: &bool, window, cx| {
+                        let mode = if *on {
+                            AuthMode::SingleUser
+                        } else {
+                            AuthMode::NoPassword
+                        };
+                        v.choose_auth_mode(mode, window, cx);
+                    })),
+                cx,
+            ));
+        }
+        if asks {
+            col = col.child(Self::row(
+                t("settings.security.password"),
+                None,
+                self.password_button("change-pw", Secret::Login, true, cx),
+                cx,
+            ));
+        }
+        // For the cards only, it is with them.
+        if asks || !has_lock {
+            col = col.child(Self::biometric(asks, cx));
+        }
+        if asks {
+            col = col.child(Self::row(
+                explained(t("settings.security.auto_lock"), "auto_lock"),
                 Some(t("settings.security.auto_lock_hint")),
                 Self::choice(
                     "auto-lock",
-                    s.auto_lock_secs,
+                    secs,
                     AUTO_LOCK
                         .iter()
                         .map(|n| (*n, Self::duration_label(*n)))
                         .collect(),
                     move |n, window, cx| {
-                        v1.update(cx, |v, cx| v.set(window, cx, |s| s.auto_lock_secs = n))
+                        view.update(cx, |v, cx| v.set(window, cx, |s| s.auto_lock_secs = n))
                     },
                 ),
                 cx,
             ));
         }
+        if Self::is_admin(cx) {
+            col = col.child(Self::row(
+                explained(t("settings.security.several"), "several"),
+                Some(t("wizard.security.multi_desc")),
+                Switch::new("several-users")
+                    .checked(several)
+                    .on_click(cx.listener(|v, on: &bool, window, cx| {
+                        let mode = if *on {
+                            AuthMode::MultiUser
+                        } else {
+                            AuthMode::SingleUser
+                        };
+                        v.choose_auth_mode(mode, window, cx);
+                    })),
+                cx,
+            ));
+            if several {
+                col = col.child(Self::row(
+                    explained(t("wizard.security.allow_registration"), "registration"),
+                    None,
+                    Switch::new("allow-registration")
+                        .checked(app.allow_registration)
+                        .on_click(cx.listener(|v, on: &bool, _, cx| {
+                            let on = *on;
+                            v.set_app(cx, |a| a.allow_registration = on);
+                        })),
+                    cx,
+                ));
+            }
+        }
+        col.child(error(self.auth_error.as_ref(), cx))
+    }
+
+    /// The cards that stay closed with NoteChest open.
+    fn protected_cards(&mut self, asks: bool, cx: &mut Context<Self>) -> Div {
+        let s = AppState::user_settings(cx);
+        let app = AppState::get(cx).app.clone();
+        let has_lock = AppState::lock_password_hash(cx).is_some();
+        let separate = AppState::session(cx).is_some_and(|s| s.user.lock_hash.is_some());
+        let (v1, v2) = (cx.entity(), cx.entity());
+        let about = match (asks, separate) {
+            _ if !has_lock => "settings.security.cards_password_none",
+            (false, _) => "settings.security.cards_password_set",
+            (true, true) => "settings.security.cards_password_own",
+            (true, false) => "settings.security.cards_password_same",
+        };
+        let mut col = group(
+            explained(t("settings.security.cards"), "protected"),
+            Some(t("settings.security.cards_about")),
+            cx,
+        )
+        .child(Self::row(
+            explained(t("settings.security.cards_password"), "cards_password"),
+            Some(t(about)),
+            self.password_button("change-lock-pw", Secret::Lock, !asks || separate, cx),
+            cx,
+        ));
+        if !asks && has_lock {
+            col = col.child(Self::biometric(true, cx));
+        }
         col = col
             .child(Self::row(
-                t("settings.security.relock"),
-                Some(t("settings.security.relock_hint")),
+                explained(t("settings.security.close_again"), "close_again"),
+                Some(t("settings.security.close_again_about")),
                 Self::choice(
                     "relock",
                     s.relock_card_secs,
@@ -815,139 +1094,183 @@ impl SettingsView {
                         .map(|n| (*n, Self::duration_label(*n)))
                         .collect(),
                     move |n, window, cx| {
-                        v2.update(cx, |v, cx| v.set(window, cx, |s| s.relock_card_secs = n))
+                        v1.update(cx, |v, cx| v.set(window, cx, |s| s.relock_card_secs = n))
                     },
                 ),
                 cx,
             ))
             .child(Self::row(
-                t("settings.security.mask"),
-                Some(t("settings.security.mask_hint")),
+                explained(t("settings.security.letters"), "letters"),
+                Some(t("settings.security.letters_about")),
                 Self::choice(
                     "mask",
                     s.mask_visible_chars,
                     (0..=6).map(|n| (n, n.to_string())).collect(),
                     move |n, window, cx| {
-                        v3.update(cx, |v, cx| v.set(window, cx, |s| s.mask_visible_chars = n))
+                        v2.update(cx, |v, cx| v.set(window, cx, |s| s.mask_visible_chars = n))
                     },
                 ),
                 cx,
             ));
-        if admin {
-            let modes = [
-                (AuthMode::NoPassword, "wizard.security.none"),
-                (AuthMode::SingleUser, "wizard.security.single"),
-                (AuthMode::MultiUser, "wizard.security.multi"),
-            ];
-            let mut row = h_flex().gap(px(6.));
-            for (mode, key) in modes {
-                let current = app.auth_mode == mode;
-                row = row.child(
-                    Button::new(SharedString::from(format!("auth-{key}")))
-                        .small()
-                        .label(t(key))
-                        .when(current, |b| b.primary())
-                        .when(!current, |b| b.outline())
-                        .on_click(
-                            cx.listener(move |v, _, window, cx| v.set_auth_mode(mode, window, cx)),
-                        ),
-                );
-            }
-            col = col
-                .child(section(t("settings.security.auth_mode"), cx))
-                .child(hint(t("settings.security.auth_mode_hint"), cx))
-                .child(div().pt(px(4.)).child(row))
-                .child(error(self.auth_error.as_ref(), cx));
-            col = col.child(section(t("settings.security.lock_modes"), cx));
-            for m in PROTECTIONS {
-                let on = app.enabled_lock_modes.contains(&m);
-                col = col.child(
-                    Checkbox::new(SharedString::from(format!("enabled-{}", m.as_str())))
-                        .label(lock_label(m))
-                        .checked(on)
-                        .on_click(cx.listener(move |v, checked: &bool, _, cx| {
-                            let checked = *checked;
-                            v.set_app(cx, |a| {
-                                a.enabled_lock_modes.retain(|x| *x != m);
-                                if checked {
-                                    a.enabled_lock_modes.push(m);
-                                }
-                            });
-                        })),
-                );
-            }
-            if app.auth_mode == AuthMode::MultiUser {
-                col = col.child(
-                    Checkbox::new("allow-registration")
-                        .label(t("wizard.security.allow_registration"))
-                        .checked(app.allow_registration)
-                        .on_click(cx.listener(|v, on: &bool, _, cx| {
-                            let on = *on;
-                            v.set_app(cx, |a| a.allow_registration = on);
-                        })),
-                );
-            }
+        if !Self::is_admin(cx) {
+            return col;
         }
-        if app.auth_mode != AuthMode::NoPassword {
-            col = col
-                .child(section(t("settings.security.change_password"), cx))
-                .child(hint(t("settings.security.password_hint"), cx))
-                .child(
-                    h_flex()
-                        .gap(px(8.))
-                        .pt(px(6.))
-                        .child(div().flex_1().child(Input::new(&self.current_pw)))
-                        .child(div().flex_1().child(Input::new(&self.new_pw)))
-                        .child(div().flex_1().child(Input::new(&self.confirm_pw))),
-                )
-                .child(error(self.pw_error.as_ref(), cx))
-                .child(
-                    h_flex().justify_end().child(
-                        Button::new("change-pw")
-                            .small()
-                            .primary()
-                            .loading(self.pw_busy)
-                            .label(t("settings.security.save_password"))
-                            .on_click(cx.listener(|v, _, window, cx| {
-                                v.change_secret(Secret::Login, window, cx)
-                            })),
-                    ),
-                );
+        col = col.child(group(
+            explained(t("settings.security.kinds"), "kinds"),
+            Some(t("settings.security.kinds_about")),
+            cx,
+        ));
+        for m in PROTECTIONS {
+            col = col.child(Self::row(
+                lock_label(m),
+                Some(t(&format!("settings.security.kind.{}", m.as_str()))),
+                Switch::new(SharedString::from(format!("enabled-{}", m.as_str())))
+                    .checked(app.enabled_lock_modes.contains(&m))
+                    .on_click(cx.listener(move |v, on: &bool, _, cx| {
+                        let on = *on;
+                        v.set_app(cx, |a| {
+                            a.enabled_lock_modes.retain(|x| *x != m);
+                            if on {
+                                a.enabled_lock_modes.push(m);
+                            }
+                        });
+                    })),
+                cx,
+            ));
         }
-        let lock_hint = if app.auth_mode == AuthMode::NoPassword {
-            t("settings.security.lock_hint_nopw")
-        } else if separate_lock {
-            t("settings.security.lock_hint_separate")
+        col
+    }
+
+    /// Opens the form of a password. `own`: it is not simply the other one.
+    fn password_button(
+        &self,
+        id: &'static str,
+        which: Secret,
+        own: bool,
+        cx: &mut Context<Self>,
+    ) -> Button {
+        let label = if AppState::lock_password_hash(cx).is_none() {
+            "settings.security.create"
+        } else if own {
+            "settings.security.change"
         } else {
-            t("settings.security.lock_hint_same")
+            "settings.security.use_another"
         };
-        col = col
-            .child(section(t("settings.security.lock_password"), cx))
-            .child(hint(lock_hint, cx))
-            .child(
-                h_flex()
-                    .gap(px(8.))
-                    .pt(px(6.))
-                    .when(has_lock, |d| {
-                        d.child(div().flex_1().child(Input::new(&self.lock_current)))
-                    })
-                    .child(div().flex_1().child(Input::new(&self.lock_new)))
-                    .child(div().flex_1().child(Input::new(&self.lock_confirm))),
-            )
-            .child(error(self.lock_error.as_ref(), cx))
-            .child(
-                h_flex().justify_end().child(
-                    Button::new("change-lock-pw")
-                        .small()
-                        .primary()
-                        .loading(self.pw_busy)
-                        .label(t("settings.security.save_lock_password"))
-                        .on_click(cx.listener(|v, _, window, cx| {
-                            v.change_secret(Secret::Lock, window, cx)
-                        })),
-                ),
+        Button::new(id)
+            .fit()
+            .outline()
+            .label(t(label))
+            .on_click(cx.listener(move |v, _, window, cx| {
+                v.then_ask = None;
+                v.password_form(which, window, cx);
+            }))
+    }
+
+    /// Switch what NoteChest asks for, making up for what is missing.
+    fn choose_auth_mode(&mut self, mode: AuthMode, window: &mut Window, cx: &mut Context<Self>) {
+        if mode == AuthMode::NoPassword {
+            let view = cx.entity();
+            crate::dialogs::confirm(
+                t("settings.security.stop_asking"),
+                t("settings.security.stop_asking_body"),
+                t("settings.security.stop_asking_ok"),
+                window,
+                cx,
+                move |window, cx| {
+                    view.update(cx, |v, cx| {
+                        v.set_auth_mode(AuthMode::NoPassword, window, cx);
+                    });
+                },
             );
-        col.into_any_element()
+        } else if AppState::lock_password_hash(cx).is_none() {
+            // Create it first, and then go on.
+            self.then_ask = Some(mode);
+            self.password_form(Secret::Lock, window, cx);
+        } else {
+            self.set_auth_mode(mode, window, cx);
+        }
+    }
+
+    /// Ask for the passwords that `change_secret` needs.
+    fn password_form(&mut self, which: Secret, window: &mut Window, cx: &mut Context<Self>) {
+        let first = AppState::lock_password_hash(cx).is_none();
+        let asks = AppState::get(cx).app.auth_mode != AuthMode::NoPassword;
+        let separate = AppState::session(cx).is_some_and(|s| s.user.lock_hash.is_some());
+        let inputs = match which {
+            Secret::Login => [&self.current_pw, &self.new_pw, &self.confirm_pw],
+            Secret::Lock => [&self.lock_current, &self.lock_new, &self.lock_confirm],
+        }
+        .map(Entity::clone);
+        for input in &inputs {
+            input.update(cx, |s, cx| s.set_value("", window, cx));
+        }
+        self.pw_error = None;
+        self.lock_error = None;
+        let (title, body) = match which {
+            _ if first && self.then_ask.is_some() => ("create_password", "create_body_opening"),
+            _ if first => ("create_password", "create_body_cards"),
+            Secret::Login if separate => ("change_password", "change_body_opening"),
+            Secret::Login => ("change_password", "change_body_both"),
+            Secret::Lock if !asks => ("change_cards_password", "change_body_cards"),
+            Secret::Lock if separate => ("change_cards_password", "change_body_own"),
+            Secret::Lock => ("change_cards_password", "change_body_same"),
+        };
+        let (title, body) = (
+            t(&format!("settings.security.{title}")),
+            t(&format!("settings.security.{body}")),
+        );
+        let focus = gpui_kit::Focusable::focus_handle(inputs[usize::from(first)].read(cx), cx);
+        let view = cx.entity();
+        window.open_dialog(cx, move |dialog, _, cx| {
+            let [current, new, confirm] = &inputs;
+            let this = view.read(cx);
+            let problem = match which {
+                Secret::Login => &this.pw_error,
+                Secret::Lock => &this.lock_error,
+            };
+            let labels = [
+                "settings.security.current_password",
+                "settings.security.new_password",
+                "wizard.security.confirm",
+            ];
+            let mut form = v_flex()
+                .gap(px(10.))
+                .w_full()
+                .max_w(px(400.))
+                .child(hint(body.clone(), cx));
+            for (input, label) in [current, new, confirm].into_iter().zip(labels) {
+                if first && input == current {
+                    continue;
+                }
+                let input = touch::input(input).mask_toggle();
+                form = form.child(field(t(label), input, cx));
+            }
+            let view = view.clone();
+            dialog
+                .title(title.clone())
+                .child(form.child(error(problem.as_ref(), cx)))
+                .button_props(
+                    DialogButtonProps::default()
+                        .ok_text(t("settings.security.save_password"))
+                        .cancel_text(t("common.cancel"))
+                        .show_cancel(true),
+                )
+                .footer(crate::dialogs::footer(
+                    t("settings.security.save_password"),
+                    false,
+                ))
+                .on_ok(move |_, window, cx| {
+                    view.update(cx, |v, cx| {
+                        if !v.pw_busy {
+                            v.change_secret(which, window, cx);
+                        }
+                    });
+                    // It closes once the password is changed.
+                    false
+                })
+        });
+        // After opening: the dialog takes the focus for itself.
+        focus.focus(window, cx);
     }
 
     /// Change the sign-in password (`Secret::Login`) or the lock password that
@@ -1038,6 +1361,20 @@ impl SettingsView {
                 this.pw_busy = false;
                 match result {
                     Ok(user) => {
+                        window.close_dialog(cx);
+                        window.push_notification(
+                            Notification::success(t("settings.security.password_saved")),
+                            cx,
+                        );
+                        // What the system keeps is the old one.
+                        if biometric::is_on(&user, cx) {
+                            biometric::turn_off(&user.id.to_string(), cx);
+                            let name = biometric::name();
+                            window.push_notification(
+                                Notification::info(t_args("biometric.again", &[("name", &name)])),
+                                cx,
+                            );
+                        }
                         AppState::refresh_user(cx, user);
                         let inputs = match which {
                             Secret::Login => [&this.current_pw, &this.new_pw, &this.confirm_pw],
@@ -1048,10 +1385,9 @@ impl SettingsView {
                         for input in inputs {
                             input.update(cx, |s, cx| s.set_value("", window, cx));
                         }
-                        window.push_notification(
-                            Notification::success(t("settings.security.password_saved")),
-                            cx,
-                        );
+                        if let Some(mode) = this.then_ask.take() {
+                            this.set_auth_mode(mode, window, cx);
+                        }
                     }
                     Err(e) => match which {
                         Secret::Login => this.pw_error = Some(e.to_string().into()),
@@ -1103,8 +1439,7 @@ impl SettingsView {
                 db.set_lock_hash(user_id, hash.as_deref())?;
                 db.set_password_hash(user_id, None)?;
             } else if from_none {
-                db.set_password_hash(user_id, hash.as_deref())?;
-                db.set_lock_hash(user_id, None)?;
+                lock_to_sign_in(&db, user_id, hash.as_deref())?;
             }
             anyhow::Ok(db.user(user_id)?)
         });
@@ -1158,7 +1493,7 @@ impl SettingsView {
                     .when(!is_me, |d| {
                         d.child(
                             Button::new(SharedString::from(format!("del-{id}")))
-                                .small()
+                                .fit()
                                 .ghost()
                                 .danger()
                                 .label(t("settings.users.delete"))
@@ -1172,15 +1507,15 @@ impl SettingsView {
         v_flex()
             .gap(px(8.))
             .child(list)
-            .child(section(t("settings.users.add"), cx))
+            .child(group(t("settings.users.add"), None, cx))
             .child(
-                h_flex()
+                side_by_side()
                     .gap(px(8.))
-                    .child(div().flex_1().child(Input::new(&self.new_user)))
-                    .child(div().flex_1().child(Input::new(&self.new_user_pw)))
+                    .child(share().child(touch::input(&self.new_user)))
+                    .child(share().child(touch::input(&self.new_user_pw)))
                     .child(
                         Button::new("add-user")
-                            .small()
+                            .fit()
                             .primary()
                             .label(t("settings.users.create"))
                             .on_click(cx.listener(|v, _, window, cx| v.add_user(window, cx))),
@@ -1248,157 +1583,189 @@ impl SettingsView {
         );
     }
 
+    /// Copies of the cards, and the files they are in.
     fn data(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let paths = AppState::get(cx).paths.clone();
-        let local = crate::local_config::LocalPreferences::snapshot(cx);
-        let admin = AppState::session(cx).is_some_and(|s| s.user.is_admin);
+        let admin = Self::is_admin(cx);
+        let export = group(
+            explained(t("settings.data.export"), "export"),
+            Some(t("settings.data.export_hint")),
+            cx,
+        )
+        .child(Self::export_buttons());
+        let origin = match paths.origin {
+            crate::paths::DataOrigin::Portable => t("settings.data.portable"),
+            crate::paths::DataOrigin::Moved => t("settings.data.moved"),
+            crate::paths::DataOrigin::CommandLine => t("settings.data.command_line"),
+            crate::paths::DataOrigin::Standard => t("settings.data.standard"),
+        };
+        // Apps on a phone keep their data where nobody else can look.
+        let place = if touch::PHONE {
+            group(
+                explained(t("settings.data.where"), "where"),
+                Some(t("settings.data.phone")),
+                cx,
+            )
+        } else {
+            let mut buttons = vec![
+                Button::new("open-folder")
+                    .fit()
+                    .outline()
+                    .label(t("settings.open"))
+                    .on_click(self.dispatcher(OpenDataFolder, cx))
+                    .into_any_element(),
+            ];
+            if admin && paths.movable() {
+                buttons.push(
+                    Button::new("move-data")
+                        .fit()
+                        .outline()
+                        .label(t("data_operations.move_button"))
+                        .tooltip(t("data_operations.move_tooltip"))
+                        .on_click(|_, window, cx| crate::data_operations::move_data(window, cx))
+                        .into_any_element(),
+                );
+            }
+            group(
+                explained(t("settings.data.where"), "where"),
+                Some(t("settings.data.files")),
+                cx,
+            )
+            .child(setting_wide(
+                paths.root.display().to_string(),
+                Some(origin),
+                buttons,
+                cx,
+            ))
+            .when(admin, |d| {
+                d.child(Self::row(
+                    explained(t("settings.data.portable_copy"), "portable_copy"),
+                    Some(t("settings.data.portable_copy_about")),
+                    Button::new("create-portable")
+                        .fit()
+                        .outline()
+                        .label(t("settings.data.portable_copy_make"))
+                        .on_click(|_, window, cx| {
+                            crate::data_operations::create_portable(window, cx)
+                        }),
+                    cx,
+                ))
+            })
+        };
+        let bin = group(t("nav.recycle_bin"), None, cx).child(Self::row(
+            explained(t("recycle.empty"), "empty_bin"),
+            Some(t("settings.data.empty_about")),
+            Button::new("empty-bin")
+                .fit()
+                .danger()
+                .label(t("settings.data.empty"))
+                .on_click(self.dispatcher(EmptyRecycleBin, cx)),
+            cx,
+        ));
         v_flex()
-            .gap(px(4.))
-            .child(field(
-                t("settings.data.location"),
-                div()
-                    .text_size(px(13.))
-                    .child(paths.root.display().to_string()),
-                cx,
-            ))
-            .child(hint(
-                match paths.origin {
-                    crate::paths::DataOrigin::Portable => t("settings.data.portable"),
-                    crate::paths::DataOrigin::Moved => t("settings.data.moved"),
-                    crate::paths::DataOrigin::CommandLine => t("settings.data.command_line"),
-                    crate::paths::DataOrigin::Standard => t("settings.data.standard"),
-                },
-                cx,
-            ))
-            .child(hint(t("settings.data.files"), cx))
-            .child(
-                h_flex()
-                    .gap(px(8.))
-                    .pt(px(8.))
-                    .flex_wrap()
-                    .child(
-                        Button::new("open-folder")
-                            .small()
-                            .outline()
-                            .label(t("menu.open_data_folder"))
-                            .on_click(self.dispatcher(OpenDataFolder, cx)),
-                    )
-                    .when(admin && paths.movable(), |d| {
-                        d.child(
-                            Button::new("move-data")
-                                .small()
-                                .outline()
-                                .label(t("data_operations.move_button"))
-                                .tooltip(t("data_operations.move_tooltip"))
-                                .on_click(|_, window, cx| {
-                                    crate::data_operations::move_data(window, cx)
-                                }),
-                        )
-                    })
-                    .when(admin, |d| {
-                        d.child(
-                            Button::new("backup")
-                                .small()
-                                .outline()
-                                .label(t("menu.backup"))
-                                .on_click(self.dispatcher(BackupNow, cx)),
-                        )
-                    }),
-            )
-            .when(admin, |d| Self::backup_settings(d, local, cx))
-            .child(section(t("settings.data.export"), cx))
-            .child(hint(t("settings.data.export_hint"), cx))
-            .child(Self::export_buttons())
-            .child(section(t("nav.recycle_bin"), cx))
-            .child(
-                h_flex().pt(px(4.)).child(
-                    Button::new("empty-bin")
-                        .small()
-                        .danger()
-                        .label(t("recycle.empty"))
-                        .on_click(self.dispatcher(EmptyRecycleBin, cx)),
-                ),
-            )
+            .when(admin, |d| d.child(self.backups(cx)))
+            .child(export)
+            .child(place)
+            .child(bin)
             .into_any_element()
     }
 
-    /// Backup location, schedule, retention, restore and portable copy (admins only).
-    fn backup_settings(d: Div, local: LocalConfig, cx: &App) -> Div {
-        d.child(section(t("data_operations.backups"), cx))
-            .child(hint(local.backup_directory.display().to_string(), cx))
-            .child(
-                h_flex()
-                    .gap(px(8.))
-                    .flex_wrap()
-                    .child(
-                        Button::new("backup-directory")
-                            .small()
-                            .outline()
-                            .label(t("data_operations.choose_backup"))
-                            .on_click(|_, window, cx| {
-                                crate::data_operations::choose_backup_folder(window, cx)
-                            }),
-                    )
-                    .child(
-                        Button::new("open-backups")
-                            .small()
-                            .outline()
-                            .label(t("data_operations.open_backup"))
-                            .on_click(|_, window, cx| {
-                                crate::data_operations::open_backup_folder(window, cx)
-                            }),
-                    )
-                    .child(
-                        Button::new("reset-backups")
-                            .small()
-                            .outline()
-                            .label(t("data_operations.default_backup"))
-                            .on_click(|_, _, cx| {
-                                crate::local_config::LocalPreferences::change(cx, |s| {
-                                    s.backup_directory = "backups".into()
-                                })
-                            }),
-                    ),
-            )
-            .child(Self::row(
-                t("data_operations.daily"),
-                Some(t("data_operations.daily_hint")),
-                Switch::new("daily-backup")
-                    .checked(local.daily_backup)
-                    .on_click(|on, _, cx| {
-                        crate::local_config::LocalPreferences::change(cx, |s| s.daily_backup = *on);
-                    }),
-                cx,
-            ))
-            .child(Self::row(
-                t("data_operations.retention"),
+    /// Backups of the whole collection: when, where, how many, and going back to one.
+    fn backups(&self, cx: &App) -> Div {
+        let local = crate::local_config::LocalPreferences::snapshot(cx);
+        let usual = local.backup_directory == std::path::Path::new("backups");
+        let now = Button::new("backup")
+            .fit()
+            .outline()
+            .label(t("settings.data.backup_make"))
+            .on_click(self.dispatcher(BackupNow, cx))
+            .into_any_element();
+        let save = Button::new("save-backup")
+            .fit()
+            .outline()
+            .label(t("data_operations.save_copy"))
+            .on_click(|_, window, cx| crate::data_operations::save_copy(window, cx))
+            .into_any_element();
+        group(
+            t("settings.data.backups"),
+            Some(t("settings.data.backups_about")),
+            cx,
+        )
+        .child(Self::row(
+            explained(t("data_operations.daily"), "daily"),
+            Some(t("settings.data.daily_about")),
+            Switch::new("daily-backup")
+                .checked(local.daily_backup)
+                .on_click(|on, _, cx| {
+                    crate::local_config::LocalPreferences::change(cx, |s| s.daily_backup = *on);
+                }),
+            cx,
+        ))
+        .when(local.daily_backup, |d| {
+            d.child(Self::row(
+                explained(t("data_operations.retention"), "retention"),
                 None,
                 Self::retention_stepper(local.keep_automatic),
                 cx,
             ))
-            .when_some(local.last_result, |d, result| d.child(hint(result, cx)))
-            .child(hint(t("data_operations.contents"), cx))
-            .child(
-                h_flex()
-                    .gap(px(8.))
-                    .flex_wrap()
-                    .child(
-                        Button::new("restore-backup")
-                            .small()
-                            .outline()
-                            .label(t("data_operations.restore"))
-                            .on_click(|_, window, cx| crate::data_operations::restore(window, cx)),
-                    )
-                    .child(
-                        Button::new("create-portable")
-                            .small()
-                            .outline()
-                            .label(t("data_operations.portable"))
-                            .on_click(|_, window, cx| {
-                                crate::data_operations::create_portable(window, cx)
-                            }),
-                    ),
-            )
+        })
+        .child(setting_wide(
+            explained(t("settings.data.backup_now"), "backup_now"),
+            local.last_result,
+            std::iter::once(now).chain(touch::PHONE.then_some(save)),
+            cx,
+        ))
+        .child(Self::row(
+            explained(t("settings.data.restore"), "restore"),
+            Some(t("settings.data.restore_about")),
+            Button::new("restore-backup")
+                .fit()
+                .outline()
+                .label(t("settings.data.restore_choose"))
+                .on_click(|_, window, cx| crate::data_operations::restore(window, cx)),
+            cx,
+        ))
+        // On a phone they stay with the data: it has no folders to choose.
+        .when(!touch::PHONE, |d| {
+            d.child(setting_wide(
+                explained(t("settings.data.backup_folder"), "backup_folder"),
+                Some(if usual {
+                    t("settings.data.backup_folder_usual")
+                } else {
+                    local.backup_directory.display().to_string()
+                }),
+                Self::backup_folder_buttons(usual),
+                cx,
+            ))
+        })
+    }
+
+    /// Where the backups go. `usual`: with the data, as at first.
+    fn backup_folder_buttons(usual: bool) -> Vec<AnyElement> {
+        let open = Button::new("open-backups")
+            .fit()
+            .outline()
+            .label(t("settings.open"))
+            .on_click(|_, window, cx| crate::data_operations::open_backup_folder(window, cx));
+        let change = Button::new("backup-directory")
+            .fit()
+            .outline()
+            .label(t("settings.data.change_folder"))
+            .on_click(|_, window, cx| crate::data_operations::choose_backup_folder(window, cx));
+        let mut buttons = vec![open.into_any_element(), change.into_any_element()];
+        if !usual {
+            let reset = Button::new("reset-backups")
+                .fit()
+                .outline()
+                .label(t("data_operations.default_backup"))
+                .on_click(|_, _, cx| {
+                    crate::local_config::LocalPreferences::change(cx, |s| {
+                        s.backup_directory = "backups".into()
+                    })
+                });
+            buttons.push(reset.into_any_element());
+        }
+        buttons
     }
 
     /// − / count / + for how many automatic backups to keep.
@@ -1407,7 +1774,7 @@ impl SettingsView {
             .gap(px(8.))
             .child(
                 Button::new("retention-minus")
-                    .small()
+                    .fit()
                     .outline()
                     .label("−")
                     .on_click(|_, _, cx| {
@@ -1419,7 +1786,7 @@ impl SettingsView {
             .child(div().child(keep.to_string()))
             .child(
                 Button::new("retention-plus")
-                    .small()
+                    .fit()
                     .outline()
                     .label("+")
                     .on_click(|_, _, cx| {
@@ -1433,11 +1800,12 @@ impl SettingsView {
     /// One button per export format, each exporting every card.
     fn export_buttons() -> Div {
         h_flex()
+            .flex_wrap()
             .gap(px(8.))
             .pt(px(4.))
             .child(
                 Button::new("export-md")
-                    .small()
+                    .fit()
                     .outline()
                     .label(t("export.markdown"))
                     .on_click(|_, window, cx| {
@@ -1446,21 +1814,21 @@ impl SettingsView {
             )
             .child(
                 Button::new("export-html")
-                    .small()
+                    .fit()
                     .outline()
                     .label(t("export.html"))
                     .on_click(|_, window, cx| export_all(crate::export::Format::Html, window, cx)),
             )
             .child(
                 Button::new("export-pdf")
-                    .small()
+                    .fit()
                     .outline()
                     .label(t("export.pdf"))
                     .on_click(|_, window, cx| export_all(crate::export::Format::Pdf, window, cx)),
             )
             .child(
                 Button::new("export-json")
-                    .small()
+                    .fit()
                     .outline()
                     .label(t("export.json"))
                     .on_click(|_, window, cx| export_all(crate::export::Format::Json, window, cx)),
@@ -1515,12 +1883,20 @@ impl Render for SettingsView {
                         IconName::Bot,
                         t("settings.tab.ai_assistant"),
                     ),
-                    (Tab_::Mcp, IconName::KeyRound, t("settings.tab.mcp")),
-                ],
+                ]
+                .into_iter()
+                // Other programs of the same computer: a phone has none.
+                .chain(
+                    (!touch::PHONE).then(|| (Tab_::Mcp, IconName::KeyRound, t("settings.tab.mcp"))),
+                )
+                .collect(),
             ),
             (
-                t("settings.group.data"),
-                vec![(Tab_::Data, IconName::Inbox, t("settings.tab.data"))],
+                t("settings.group.cards"),
+                vec![
+                    (Tab_::Sync, IconName::ArrowDownUp, t("settings.tab.sync")),
+                    (Tab_::Data, IconName::Inbox, t("settings.tab.backups")),
+                ],
             ),
         ];
         if notechest_telemetry::available() {
@@ -1536,14 +1912,22 @@ impl Render for SettingsView {
                 .push((Tab_::Users, IconName::Users, t("settings.tab.users")));
         }
         let th = cx.theme();
+        let narrow = touch::compact();
         let mut nav = v_flex()
-            .w(px(210.))
-            .flex_shrink_0()
-            .h_full()
+            .id("settings-nav")
+            .map(|d| {
+                if narrow {
+                    d.size_full().px(px(8.)).overflow_y_scroll()
+                } else {
+                    d.w(px(210.))
+                        .flex_shrink_0()
+                        .h_full()
+                        .pr(px(10.))
+                        .border_r_1()
+                }
+            })
             .py(px(6.))
-            .pr(px(10.))
             .gap(px(2.))
-            .border_r_1()
             .border_color(th.border);
         let mut title = String::new();
         for (group, items) in groups {
@@ -1552,9 +1936,10 @@ impl Render for SettingsView {
                     .px(px(10.))
                     .pt(px(10.))
                     .pb(px(2.))
-                    .text_size(px(11.))
+                    .text_size(touch::text(11.))
                     .text_color(th.muted_foreground)
-                    .child(group.to_uppercase()),
+                    .font_weight(gpui_kit::FontWeight::SEMIBOLD)
+                    .child(group),
             );
             for (tab, icon, label) in items {
                 let active = self.tab == tab;
@@ -1567,10 +1952,11 @@ impl Render for SettingsView {
                         .gap(px(8.))
                         .px(px(10.))
                         .py(px(6.))
+                        .when(touch::touch(), |d| d.min_h(px(touch::TOUCH)))
                         .rounded(px(6.))
                         .cursor_pointer()
-                        .text_size(px(13.))
-                        .when(active, |d| {
+                        .text_size(px(if narrow { 15. } else { 13. }))
+                        .when(active && !narrow, |d| {
                             d.bg(th.accent).font_weight(gpui_kit::FontWeight::MEDIUM)
                         })
                         .hover(|d| d.bg(th.accent.opacity(0.6)))
@@ -1584,6 +1970,9 @@ impl Render for SettingsView {
                 );
             }
         }
+        if narrow && !self.inside {
+            return screen(t("settings.title"), nav, cx).into_any_element();
+        }
         let body = match self.tab {
             Tab_::General => self.general(cx),
             Tab_::Editor => self.editor(cx),
@@ -1591,8 +1980,21 @@ impl Render for SettingsView {
             Tab_::Diagnostics => crate::telemetry::settings_section(cx),
             Tab_::Users => self.users(cx),
             Tab_::AiServices | Tab_::AiAssistant | Tab_::Mcp => self.ai.clone().into_any_element(),
+            Tab_::Sync => self.sync.clone().into_any_element(),
             Tab_::Data => self.data(cx),
         };
+        if narrow {
+            let body = div()
+                .id("settings-body")
+                .track_scroll(&self.scroll)
+                .size_full()
+                .overflow_y_scroll()
+                .px(px(16.))
+                .pt(px(8.))
+                .pb(px(24.))
+                .child(body);
+            return screen(title, reveal(&self.scroll, body), cx).into_any_element();
+        }
         let height = (window.viewport_size().height * 0.8).clamp(px(420.), px(760.));
         h_flex()
             .h(height)
@@ -1614,6 +2016,7 @@ impl Render for SettingsView {
                     .child(
                         div()
                             .id("settings-body")
+                            .track_scroll(&self.scroll)
                             .flex_1()
                             .min_h_0()
                             .overflow_y_scroll()
@@ -1621,5 +2024,6 @@ impl Render for SettingsView {
                             .child(body),
                     ),
             )
+            .into_any_element()
     }
 }

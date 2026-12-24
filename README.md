@@ -26,7 +26,7 @@ the [Zed](https://zed.dev) editor.
 - Recycle bin, themes, configurable keyboard shortcuts and a command palette.
 - Export to Markdown, HTML, PDF and JSON.
 - Portable mode, so you can carry your cards on a USB drive.
-- Share cards with other users (view or edit); every user has their own lock password and keys.
+- Share cards with other users (view or edit); every user has their own card password and keys.
 - Optional AI assistant with your own cloud or local AI (OpenAI, Claude, Gemini, Ollama, LM Studio
   and more): search, rewrite, format, tag and reorder cards by chat. Hidden until you set it up.
 - Built-in MCP server and API keys, so AI apps like Claude or Cursor can use your cards; every AI
@@ -80,7 +80,7 @@ also offers a portable folder for a USB drive or OneDrive. To prepare one from P
 & ([scriptblock]::Create((irm https://raw.githubusercontent.com/FittyAr/NoteChest/main/install.ps1))) -Portable -Destination "E:\NoteChest"
 ```
 
-To include your existing collection, use Settings → Data → Create portable copy as an
+To include your existing collection, use Settings → Backups and files → Take it on a USB drive as an
 administrator. The ZIP download remains available. Close NoteChest and finish OneDrive
 synchronization before opening the portable folder on another computer.
 
@@ -89,6 +89,13 @@ synchronization before opening the portable folder on another computer.
 ```powershell
 winget install FittyAr.NoteChest
 ```
+
+**Android (preview)**
+
+For Android 8 or later on 64-bit ARM phones: download `NoteChest-<version>-android-arm64.apk` from the
+[releases](https://github.com/FittyAr/NoteChest/releases) and open it on the phone, which asks once
+for permission to install apps from your browser. It does not update itself: install the new file
+over the old one, and your cards stay. The Google Play version is coming.
 
 `.deb`, `.rpm`, AppImage and the Inno Setup installer are attached to every
 [release](https://github.com/FittyAr/NoteChest/releases). Microsoft Store and Linux repositories

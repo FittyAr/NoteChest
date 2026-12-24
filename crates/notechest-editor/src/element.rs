@@ -4,11 +4,11 @@ use std::ops::Range;
 
 use gpui_kit::{
     App, AvailableSpace, Bounds, Element, ElementId, Entity, FontStyle, FontWeight,
-    GlobalElementId, Hsla, InspectorElementId, IntoElement, LayoutId, Pixels, SharedString,
-    StrikethroughStyle, Style, TextAlign, TextRun, UnderlineStyle, Window, WrappedLine, fill, font,
-    px, size,
+    GlobalElementId, Hsla, InspectorElementId, IntoElement, LayoutId, Pixels, Role, SharedString,
+    StrikethroughStyle, Style, TextAlign, TextRun, UnderlineStyle, Window, WrappedLine, accesskit,
+    fill, font, px, size,
 };
-use notechest_doc::{RichText, Style as RunStyle};
+use notechest_doc::{BlockKind, RichText, Style as RunStyle};
 
 use crate::editor::RichEditor;
 use crate::layout::SlotLayout;
@@ -36,6 +36,37 @@ pub struct SlotStyle {
     pub strike: bool,
     pub align: TextAlign,
     pub placeholder: Option<SharedString>,
+    /// What a screen reader announces the slot as.
+    pub access: Access,
+}
+
+/// A slot's place in the accessibility tree.
+#[derive(Clone, Debug)]
+pub struct Access {
+    pub role: Role,
+    pub level: Option<usize>,
+    /// Read before the text, e.g. the number of a list item.
+    pub prefix: String,
+}
+
+impl Access {
+    /// `number` is the block's position when it is a numbered list item.
+    pub fn of(kind: &BlockKind, number: Option<usize>) -> Self {
+        Self {
+            role: match kind {
+                BlockKind::Heading(_) => Role::Heading,
+                BlockKind::Quote => Role::Blockquote,
+                BlockKind::Code { .. } => Role::Code,
+                kind if kind.is_list() => Role::ListItem,
+                _ => Role::Paragraph,
+            },
+            level: match kind {
+                BlockKind::Heading(level) => Some((*level).into()),
+                _ => None,
+            },
+            prefix: number.map(|n| format!("{n}. ")).unwrap_or_default(),
+        }
+    }
 }
 
 pub struct SlotElement {
@@ -212,7 +243,20 @@ impl Element for SlotElement {
     type PrepaintState = Prepaint;
 
     fn id(&self) -> Option<ElementId> {
-        None
+        let Slot { block, row, col } = self.slot;
+        Some(ElementId::Name(format!("slot-{block}-{row}-{col}").into()))
+    }
+
+    fn a11y_role(&self) -> Option<Role> {
+        Some(self.style.access.role)
+    }
+
+    fn write_a11y_info(&self, node: &mut accesskit::Node) {
+        let access = &self.style.access;
+        node.set_label(format!("{}{}", access.prefix, self.text.text));
+        if let Some(level) = access.level {
+            node.set_level(level);
+        }
     }
 
     fn source_location(&self) -> Option<&'static core::panic::Location<'static>> {
@@ -372,14 +416,15 @@ impl Element for SlotElement {
             .editor
             .update(cx, |editor, _| editor.store_layout(slot, layout));
         if refresh {
-            window.refresh();
+            // GPUI ignores `refresh` while painting; ask again once this frame is done.
+            window.defer(cx, |window, _| window.refresh());
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::parse_hex;
+    use super::*;
 
     #[test]
     fn hex_colors() {
@@ -387,5 +432,15 @@ mod tests {
         assert!(parse_hex("#f00").is_some());
         assert!(parse_hex("red").is_none());
         assert!(parse_hex("#12345").is_none());
+    }
+
+    #[test]
+    fn blocks_describe_themselves_to_screen_readers() {
+        let heading = Access::of(&BlockKind::Heading(2), None);
+        assert_eq!((heading.role, heading.level), (Role::Heading, Some(2)));
+        let item = Access::of(&BlockKind::NumberedList, Some(3));
+        assert_eq!((item.role, item.prefix.as_str()), (Role::ListItem, "3. "));
+        let text = Access::of(&BlockKind::Paragraph, None);
+        assert_eq!((text.role, text.level), (Role::Paragraph, None));
     }
 }

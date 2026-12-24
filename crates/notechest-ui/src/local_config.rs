@@ -1,5 +1,7 @@
 //! Device/storage preferences, deliberately independent of the restored database.
 
+use notechest_devices::{SyncDav, SyncFolder, SyncLan};
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -96,6 +98,18 @@ pub(crate) struct LocalConfig {
     pub keep_automatic: usize,
     pub last_automatic: Option<i64>,
     pub last_result: Option<String>,
+    pub sync: Option<SyncFolder>,
+    pub sync_dav: Option<SyncDav>,
+    pub sync_lan: Option<SyncLan>,
+    /// A backup was restored: ask before syncing, which would undo it.
+    pub sync_restored: bool,
+    /// What to do when the devices are not found because Tailscale is off.
+    pub when_tailscale_off: crate::vpn::WhenOff,
+    /// Who unlocks with a fingerprint or a face, by user id.
+    pub biometric: BTreeMap<String, crate::biometric::Enrolled>,
+    /// The language chosen by who signed in last (empty: the one of the system), for the
+    /// screens that come before signing in.
+    pub language: String,
 }
 
 impl Default for LocalConfig {
@@ -111,6 +125,13 @@ impl Default for LocalConfig {
             keep_automatic: 10,
             last_automatic: None,
             last_result: None,
+            sync: None,
+            sync_dav: None,
+            sync_lan: None,
+            sync_restored: false,
+            when_tailscale_off: Default::default(),
+            biometric: BTreeMap::new(),
+            language: String::new(),
         }
     }
 }

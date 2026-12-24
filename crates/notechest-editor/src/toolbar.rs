@@ -2,21 +2,19 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::popover::Popover;
-use gpui_kit::component::{
-    ActiveTheme as _, Disableable as _, Selectable as _, Sizable as _, h_flex,
-};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Selectable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Action, AnyElement, App, Context, Entity, FocusHandle, InteractiveElement as _, IntoElement,
-    ParentElement as _, Render, SharedString, StatefulInteractiveElement as _, Styled as _,
+    ParentElement as _, Render, Role, SharedString, StatefulInteractiveElement as _, Styled as _,
     Subscription, Window, div, px,
 };
 use notechest_doc::{Align, BlockKind, Mark};
 use notechest_i18n::t;
 
 use crate::editor::*;
+use crate::touch::{self, Fit as _, FitMenu as _, ListMenu as _};
 
 /// Text colors offered by the toolbar (`None` = theme default).
 pub const TEXT_COLORS: &[(&str, Option<&str>)] = &[
@@ -81,8 +79,9 @@ impl EditorToolbar {
         Button::new(id)
             .icon(icon)
             .ghost()
-            .small()
+            .fit()
             .selected(active)
+            .accessibility_label(tip.clone())
             .tooltip(tip)
             .on_click(move |_, window, cx| Self::dispatch(&editor, action.as_ref(), window, cx))
     }
@@ -105,12 +104,17 @@ impl EditorToolbar {
                 Button::new((id, 0usize))
                     .icon(icon)
                     .ghost()
-                    .small()
+                    .fit()
+                    .accessibility_label(tip.clone())
                     .tooltip(tip),
             )
             .content(move |_, _window, cx| {
                 let popover = cx.entity();
-                let mut grid = h_flex().gap(px(4.)).p(px(4.)).flex_wrap().w(px(184.));
+                let mut grid = h_flex()
+                    .gap(px(4.))
+                    .p(px(4.))
+                    .flex_wrap()
+                    .w(px(if touch::touch() { 200. } else { 184. }));
                 for (i, (name, hex)) in colors.iter().enumerate() {
                     let editor = editor.clone();
                     let popover = popover.clone();
@@ -130,7 +134,9 @@ impl EditorToolbar {
                     grid = grid.child(
                         div()
                             .id(("swatch", i))
-                            .size(px(20.))
+                            .role(Role::Button)
+                            .aria_label(label.clone())
+                            .size(touch::target(20.))
                             .rounded(px(4.))
                             .border_1()
                             .border_color(cx.theme().border)
@@ -194,7 +200,14 @@ impl Render for EditorToolbar {
         let bar = h_flex()
             .id("editor-toolbar")
             .w_full()
-            .flex_wrap()
+            // Several rows would leave little of a phone for the text: there it slides.
+            .map(|bar| {
+                if touch::compact() {
+                    bar.overflow_x_scroll()
+                } else {
+                    bar.flex_wrap()
+                }
+            })
             .gap(px(2.))
             .px(px(8.))
             .py(px(4.))
@@ -251,24 +264,24 @@ impl EditorToolbar {
         Button::new("block-style")
             .label(SharedString::from(block_label(kind)))
             .ghost()
-            .small()
-            .w(px(130.))
+            .fit()
+            .w(px(if touch::touch() { 160. } else { 130. }))
             .dropdown_caret(true)
             .tooltip(t("editor.toolbar.block_type"))
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("block-style", move |menu, _, _| {
                 menu.action_context(focus.clone())
-                    .menu(t("editor.toolbar.paragraph"), Box::new(Paragraph))
-                    .menu(t("editor.toolbar.heading1"), Box::new(Heading1))
-                    .menu(t("editor.toolbar.heading2"), Box::new(Heading2))
-                    .menu(t("editor.toolbar.heading3"), Box::new(Heading3))
+                    .entry(t("editor.toolbar.paragraph"), Box::new(Paragraph))
+                    .entry(t("editor.toolbar.heading1"), Box::new(Heading1))
+                    .entry(t("editor.toolbar.heading2"), Box::new(Heading2))
+                    .entry(t("editor.toolbar.heading3"), Box::new(Heading3))
                     .separator()
-                    .menu(t("editor.toolbar.quote"), Box::new(Quote))
-                    .menu(t("editor.toolbar.code_block"), Box::new(CodeBlock))
+                    .entry(t("editor.toolbar.quote"), Box::new(Quote))
+                    .entry(t("editor.toolbar.code_block"), Box::new(CodeBlock))
                     .separator()
-                    .menu(t("editor.toolbar.size_small"), Box::new(TextSmall))
-                    .menu(t("editor.toolbar.size_normal"), Box::new(TextNormal))
-                    .menu(t("editor.toolbar.size_large"), Box::new(TextLarge))
-                    .menu(t("editor.toolbar.size_huge"), Box::new(TextHuge))
+                    .entry(t("editor.toolbar.size_small"), Box::new(TextSmall))
+                    .entry(t("editor.toolbar.size_normal"), Box::new(TextNormal))
+                    .entry(t("editor.toolbar.size_large"), Box::new(TextLarge))
+                    .entry(t("editor.toolbar.size_huge"), Box::new(TextHuge))
             })
     }
 
@@ -283,15 +296,16 @@ impl EditorToolbar {
         Button::new("align")
             .icon(align_icon)
             .ghost()
-            .small()
+            .fit()
             .dropdown_caret(true)
+            .accessibility_label(t("editor.toolbar.align"))
             .tooltip(t("editor.toolbar.align"))
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("align", move |menu, _, _| {
                 menu.action_context(focus.clone())
-                    .menu(t("editor.toolbar.align_left"), Box::new(AlignLeft))
-                    .menu(t("editor.toolbar.align_center"), Box::new(AlignCenter))
-                    .menu(t("editor.toolbar.align_right"), Box::new(AlignRight))
-                    .menu(t("editor.toolbar.align_justify"), Box::new(AlignJustify))
+                    .entry(t("editor.toolbar.align_left"), Box::new(AlignLeft))
+                    .entry(t("editor.toolbar.align_center"), Box::new(AlignCenter))
+                    .entry(t("editor.toolbar.align_right"), Box::new(AlignRight))
+                    .entry(t("editor.toolbar.align_justify"), Box::new(AlignJustify))
             })
     }
 
@@ -300,16 +314,16 @@ impl EditorToolbar {
             .icon(IconName::Plus)
             .label(t("editor.toolbar.insert"))
             .ghost()
-            .small()
+            .fit()
             .dropdown_caret(true)
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("insert", move |menu, _, _| {
                 menu.action_context(focus.clone())
-                    .menu(t("editor.toolbar.image"), Box::new(InsertImage))
-                    .menu(t("editor.toolbar.attachment"), Box::new(InsertAttachment))
-                    .menu(t("editor.toolbar.table"), Box::new(InsertTable))
-                    .menu(t("editor.toolbar.divider"), Box::new(InsertDivider))
+                    .entry(t("editor.toolbar.image"), Box::new(InsertImage))
+                    .entry(t("editor.toolbar.attachment"), Box::new(InsertAttachment))
+                    .entry(t("editor.toolbar.table"), Box::new(InsertTable))
+                    .entry(t("editor.toolbar.divider"), Box::new(InsertDivider))
                     .separator()
-                    .menu(t("editor.toolbar.link"), Box::new(InsertLink))
+                    .entry(t("editor.toolbar.link"), Box::new(InsertLink))
             })
     }
 

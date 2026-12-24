@@ -8,13 +8,15 @@ app:
     body: "La fiche ouverte n’a pas pu être enregistrée : %{error}. Si vous quittez maintenant, les modifications depuis le dernier enregistrement seront perdues."
     quit: "Quitter sans enregistrer"
   name: NoteChest
+  db_error_title: "NoteChest ne peut pas ouvrir sa base de données"
   db_error_body: "Impossible d’ouvrir la base de données %{path} : %{error}"
   open_keymap_failed: "Impossible d’ouvrir le fichier de raccourcis : %{error}"
-  db_error_title: "NoteChest ne peut pas ouvrir sa base de données"
 test:
   greeting: "Bonjour, %{name} !"
 
 editor:
+  a11y:
+    content: "Texte de la fiche"
   placeholder: "Commencez à écrire…"
   link:
     title: Insérer un lien
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Plus petite
     larger: Plus grande
-    fit: Ajuster à la largeur
+    fit: "Ajuster à l'affichage"
     keep_ratio: "Rétablir les proportions"
+    remove: "Retirer l'image"
   menu:
     cut: Couper
     copy: Copier
@@ -98,16 +101,16 @@ editor:
     replace_all: Tout remplacer
   media:
     open_external: "Ouvrir dans le lecteur du système"
-
+    unsupported: "Ce format ne peut pas être lu ici"
+    malformed: "Ce fichier semble endommagé"
     failed: "Impossible de lancer la lecture"
     loading: "Chargement…"
-    malformed: "Ce fichier semble endommagé"
-    unsupported: "Ce format ne peut pas être lu ici"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: Retour
   next: Suivant
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: Le mode portable n'est pas disponible car le dossier du programme n'est pas accessible en écriture.
   security:
     none: Sans mot de passe
-    none_desc: NoteChest s'ouvre directement. Idéal pour un ordinateur personnel.
+    none_desc: "NoteChest s'ouvre directement. Idéal si vous êtes la seule personne à utiliser cet appareil."
     single: Mot de passe
     single_desc: Un seul compte protégé par un mot de passe.
     multi: Plusieurs utilisateurs
@@ -194,13 +197,13 @@ wizard:
     display_name: Nom affiché
     password: Mot de passe
     confirm: Confirmer le mot de passe
-    lock_password: Mot de passe de verrouillage (facultatif)
+    lock_password: "Mot de passe des fiches (facultatif)"
     lock_password_hint: Sert à déverrouiller les fiches privées et chiffrées. Vous pourrez le définir plus tard dans les Paramètres.
     allow_registration: Autoriser les nouveaux utilisateurs à créer un compte depuis l'écran de connexion
   protection:
     intro: Choisissez les niveaux de protection utilisables pour les fiches.
     default: Protection des nouvelles fiches
-    needs_password: Les fiches privées et chiffrées nécessitent un mot de passe de verrouillage. Revenez en arrière pour en définir un, ou faites-le plus tard dans les Paramètres.
+    needs_password: "Les fiches privées et chiffrées ont besoin d'un mot de passe. Revenez en arrière pour le créer, ou faites-le plus tard dans les Paramètres."
   appearance:
     intro: Choisissez un thème. Vous pouvez le modifier à tout moment dans les Paramètres.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: Le mot de passe doit comporter au moins 4 caractères.
     password_mismatch: Les mots de passe ne correspondent pas.
     portable: Impossible d'activer le mode portable
+
+biometric:
+  name:
+    phone: "empreinte ou visage"
+    windows: "Windows Hello"
+    linux: "empreinte"
+  unlock: "Déverrouiller avec : %{name}"
+  use: "Utiliser : %{name}"
+  touch: "Touchez le lecteur d'empreintes…"
+  hint: "Au lieu de saisir votre mot de passe, qui fonctionne toujours aussi. Le mot de passe est gardé uniquement sur cet appareil, scellé par son matériel jusqu'à ce qu'il vous reconnaisse."
+  hint_linux: "Au lieu de saisir votre mot de passe. NoteChest ne peut pas le garder en sécurité sous Linux : saisissez-le une fois à chaque démarrage de NoteChest, puis utilisez votre doigt."
+  hint_cards: "Ouvre vos fiches protégées. NoteChest s'ouvre sans rien demander : pour changer cela, activez « Demander un mot de passe à l'ouverture »."
+  at_start: "Le demander aussi à l'ouverture de NoteChest"
+  missing: "Ce n'est pas configuré sur cet appareil, ou il n'en dispose pas. Configurez-le dans les réglages du système."
+  no_password: "Il n'y a encore rien à déverrouiller. Activez d'abord « Demander un mot de passe à l'ouverture »."
+  turn_on: "Activer"
+  turn_on_body: "Saisissez votre mot de passe pour activer cette option."
+  done: "C'est fait. Vous pouvez désormais aussi déverrouiller de cette façon."
+  no_match: "Non reconnu. Réessayez ou saisissez votre mot de passe."
+  changed: "Le déverrouillage a été désactivé (%{name}) : votre mot de passe ou ce que cet appareil reconnaît a changé. Saisissez votre mot de passe, puis réactivez-le dans Paramètres → Sécurité."
+  again: "Le déverrouillage a été désactivé (%{name}) car votre mot de passe a changé. Vous pouvez le réactiver dans Paramètres → Sécurité."
+  failed: "Indisponible pour le moment. Saisissez votre mot de passe."
+  prompt: "Déverrouiller NoteChest"
+  use_password: "Utiliser le mot de passe"
+
+tailscale:
+  title: "Tailscale n'est pas connecté"
+  is_off: "Cet appareil joint « %{name} » par Tailscale, qui est désactivé. Vos fiches ne se synchroniseront pas tant qu'il n'est pas connecté."
+  connect: "Connecter Tailscale"
+  always: "Le connecter automatiquement désormais"
+  connecting: "Connexion de Tailscale…"
+  failed: "Tailscale ne s'est pas connecté. Ouvrez-le pour voir ce qu'il lui faut : il demande peut-être de vous connecter, ou il n'est peut-être pas installé."
+  failed_linux: "Tailscale ne s'est pas connecté. Sous Linux, il n'obéit qu'à son opérateur : exécutez une fois « sudo tailscale set --operator=$USER » dans un terminal, puis réessayez."
+  when: "Quand Tailscale n'est pas connecté"
+  when_hint: "Vous joignez certains de vos appareils grâce à lui."
+  ask: "Me demander"
+  by_itself: "Le connecter"
+  nothing: "Ne rien faire"
 
 login:
   title: Connexion
@@ -249,6 +290,27 @@ welcome:
     - [ ] Créez votre première fiche
     - [ ] Essayez une étiquette pour organiser vos fiches
 
+  body_phone: |
+    ## Premiers pas
+
+    NoteChest garde vos notes sous forme de **fiches**. Créez-en une avec le bouton **+**.
+
+    - Mettez le texte en forme avec la barre d'outils : faites-la glisser pour la voir en entier.
+    - Tapez `# ` pour un titre, `- ` pour une liste ou `[] ` pour une liste de tâches.
+    - Maintenez le doigt sur une fiche de la liste pour l'épingler, l'exporter ou la déplacer.
+    - Le menu en haut à gauche contient vos étiquettes, la corbeille et les paramètres.
+
+    ## Protégez vos fiches
+
+    Utilisez le cadenas en haut d'une fiche pour la rendre *en lecture seule*, *privée* ou *chiffrée*.
+
+    ## Vos autres appareils
+
+    Dans *Paramètres → Synchronisation*, vous pouvez synchroniser avec d'autres appareils, comme un ordinateur, sans confier vos notes à personne.
+
+    - [ ] Créez votre première fiche
+    - [ ] Essayez une étiquette pour organiser les fiches
+
 search:
   placeholder: Rechercher des fiches
   focus: Rechercher des fiches
@@ -257,17 +319,23 @@ nav:
   all: Toutes les fiches
   favorites: Favoris
   recycle_bin: Corbeille
-  tags: ÉTIQUETTES
+  open: "Ouvrir le menu"
+  tags: "Étiquettes"
   shared: "Partagées avec moi"
 
 list:
   count: "%{n} fiches"
+  count_one: "1 fiche"
   empty: Aucune fiche pour le moment.
+  empty_favorites: "Les fiches que vous marquez comme favorites apparaissent ici."
+  empty_recycle: "Les fiches supprimées attendent ici jusqu'à ce que vous vidiez la corbeille."
+  empty_shared: "Les fiches que d'autres personnes partagent avec vous apparaissent ici."
   no_results: Aucune fiche ne correspond à votre recherche.
 
 sort:
   title: Trier
   manual: Manuel (glisser pour réorganiser)
+  manual_phone: "Votre propre ordre"
   updated: Dernière modification
   created: Date de création
   title_asc: Titre
@@ -279,6 +347,8 @@ card:
   delete_body: "Mettre « %{title} » à la corbeille ? Vous pourrez la restaurer plus tard."
   restore: Restaurer
   pin: Épingler en haut
+  move_up: "Monter"
+  move_down: "Descendre"
   unpin: Désépingler
   favorite: Ajouter aux favoris
   unfavorite: Retirer des favoris
@@ -292,7 +362,12 @@ card:
   invalid_content: "Le contenu enregistré de cette fiche n’a pas pu être lu. Elle est affichée en lecture seule pour ne pas l’écraser ; restaurez une version depuis l’historique pour la modifier."
   saving: Enregistrement…
   updated: "Enregistré %{date}"
+  save_failed: "Impossible d’enregistrer la fiche : %{error}. Vos modifications sont conservées ; l’enregistrement sera retenté à la prochaine modification."
+  not_unlocked: "La fiche chiffrée n’est pas déverrouillée."
+  delete_failed: "Impossible de déplacer la fiche dans la corbeille : %{error}"
+  restore_failed: "Impossible de restaurer la fiche : %{error}"
   words: "%{n} mots"
+  words_one: "1 mot"
   unlock:
     private: Cette fiche est privée
     encrypted: Cette fiche est chiffrée
@@ -300,12 +375,12 @@ card:
     button: Déverrouiller
     hint: La fiche se verrouille à nouveau après une période d'inactivité.
     wrong: Mot de passe incorrect.
-    no_password: Aucun mot de passe de verrouillage n'est défini. Définissez-en un dans Paramètres → Sécurité.
+    no_password: "Il n'y a pas encore de mot de passe des fiches. Créez-en un dans Paramètres → Sécurité."
     no_key: "Cette fiche n'a pas été partagée avec votre clé. Demandez à son propriétaire de la partager à nouveau."
   protect:
     tooltip: Protection de la fiche
     unlock_first: Déverrouillez d'abord la fiche.
-    needs_password: Définissez d'abord un mot de passe de verrouillage dans Paramètres → Sécurité.
+    needs_password: "Créez d'abord le mot de passe des fiches, dans Paramètres → Sécurité."
     encrypt_title: Chiffrer la fiche
     encrypt_body: Saisissez votre mot de passe pour chiffrer cette fiche. Sans lui, la fiche ne pourra pas être ouverte.
     failed: "Impossible de modifier la protection : %{error}"
@@ -317,10 +392,6 @@ card:
     failed: "Impossible de supprimer la fiche : %{error}"
   updated_by: "Modifiée %{date} par %{name}"
 
-  delete_failed: "Impossible de déplacer la fiche dans la corbeille : %{error}"
-  not_unlocked: "La fiche chiffrée n’est pas déverrouillée."
-  restore_failed: "Impossible de restaurer la fiche : %{error}"
-  save_failed: "Impossible d’enregistrer la fiche : %{error}. Vos modifications sont conservées ; l’enregistrement sera retenté à la prochaine modification."
 tags:
   new: Nouvelle étiquette…
   edit: Modifier l'étiquette
@@ -339,8 +410,8 @@ recycle:
   empty: Vider la corbeille
   empty_title: Vider la corbeille
   empty_body: Toutes les fiches de la corbeille seront supprimées définitivement.
-
   empty_failed: "Impossible de vider la corbeille : %{error}"
+
 export:
   markdown: Exporter en Markdown
   html: Exporter en HTML
@@ -353,6 +424,7 @@ export:
 
 backup:
   done: "Sauvegarde enregistrée dans %{path}"
+  done_phone: "Sauvegarde enregistrée"
 
 menu:
   settings: Paramètres
@@ -409,41 +481,52 @@ settings:
   never: Jamais
   "off": "Désactivé"
   seconds: "%{n} secondes"
+  minute: "1 minute"
   minutes: "%{n} minutes"
   tab:
     general: Général
     editor: Éditeur
     security: Sécurité
     users: Utilisateurs
-    data: Données
     ai_services: "Services d'IA"
     ai_assistant: "Assistant"
     mcp: "Applications d'IA (MCP)"
     diagnostics: "Diagnostics"
+    sync: "Synchronisation"
+    backups: "Sauvegardes et fichiers"
   general:
+    looks: "Apparence"
+    cards: "Fiches"
+    updates: "Mises à jour"
+    keyboard: "Clavier"
     theme: Thème
     language: Langue
+    language_system: "Langue du système (%{name})"
     font_size: Taille du texte de l'éditeur
     confirm_delete: Demander confirmation avant de supprimer des fiches
     check_updates: Rechercher des mises à jour au démarrage
     check_updates_hint: Consulte uniquement GitHub pour trouver une version plus récente. Aucune donnée n'est envoyée.
-    keymap: Raccourcis clavier
-    keymap_hint: Modifiez keymap.json pour changer un raccourci. Redémarrez pour appliquer.
-    dictionary: "Dictionnaire orthographique"
-    dictionary_failed: "Impossible d’installer le dictionnaire : %{error}"
-    dictionary_installed: "Dictionnaire orthographique installé."
-    dictionary_missing: "Le dictionnaire %{language} n’est pas installé. Il sera téléchargé depuis github.com/wooorm/dictionaries."
-    install_dictionary: "Installer"
-    installing_dictionary: "Installation…"
     update_channel: "Canal de mise à jour"
     update_channel_hint: "Choisissez les versions recommandées ou incluez les versions d’essai, qui peuvent encore contenir des erreurs. Changer de canal n’installe jamais une version antérieure."
     update_latest: "Recommandées (Latest)"
     update_prerelease: "D’essai (Prerelease)"
+    keymap: Raccourcis clavier
+    keymap_hint: Modifiez keymap.json pour changer un raccourci. Redémarrez pour appliquer.
+    dictionary: "Dictionnaire orthographique"
+    dictionary_missing: "Le dictionnaire %{language} n’est pas installé. Il sera téléchargé depuis github.com/wooorm/dictionaries."
+    install_dictionary: "Installer"
+    installing_dictionary: "Installation…"
+    dictionary_installed: "Dictionnaire orthographique installé."
+    dictionary_failed: "Impossible d’installer le dictionnaire : %{error}"
   editor:
+    text: "Texte"
+    spelling: "Orthographe"
+    cards: "Fiches"
     markdown_shortcuts: Raccourcis Markdown
     markdown_shortcuts_hint: "Saisir # , - , [] , **gras** et autres met automatiquement le texte en forme."
     spellcheck: Vérifier l'orthographe
     spellcheck_hint: Les mots mal orthographiés sont soulignés. Clic droit pour voir les suggestions.
+    spellcheck_hint_phone: "Les mots mal orthographiés sont soulignés. Touchez longuement un mot pour voir des suggestions."
     no_dictionaries: Aucun dictionnaire installé.
     spell_language: Dictionnaire
     search_scope: Rechercher dans
@@ -455,31 +538,57 @@ settings:
     history: Versions conservées par fiche
     history_hint: Une version est enregistrée au plus toutes les 5 minutes pendant la modification.
   security:
+    now_asks: "NoteChest demande votre mot de passe à l'ouverture."
+    now_open: "NoteChest s'ouvre sans rien demander. Toute personne qui utilise cet appareil peut lire les fiches que vous n'avez pas protégées."
+    opening: "Ouverture de NoteChest"
+    opening_about: "Ce qu'il faut pour entrer, sur cet appareil."
+    ask: "Demander un mot de passe à l'ouverture"
+    ask_about: "Sans lui, on ne peut voir aucune fiche."
+    ask_several: "Toujours activé tant que plusieurs personnes utilisent ce NoteChest."
+    password: "Mot de passe"
     auto_lock: Verrouiller après inactivité
     auto_lock_hint: Redemande votre mot de passe après cette durée sans activité.
-    relock: Masquer les fiches privées déverrouillées après
-    relock_hint: Les fiches privées et chiffrées se verrouillent à nouveau après cette durée sans modification.
-    mask: Caractères visibles des titres privés
-    mask_hint: Le reste du titre est masqué dans la liste.
-    lock_modes: Niveaux de protection disponibles
-    auth_mode: Mode de connexion
-    auth_mode_hint: Comment les personnes ouvrent NoteChest sur cet ordinateur.
-    auth_one_user: Supprimez les autres comptes utilisateur avant de passer à un mode à compte unique.
-    auth_needs_password: Définissez d'abord un mot de passe ci-dessous.
-    auth_changed: Mode de connexion modifié. Il s'appliquera au prochain démarrage de NoteChest.
+    several: "Plusieurs personnes l'utilisent"
+    stop_asking: "Ne plus demander de mot de passe"
+    stop_asking_body: "Toute personne qui utilise cet appareil pourra ouvrir NoteChest et lire les fiches que vous n'avez pas protégées. Les fiches protégées continueront à demander le mot de passe."
+    stop_asking_ok: "Ne plus demander"
+    cards: "Fiches protégées"
+    cards_about: "Les fiches que vous marquez comme privées ou chiffrées, avec le cadenas en haut de chacune. Elles restent fermées même quand NoteChest est ouvert."
+    cards_password: "Mot de passe des fiches"
+    cards_password_none: "Pas encore créé. Il en faut un pour protéger une fiche."
+    cards_password_set: "Ouvre vos fiches protégées."
+    cards_password_same: "Le même que celui qui ouvre NoteChest."
+    cards_password_own: "Différent de celui qui ouvre NoteChest."
+    close_again: "Les refermer après"
+    close_again_about: "Compté depuis votre dernière frappe dans la fiche."
+    letters: "Lettres visibles d'un titre privé"
+    letters_about: "Le reste est masqué dans la liste des fiches."
+    kinds: "Types de protection"
+    kinds_about: "Ceux que vous pouvez choisir pour une fiche. En désactiver un ne change pas les fiches qui l'ont déjà."
+    kind:
+      read_only: "Demande avant de vous laisser modifier, pour que rien ne change par accident. Aucun mot de passe nécessaire."
+      private: "Masque le titre et le contenu jusqu'à la saisie du mot de passe."
+      encrypted: "Enregistre aussi le contenu chiffré. Si vous oubliez le mot de passe, personne ne peut le récupérer."
+    create: "Créer…"
+    change: "Changer…"
+    use_another: "En utiliser un autre…"
+    create_password: "Créer un mot de passe"
+    create_body_opening: "Il ouvrira NoteChest et vos fiches protégées. Notez-le en lieu sûr : personne ne peut le récupérer pour vous."
+    create_body_cards: "Il ouvrira vos fiches protégées. Notez-le en lieu sûr : personne ne peut le récupérer pour vous."
     change_password: Changer le mot de passe
-    lock_password: Mot de passe de verrouillage
-    password_hint: Ce mot de passe déverrouille les fiches privées et chiffrées. Les fiches chiffrées sont rechiffrées lorsque vous le changez.
+    change_body_both: "Il ouvre NoteChest et vos fiches protégées."
+    change_body_opening: "Il ouvre NoteChest. Vos fiches protégées en ont un autre."
+    change_cards_password: "Mot de passe des fiches"
+    change_body_cards: "Il ouvre vos fiches protégées."
+    change_body_own: "Il ouvre vos fiches protégées. Pour n'utiliser qu'un seul mot de passe, saisissez comme nouveau celui qui ouvre NoteChest."
+    change_body_same: "Désormais, vos fiches protégées auront leur propre mot de passe, et NoteChest s'ouvrira avec celui qu'il a maintenant. Le mot de passe actuel est celui qui ouvre NoteChest."
     current_password: Mot de passe actuel
     new_password: Nouveau mot de passe
     save_password: Enregistrer le mot de passe
-    password_saved: Mot de passe modifié.
-    current_lock_password: "Mot de passe de verrouillage actuel"
-    new_lock_password: "Nouveau mot de passe de verrouillage"
-    save_lock_password: "Enregistrer le mot de passe de verrouillage"
-    lock_hint_same: "Les fiches privées et chiffrées se déverrouillent avec votre mot de passe de connexion. Définissez ici un autre mot de passe pour utiliser un mot de passe de verrouillage distinct ; saisir à nouveau votre mot de passe de connexion revient à un seul mot de passe."
-    lock_hint_separate: "Vous utilisez un mot de passe de verrouillage distinct pour les fiches privées et chiffrées. Saisissez votre mot de passe de connexion comme nouveau mot de passe de verrouillage pour n'en utiliser qu'un seul."
-    lock_hint_nopw: "Ce mot de passe protège vos fiches privées et chiffrées. Chaque utilisateur a le sien."
+    password_saved: "Mot de passe enregistré."
+    auth_one_user: Supprimez les autres comptes utilisateur avant de passer à un mode à compte unique.
+    auth_needs_password: Définissez d'abord un mot de passe ci-dessous.
+    auth_changed: "Enregistré. Ce sera appliqué à la prochaine ouverture de NoteChest."
   users:
     admin: administrateur
     add: Ajouter un utilisateur
@@ -490,17 +599,34 @@ settings:
   data:
     moved: "Dossier personnalisé, déplacé depuis l’emplacement par défaut."
     command_line: "Dossier défini avec --data-dir au lancement de NoteChest."
-    location: Dossier de données
     portable: Le mode portable est actif.
     standard: Mode standard.
-    files: "Vos fiches et vos réglages sont dans notechest.db et vos raccourcis dans keymap.json, tous deux dans ce dossier. Copiez ou synchronisez le dossier entier pour tout conserver."
+    phone: "Vos notes sont dans l'espace privé de l'application, où aucune autre ne peut les lire. Elles sont supprimées si vous la désinstallez : enregistrez une copie ou utilisez la synchronisation pour les conserver."
+    files: "Vos fiches et paramètres sont dans notechest.db et vos raccourcis dans keymap.json, tous deux dans ce dossier. Pour tout déplacer, copiez le dossier entier pendant que NoteChest est fermé."
     export: Exporter
+    backups: "Sauvegardes"
+    backups_about: "Une sauvegarde est une copie de tout : fiches, pièces jointes et utilisateurs. Les fiches chiffrées y restent chiffrées ; le reste peut être lu par quiconque a le fichier."
+    daily_about: "Faite toutes les 24 heures tant que NoteChest est ouvert."
+    backup_now: "Sauvegarder maintenant"
+    backup_make: "Sauvegarder"
+    restore: "Revenir à une sauvegarde"
+    restore_about: "Remplace tout ce que vous avez maintenant. NoteChest enregistre d'abord une copie."
+    restore_choose: "Choisir…"
+    backup_folder: "Dossier des sauvegardes"
+    backup_folder_usual: "Dans le dossier de vos fiches. Un autre disque est plus sûr."
+    change_folder: "Changer…"
+    where: "Où sont vos fiches"
+    portable_copy: "L'emporter sur une clé USB"
+    portable_copy_about: "Crée un dossier avec NoteChest et toutes vos fiches, qui fonctionne sur n'importe quel ordinateur sans installation."
+    portable_copy_make: "Créer…"
+    empty: "Vider"
+    empty_about: "Supprime définitivement les fiches qu'elle contient."
     export_hint: Exporte toutes les fiches qui ne sont ni privées ni chiffrées.
   group:
     app: "Application"
     privacy: "Confidentialité et sécurité"
     ai: "IA"
-    data: "Données"
+    cards: "Vos fiches"
 
 telemetry:
   ask_title: "Aider à améliorer NoteChest ?"
@@ -569,12 +695,12 @@ ai:
     get_key: "Obtenir une clé d'API"
     test: "Tester la connexion"
     test_ok: "Connecté. Le service a répondu."
+    remove_confirm: "Supprimer %{name} ? Sa clé est aussi effacée."
     incomplete: "Renseignez le nom, l'URL et le modèle."
     not_ready: "Paramètres manquants (clé d'API, URL ou modèle)"
     active: "Utilisé"
     use: "Utiliser"
   chat:
-    title: "Assistant"
     allow_private: "Autoriser l'assistant à lire et modifier les fiches privées"
     encrypted_note: "Les fiches chiffrées ne sont jamais accessibles à aucune IA."
   mcp:
@@ -606,6 +732,7 @@ ai:
     empty: "L'IA n'a encore rien modifié."
   services:
     yours: "Vos services d'IA"
+    none_phone: "Aucun service d'IA pour l'instant. Choisissez-en un ci-dessous : il vous faut une clé d'API du fournisseur."
     none: "Aucun service d'IA pour l'instant. Choisissez-en un ci-dessous : les services cloud nécessitent une clé d'API du fournisseur ; les services locaux fonctionnent gratuitement sur cet ordinateur."
     ready: "Prêt"
     ready_local: "Prêt (sur cet ordinateur)"
@@ -636,6 +763,21 @@ chat:
   close: "Masquer l'assistant"
   thinking: "En cours…"
   no_provider: "Configurez d'abord un service d'IA dans Paramètres → IA."
+  step_limit: "L’assistant s’est arrêté après trop d’étapes sans terminer. Demandez-lui de continuer si nécessaire."
+  error:
+    start: "L'assistant n'a pas pu démarrer."
+    generic: "L'assistant n'a pas pu répondre."
+    network: "Impossible de joindre le service d'IA. Vérifiez votre connexion internet."
+    timeout: "Le service d'IA a mis trop de temps à répondre. Réessayez."
+    auth: "Le service d'IA a refusé la clé d'API. Vérifiez-la dans Paramètres → IA."
+    insecure_url: "Ce service d'IA utilise http:// sur un autre ordinateur, ce qui enverrait votre clé et vos fiches sans chiffrement. Utilisez https:// (http:// n'est autorisé que pour localhost)."
+  approval:
+    title: "Autoriser l'assistant à faire ceci ?"
+    approve: "Autoriser"
+    approve_all: "Tout autoriser dans cette conversation"
+    reject: "Refuser"
+    declined: "Non autorisé"
+    more: "et %{count} de plus"
   empty: "Demandez ce que vous voulez à propos de vos fiches. Par exemple :"
   example1: "« Trouve mes notes sur le voyage et ajoute-leur l'étiquette Voyage. »"
   example2: "« Transforme la fiche de notes de réunion en une liste de tâches bien rangée. »"
@@ -656,50 +798,266 @@ chat:
     delete_card: "Mise à la corbeille"
     restore_card: "Fiche restaurée"
 
-  step_limit: "L’assistant s’est arrêté après trop d’étapes sans terminer. Demandez-lui de continuer si nécessaire."
-  error:
-    start: "L'assistant n'a pas pu démarrer."
-    generic: "L'assistant n'a pas pu répondre."
-    network: "Impossible de joindre le service d'IA. Vérifiez votre connexion internet."
-    timeout: "Le service d'IA a mis trop de temps à répondre. Réessayez."
-    auth: "Le service d'IA a refusé la clé d'API. Vérifiez-la dans Paramètres → IA."
-    insecure_url: "Ce service d'IA utilise http:// sur un autre ordinateur, ce qui enverrait votre clé et vos fiches sans chiffrement. Utilisez https:// (http:// n'est autorisé que pour localhost)."
-  approval:
-    title: "Autoriser l'assistant à faire ceci ?"
-    approve: "Autoriser"
-    approve_all: "Tout autoriser dans cette conversation"
-    reject: "Refuser"
-    declined: "Non autorisé"
-    more: "et %{count} de plus"
 attachment:
-  no_app: "Aucune application de cet ordinateur ne peut ouvrir « %{name} ». Installez un programme pour ce type de fichier (pour les vidéos, un lecteur multimédia comme VLC) et réessayez."
   not_found: "La pièce jointe est introuvable."
+  no_app: "Aucune application de cet appareil ne peut ouvrir « %{name} ». Installez un programme pour ce type de fichier (pour les vidéos, un lecteur comme VLC) et réessayez."
+
 data_operations:
   move_button: "Déplacer…"
+  save_copy: "Enregistrer une copie…"
+  from_file: "Depuis un fichier…"
   move_tooltip: "Copier la base de données, les sauvegardes et les réglages dans un autre dossier et l’utiliser désormais"
   move: "Déplacer le dossier de données"
   choose_move: "Choisissez où déplacer le dossier de données"
   move_confirm: "NoteChest copiera la base de données, ses sauvegardes et vos réglages dans %{path}, puis redémarrera avec ce dossier. Le dossier actuel reste inchangé : supprimez-le vous-même une fois que vous aurez vérifié que tout se trouve dans le nouveau."
   move_unavailable: "Le dossier de données d’une copie portable, ou d’un dossier choisi avec --data-dir, ne peut pas être déplacé d’ici."
   admin_required: "Seul un administrateur peut sauvegarder toute la collection."
-  backups: "Sauvegardes de la base de données"
-  busy: "Préparation de votre collection. Veuillez patienter…"
   choose_backup: "Choisir le dossier des sauvegardes"
-  choose_portable: "Choisir le dossier parent de NoteChest portable"
-  choose_restore: "Choisir une sauvegarde de la base NoteChest"
-  contents: "Les sauvegardes incluent tous les utilisateurs, pièces jointes et fiches chiffrées. Elles préservent le chiffrement existant sans chiffrer les contenus qui ne l’étaient pas. Les clés d’IA du coffre d’identifiants du système ne sont pas incluses."
-  daily: "Sauvegarde quotidienne automatique"
-  daily_hint: "Lorsque NoteChest est ouvert, une copie est créée toutes les 24 heures. Les copies en attente sont faites à la connexion ; les destinations indisponibles sont réessayées chaque heure."
   default_backup: "Utiliser le dossier par défaut"
-  destination_exists: "La destination existe déjà. Choisissez un autre dossier parent ; les données existantes ne seront pas écrasées."
-  failed: "L’opération a échoué : %{error}"
-  invalid_destination: "La destination n’est pas un dossier valide."
-  nested_destination: "Choisissez une destination hors du dossier de données actif et des dictionnaires du programme."
-  open_backup: "Ouvrir le dossier des sauvegardes"
-  portable: "Créer une copie portable"
-  portable_confirm: "Créer une copie de tous les utilisateurs, fiches et pièces jointes dans un nouveau dossier 'NoteChest portable' ? Le MCP et les sauvegardes automatiques y seront désactivés. Sur un autre ordinateur, ressaisissez les clés d’IA du coffre du système. Fermez NoteChest et attendez la fin de la synchronisation OneDrive avant de changer d’ordinateur."
-  portable_unsupported: "Téléchargez l’archive portable sur https://github.com/FittyAr/NoteChest/releases pour copier cette installation gérée par une boutique ou un gestionnaire de paquets."
-  protection_busy: "Attendez la fin du changement de protection de la fiche, puis réessayez."
+  daily: "Sauvegarde quotidienne automatique"
+  retention: "Copies automatiques à conserver"
+  choose_restore: "Choisir une sauvegarde de la base NoteChest"
+  not_a_backup: "Ce fichier n'est pas une sauvegarde NoteChest."
   restore: "Restaurer une sauvegarde"
   restore_confirm: "Remplacer TOUS les utilisateurs, fiches, pièces jointes et autorisations par cette sauvegarde ? NoteChest créera une copie de sécurité puis redémarrera. Connectez-vous avec les comptes et mots de passe restaurés. Les collections ne seront pas fusionnées."
-  retention: "Copies automatiques à conserver"
+  portable: "Créer une copie portable"
+  portable_confirm: "Créer une copie de tous les utilisateurs, fiches et pièces jointes dans un nouveau dossier 'NoteChest portable' ? Le MCP et les sauvegardes automatiques y seront désactivés. Sur un autre ordinateur, ressaisissez les clés d’IA du coffre du système. Fermez NoteChest avant de changer d’ordinateur et, si un service comme OneDrive synchronise le dossier, attendez qu’il ait terminé."
+  choose_portable: "Choisir le dossier parent de NoteChest portable"
+  portable_unsupported: "Téléchargez l’archive portable sur https://github.com/FittyAr/NoteChest/releases pour copier cette installation gérée par une boutique ou un gestionnaire de paquets."
+  destination_exists: "La destination existe déjà. Choisissez un autre dossier parent ; les données existantes ne seront pas écrasées."
+  invalid_destination: "La destination n’est pas un dossier valide."
+  nested_destination: "Choisissez une destination hors du dossier de données actif et des dictionnaires du programme."
+  protection_busy: "Attendez la fin du changement de protection de la fiche, puis réessayez."
+  busy: "Préparation de votre collection. Veuillez patienter…"
+  failed: "L’opération a échoué : %{error}"
+
+sync:
+  intro: "Vos appareils communiquent entre eux, ou se laissent des fichiers chiffrés à un endroit que vous choisissez. NoteChest n'a pas de serveur, et personne d'autre ne reçoit vos fiches."
+  intro_phone: "Vos appareils communiquent entre eux, ou se laissent des fichiers chiffrés sur un serveur que vous choisissez. NoteChest n'a pas de serveur, et personne d'autre ne reçoit vos fiches."
+  scope: "Les fiches, les étiquettes, les pièces jointes et le mot de passe des fiches sont synchronisés. Les paramètres, l'historique, les clés d'IA et le mot de passe qui ouvre NoteChest restent sur chaque appareil."
+  now_off: "Désactivée. Les fiches de cet appareil ne sont qu'ici."
+  start: "Commencer à synchroniser"
+  first: "C'est le premier appareil"
+  first_about: "Il commence avec les fiches que vous avez ici. Les autres le rejoignent ensuite."
+  set_up: "Configurer…"
+  another: "Un autre de mes appareils synchronise déjà"
+  another_about: "Sur celui-là, choisissez « Associer un appareil… » et saisissez ici le code affiché. Cet appareil ne doit contenir aucune fiche."
+  with_phrase: "J'ai les 24 mots"
+  with_phrase_about: "Pour rejoindre par un dossier ou un serveur, ou pour récupérer vos fiches si vous avez perdu les autres appareils."
+  enter_phrase: "Les saisir…"
+  what: "Ce qui est synchronisé"
+  devices: "Vos appareils"
+  ways: "Autres façons de synchroniser"
+  ways_about: "Facultatif. Avec un dossier ou un serveur, vos appareils n'ont pas besoin d'être allumés en même temps, et il existe une copie de plus de vos fiches, chiffrée."
+  use: "Utiliser…"
+  change: "Changer…"
+  stop_using: "Ne plus l'utiliser"
+  start_here: "Commencer"
+  folder_about: "Une clé USB, un dossier réseau, ou un dossier que Syncthing, Google Drive ou OneDrive tient à jour."
+  leave_title: "Retirer cet appareil"
+  leave_about: "Vos fiches restent ici et sur les autres, mais les changements ne circulent plus."
+  place:
+    title: "Où vos appareils se retrouvent"
+    about: "Choisissez une option pour commencer. Vous pourrez ajouter les autres plus tard."
+    lan: "Directement, par le réseau local"
+    lan_about: "Le plus simple. Ils se synchronisent quand deux d'entre eux sont allumés, et il n'y a de copie nulle part ailleurs : si vous les perdez tous, les fiches sont perdues."
+    folder: "Dans un dossier"
+    folder_about: "Une clé USB, un dossier réseau, ou un dossier que Syncthing, Google Drive ou OneDrive tient à jour."
+    server: "Sur un serveur WebDAV"
+    server_about: "N'importe quel serveur WebDAV, comme Nextcloud. Il garde des fichiers chiffrés qu'il ne peut pas lire."
+  choose_folder: "Choisir le dossier de synchronisation"
+  other_user: "Un autre utilisateur de cette base de données utilise déjà la synchronisation. Un seul par base de données peut le faire."
+  phrase:
+    title: "Votre phrase de récupération"
+    body: "Notez ces 24 mots, dans l'ordre, sur papier ou dans un gestionnaire de mots de passe. Ils servent à rejoindre par un dossier ou un serveur, et sont le seul moyen de revenir si vous perdez tous vos appareils. NoteChest ne les garde pas et ne les affichera plus."
+    copy: "Copier"
+    written: "Je les ai notés"
+    check: "Pour vérifier, saisissez ces mots de votre phrase :"
+    word: "Mot %{n}"
+    wrong_word: "Un des mots ne correspond pas. Vérifiez ce que vous avez noté."
+    enter: "Les 24 mots, séparés par des espaces"
+    invalid: "Ce n'est pas une phrase de récupération valide. Vérifiez l'orthographe et l'ordre."
+  join_body: "Sur le premier appareil, configurez la synchronisation. Saisissez ensuite ici sa phrase de récupération et choisissez le même dossier ou serveur. Cette collection doit être vide ; elle prend l'identité et le mot de passe des fiches du premier appareil."
+  join_button: "Choisir le dossier et rejoindre…"
+  need_key: "Cet appareil n'a pas la clé de votre coffre de synchronisation. Saisissez la phrase de récupération pour continuer à synchroniser."
+  unlock: "Continuer"
+  need_place: "La synchronisation est configurée, mais cet appareil n'a ni dossier, ni serveur, ni autre appareil avec qui synchroniser. Choisissez-en un, ou associez-le avec un code."
+  key_not_kept: "Le trousseau de cet appareil n'est pas disponible : la phrase de récupération sera demandée au prochain démarrage de NoteChest."
+  needs_attention: "La synchronisation vous attend : voir Paramètres → Synchronisation."
+  restored:
+    body: "Une sauvegarde a été restaurée, la synchronisation est donc en pause. Quelles fiches comptent ?"
+    newest: "Récupérer les plus récentes de mes appareils"
+    newest_hint: "Les fiches modifiées après la sauvegarde reviennent telles qu'elles sont sur vos autres appareils."
+    backup: "Utiliser cette sauvegarde partout"
+    backup_hint: "Tous vos appareils reviennent à cette sauvegarde. Les fiches créées depuis vont à la corbeille."
+    backup_confirm: "Remplacer les fiches de tous vos appareils par cette sauvegarde ? Les changements faits depuis sont perdus sur tous les appareils, et les fiches créées depuis vont à la corbeille."
+  folder: "Dossier"
+  dav:
+    title: "Serveur WebDAV"
+    intro: "N'importe quel serveur WebDAV, comme Nextcloud. Il garde des fichiers chiffrés : il ne peut pas lire vos fiches, mais il voit quand elles changent et la place qu'elles prennent."
+    used: "%{address} (%{user})"
+    join: "Rejoindre par un serveur WebDAV…"
+    body: "Pour Nextcloud, son adresse suffit. Pour les autres serveurs, saisissez l'adresse du dossier. S'il contient autre chose, NoteChest y crée son propre dossier."
+    address: "Adresse"
+    user: "Nom d'utilisateur"
+    password: "Mot de passe"
+    password_hint: "Si le serveur propose des mots de passe d'application, créez-en un pour NoteChest (dans Nextcloud : Paramètres → Sécurité) : vous pourrez l'annuler sans changer le vôtre. Il est gardé sur cet appareil, chiffré."
+    connect: "Se connecter"
+    paused: "NoteChest ne réessaie pas tout seul, pour que le serveur ne bloque pas votre compte : changez le mot de passe ou choisissez « Synchroniser maintenant »."
+    incomplete: "Remplissez l'adresse, le nom d'utilisateur et le mot de passe."
+    unencrypted: "Connexion sans chiffrement"
+    unencrypted_confirm: "Cette adresse commence par http:// : n'importe qui sur votre réseau local pourrait lire le mot de passe du serveur en chemin. Les fiches restent chiffrées. Ne l'utilisez que si vous faites confiance à ce réseau."
+    unencrypted_ok: "L'utiliser quand même"
+    error:
+      bad_address: "Ce n'est pas une adresse web. Elle ressemble à https://cloud.example."
+      unencrypted: "L'adresse doit commencer par https://. Avec http://, le mot de passe pourrait être lu en chemin ; ce n'est possible que dans votre réseau local."
+      login: "Le serveur n'accepte pas le nom d'utilisateur ou le mot de passe."
+      forbidden: "Le serveur ne laisse pas cet utilisateur écrire à cet endroit."
+      missing: "Ce dossier n'est pas sur le serveur. Vérifiez l'adresse."
+      not_dav: "Il n'y a pas de dossier WebDAV à cette adresse, ou le serveur n'autorise pas à en voir le contenu."
+      moved: "Le serveur renvoie vers une autre adresse. Si c'est la vôtre, utilisez celle-ci : %{address}"
+      full: "Le serveur n'a plus de place. Libérez-en et la synchronisation reprendra toute seule."
+      too_large: "Le serveur n'accepte pas un fichier aussi gros, sans doute une pièce jointe. Augmentez sa limite d'envoi."
+      certificate: "Le certificat du serveur n'est pas valide : la connexion n'est peut-être pas sûre. Si le serveur est à vous, utilisez un certificat de Let's Encrypt ou ajoutez votre propre autorité à cet appareil ; un certificat auto-signé peut ne pas suffire."
+      unreachable: "Le serveur est injoignable. La synchronisation reprendra toute seule dès que possible."
+      status: "Le serveur a répondu par l'erreur %{status}. Nouvel essai plus tard."
+  lan:
+    intro: "Ils se synchronisent directement, de façon chiffrée, quand deux d'entre eux sont allumés sur le même réseau avec NoteChest ouvert."
+    turn_off: "Ne plus utiliser le réseau local"
+    show_code: "Associer un appareil…"
+    enter_code: "Saisir un code…"
+    code: "Code ou invitation"
+    address: "Adresse de l'autre appareil (seulement s'il n'est pas trouvé tout seul)"
+    link_body: "Sur l'autre appareil, ouvrez Paramètres → Synchronisation et choisissez « Associer un appareil… ». Saisissez ensuite le code affiché ou, s'il est sur un autre réseau, collez son invitation : cet appareil utilisera alors Internet, ce qui est expérimental, ainsi que le relais de l'autre. Une collection qui rejoint doit être vide ; elle prend l'identité et le mot de passe des fiches de l'autre."
+    link_button: "Associer"
+    linking: "Recherche de l'autre appareil. Quand il demandera s'il faut laisser entrer celui-ci, répondez oui là-bas."
+    bad_code: "Le code compte 16 lettres et chiffres. Vérifiez-le."
+    bad_address: "Ce n'est pas une adresse. Elle ressemble à 192.168.1.20."
+    code_body: "Sur l'autre appareil, ouvrez Paramètres → Synchronisation, choisissez « Saisir un code… » et tapez celui-ci. Il est valable 10 minutes, pour un seul appareil."
+    code_address: "S'il n'est pas trouvé, saisissez aussi cette adresse : %{address}"
+    asks: "« %{name} » connaît le code et veut synchroniser vos fiches. Est-il à vous ?"
+    asks_hint: "Il recevra toutes vos fiches. Les fiches protégées restent chiffrées jusqu'à la saisie de leur mot de passe."
+    allow: "Le laisser entrer"
+    deny: "Non"
+    somebody_asks: "Un appareil veut être associé : voir Paramètres → Synchronisation."
+    nobody: "Aucun pour l'instant. Affichez un code ici et saisissez-le sur l'autre appareil, ou l'inverse. Si d'autres appareils partagent un dossier ou un serveur avec celui-ci, ils en ont besoin aussi."
+    add: "Ajouter un appareil"
+    add_about: "Affichez un code ici et saisissez-le sur l'autre appareil, ou l'inverse."
+    off_title: "Vos appareils ne communiquent pas entre eux"
+    off_about: "Ils ne se retrouvent que dans votre dossier ou serveur. Directement, les changements arrivent aussitôt."
+    turn_on_here: "Activer"
+    away: "Introuvable : il est peut-être éteint, avec NoteChest fermé, ou sur un autre réseau."
+    refused: "Il n'accepte pas cet appareil : il ne le connaît pas encore, ou celui-ci y a été retiré. Si rien ne change en quelques minutes, associez-les de nouveau."
+    remove: "Retirer"
+    remove_confirm: "Arrêter de synchroniser avec « %{name} » ? Vos autres appareils arrêteront aussi, dès qu'ils l'apprendront. Il garde les fiches qu'il a déjà et, s'il utilise aussi le dossier ou le serveur, il peut encore lire ce qui s'y trouve."
+    error:
+      not_found: "Aucun appareil trouvé. Vérifiez que les deux sont sur le même réseau, avec le code à l'écran de l'autre. Un pare-feu bloque peut-être NoteChest (port 51927) ; saisir l'adresse peut aider."
+      not_accepted: "Il y a des appareils, mais aucun n'accepte ce code. Vérifiez-le ou affichez-en un nouveau."
+      not_local: "Cette adresse n'est pas celle d'un réseau local."
+      denied: "L'autre appareil n'a pas laissé entrer celui-ci."
+  internet:
+    title: "Par Internet"
+    experimental: "Expérimental"
+    experimental_body: "La synchronisation par Internet est expérimentale. Elle peut ne pas se connecter sur certains réseaux. Gardez des sauvegardes de vos fiches."
+    intro: "Désactivée. Vos appareils associés pourraient aussi se retrouver depuis des réseaux différents, directement et de façon chiffrée."
+    body: "La plupart des réseaux ne laissent entrer personne. Un relais est un petit serveur que vous pouvez installer vous-même (iroh-relay) et qui permet à vos appareils de se trouver et, quand ils ne peuvent pas se connecter directement, transmet ce qu'ils s'envoient. Il ne peut pas le lire, mais il voit quels appareils se connectent, d'où, quand et combien."
+    relay: "Adresse de votre relais (facultatif)"
+    token: "Clé du relais, s'il en demande une"
+    no_relay: "Sans relais, seuls les appareils ayant une adresse publique peuvent être appelés ; NoteChest en demande une à votre routeur. NoteChest n'utilise pas de relais d'autres entreprises."
+    connect: "Se connecter"
+    relay_on: "Connecté à votre relais : %{relay}"
+    relay_away: "Le relais ne répond pas pour l'instant : %{relay}. Nouvel essai automatique."
+    relay_refused: "Le relais ne laisse pas entrer cet appareil : %{relay}. Vérifiez sa clé."
+    direct: "Sans relais. Cet appareil a une adresse publique : vos autres appareils peuvent l'appeler."
+    direct_hidden: "Sans relais. Ce réseau ne donne pas d'adresse publique : vos autres appareils ne peuvent pas appeler celui-ci, mais il peut appeler ceux qui en ont une. Avec un relais à vous, cela marcherait depuis n'importe quel réseau."
+    invite: "Si l'autre appareil est sur un autre réseau, copiez une invitation et collez-la là-bas à la place du code. Ne l'envoyez que par un moyen sûr : elle contient le code et, si votre relais demande une clé, cette clé."
+    copy_invitation: "Copier l'invitation"
+    error:
+      bad_relay: "Ce n'est pas l'adresse d'un relais. Elle ressemble à https://relay.example ; http:// n'est possible que dans votre réseau local."
+      not_found: "L'autre appareil n'a pas été joint. Vérifiez qu'il est allumé, avec le code à l'écran, et que son relais fonctionne."
+      turn_on_first: "Cette invitation vient d'un autre réseau. Activez d'abord « Par Internet » ici."
+  now: "Synchroniser maintenant"
+  leave: "Arrêter la synchronisation"
+  leave_confirm: "Arrêter la synchronisation sur cet appareil ? Vos fiches restent ici, dans le dossier ou sur le serveur si vous en utilisez un, et sur vos autres appareils, mais les changements ne circulent plus. Pour resynchroniser cet appareil, sa collection devrait être vide."
+  working: "Synchronisation…"
+  never: "Pas encore synchronisé"
+  last: "Dernière synchronisation : %{time}"
+  unreadable: "Fichiers pas encore lisibles, peut-être en cours d'arrivée : %{n}"
+  missing: "Fichiers d'un autre appareil absents du dossier ou du serveur : %{n}"
+  missing_attachments: "Pièces jointes pas encore arrivées : %{n}"
+  leave_conflicts: "Vous n'avez pas choisi de version pour certaines fiches (%{n}). L'autre version de chacune deviendra une fiche séparée. Pour les fiches protégées, elle n'est pas gardée sur cet appareil : pour l'avoir, choisissez d'abord."
+  conflicts: "Fiches avec deux versions à départager : %{n}. Elles portent un signe d'avertissement dans la liste."
+  new_conflicts: "Une fiche a été modifiée sur deux appareils. Ouvrez-la pour choisir une version ; rien n'a été perdu."
+  conflict:
+    banner: "Cette fiche a aussi été modifiée sur un autre appareil."
+    compare: "Comparer…"
+    title: "Deux versions de cette fiche"
+    shown: "Affichée maintenant"
+    other: "Autre version, %{date}"
+    keep: "Garder celle affichée"
+    use: "Utiliser l'autre"
+    both: "Garder les deux"
+    unlock_body: "Saisissez le mot de passe des fiches pour comparer les versions."
+    unreadable: "Cette version ne peut pas être affichée."
+  error:
+    no_folder: "Le dossier de synchronisation n'est pas disponible. S'il est sur un disque, branchez-le ; la synchronisation reprendra toute seule."
+    no_vault: "Il n'y a pas de coffre de synchronisation à cet endroit. Si un autre outil apporte les fichiers, attendez leur arrivée."
+    vault_exists: "Il y a déjà un coffre de synchronisation à cet endroit. Choisissez-en un autre, ou rejoignez-le avec sa phrase de récupération."
+    other_vault: "Cet endroit appartient à un autre coffre de synchronisation."
+    wrong_phrase: "La phrase de récupération ne correspond pas au coffre qui s'y trouve."
+    not_empty: "Cette collection contient déjà des fiches ou des étiquettes (regardez aussi dans la corbeille). Seule une collection vide peut rejoindre, pour que rien ne se mélange."
+    newer_format: "Un autre appareil utilise une version plus récente de NoteChest. Mettez celui-ci à jour pour continuer à synchroniser."
+    no_such_version: "Cette version n'est plus là : le choix a été fait sur un autre appareil."
+    locked: "Déverrouillez d'abord la fiche."
+    data_folder: "Choisissez un dossier en dehors du dossier de données de NoteChest."
+    other: "Échec de la synchronisation : %{error}"
+
+help:
+  about: "À quoi sert « %{name} »"
+  close: "J'ai compris"
+  language: "La langue des menus et des messages. Elle ne traduit pas vos fiches.\nAvec « Langue du système », NoteChest suit la langue de cet appareil et utilise l'anglais s'il n'a pas de traduction. Si vous en choisissez une, elle reste même si la langue de l'appareil change."
+  dictionary: "La liste de mots utilisée par le correcteur orthographique. Chaque langue a besoin de la sienne.\nElle est téléchargée une fois, puis fonctionne sans Internet. Votre texte n'est jamais envoyé nulle part."
+  confirm_delete: "Vous demande confirmation avant qu'une fiche aille à la corbeille.\nSi vous le désactivez, la fiche y va aussitôt. Vous pouvez encore la reprendre tant que vous ne videz pas la corbeille."
+  updates: "À l'ouverture, NoteChest demande à GitHub s'il existe une version plus récente et vous prévient. Elle n'est installée que si vous le décidez.\nSi vous le désactivez, vous pouvez toujours vérifier depuis le menu."
+  update_channel: "Recommandées : des versions terminées, pour l'usage quotidien.\nDe test : les nouveautés avant tout le monde, qui peuvent encore échouer. Faites des sauvegardes si vous les choisissez."
+  keymap: "Ouvre un fichier texte avec tous les raccourcis clavier. Changez les touches, enregistrez le fichier et redémarrez NoteChest.\nPour revenir aux raccourcis d'origine, supprimez le fichier."
+  markdown: "Met en forme pendant la frappe. Par exemple, « # » suivi d'une espace en début de ligne crée un titre, « - » suivi d'une espace commence une liste et **deux astérisques** mettent le texte en gras.\nDésactivez-le si vous voulez garder ces caractères tels que vous les tapez."
+  spellcheck: "Souligne les mots absents du dictionnaire. Ouvrez le menu d'un mot souligné pour voir des suggestions ou l'ajouter à votre dictionnaire.\nCela fonctionne sur cet appareil ; votre texte n'est envoyé nulle part."
+  default_lock: "La protection de départ de chaque nouvelle fiche. Vous pouvez la changer dans toute fiche avec le cadenas en haut.\nLes fiches privées ont besoin du mot de passe des fiches. Créez-le d'abord dans Sécurité."
+  history: "NoteChest garde des versions antérieures de chaque fiche pendant que vous la modifiez, pour pouvoir y revenir.\nPlus il y a de versions, plus elles prennent de place. Avec 0, aucune n'est gardée et les changements ne peuvent plus être annulés après la fermeture de la fiche."
+  search_scope: "Où cherche le champ de recherche. Les titres seuls donnent moins de fiches, mais plus pertinentes.\nLe contenu des fiches privées et chiffrées n'est jamais recherché."
+  ask: "Désactivé : NoteChest s'ouvre aussitôt, et quiconque a cet appareil en main peut lire vos fiches. Les fiches protégées restent fermées.\nActivé : rien n'est visible avant la saisie de votre mot de passe. Si vous n'en avez pas encore, vous le créez à ce moment.\nSi vous l'oubliez, personne ne peut le récupérer pour vous."
+  biometric: "Votre doigt ou votre visage évitent de saisir le mot de passe. Ils ne le remplacent pas : il reste nécessaire quand cet appareil ne vous reconnaît pas, et pour réactiver cette option.\nNoteChest ne voit jamais votre doigt ni votre visage : le système lui dit seulement si c'est vous.\nCette option se désactive si vous changez votre mot de passe ou, sur un téléphone, si quelqu'un ajoute un autre doigt ou visage."
+  auto_lock: "Si personne n'utilise NoteChest pendant ce temps, il ferme vos fiches et redemande le mot de passe ou l'empreinte. Sur un téléphone, le temps passé dans d'autres applications compte aussi.\nAvec « Jamais », il ne demande que si vous fermez NoteChest et le rouvrez."
+  several: "Chaque personne a un nom, un mot de passe et ses propres fiches, que les autres ne voient pas. Les fiches peuvent être partagées une par une.\nPour revenir à une seule personne, supprimez d'abord les autres comptes."
+  registration: "Ajoute un bouton à l'écran de connexion pour que chacun puisse créer son propre compte. Ces personnes ne verront pas vos fiches.\nSi c'est désactivé, vous seul pouvez ajouter des personnes, dans Utilisateurs."
+  protected: "Il y a deux verrous différents. Celui de NoteChest ferme toute l'application. Celui d'une fiche ferme seulement cette fiche, même quand NoteChest est ouvert.\nPour protéger une fiche, ouvrez-la et touchez le cadenas en haut."
+  cards_password: "Il ouvre vos fiches privées et chiffrées. C'est normalement le même que celui qui ouvre NoteChest, mais vous pouvez en utiliser un autre, par exemple si quelqu'un connaît le premier.\nLes fiches chiffrées sont illisibles sans lui. Si vous l'oubliez, leur contenu est perdu."
+  close_again: "Après l'ouverture d'une fiche protégée, elle se ferme toute seule quand ce temps passe sans que vous y écriviez. Il faudra saisir de nouveau le mot de passe."
+  letters: "Combien de lettres du titre d'une fiche privée se voient dans la liste, pour que vous la reconnaissiez. Par exemple, avec 3, « Compte bancaire » s'affiche « Com••• •••••••• ».\nAvec 0, tout le titre est masqué."
+  kinds: "Lecture seule : évite les changements accidentels. Ne cache rien.\nPrivée : cache la fiche dans NoteChest, mais quiconque copie le fichier de la base de données pourrait la lire.\nChiffrée : le contenu est illisible partout sans le mot de passe, même à partir du fichier. C'est le bon choix pour les mots de passe et autres secrets."
+  daily: "Fait une copie de tout une fois par jour, automatiquement, tant que NoteChest est ouvert. S'il était fermé ce jour-là, la copie est faite à la prochaine ouverture.\nC'est le moyen de revenir en arrière si quelque chose est supprimé ou abîmé."
+  retention: "Combien de copies quotidiennes sont gardées. Au-delà, la plus ancienne est supprimée.\nLes copies que vous faites à la main ne sont jamais supprimées."
+  backup_now: "Fait une copie de tout à cet instant, par exemple avant un changement important. Elle n'attend pas la copie quotidienne."
+  restore: "Tout redevient comme au moment de la copie : fiches, pièces jointes, utilisateurs et mots de passe. Ce que vous avez fait depuis est remplacé, pas fusionné.\nNoteChest enregistre d'abord une copie de l'état actuel, au cas où vous changeriez d'avis, puis redémarre."
+  backup_folder: "Où les copies sont enregistrées. Si elles sont sur le même disque que vos fiches et que le disque tombe en panne, vous perdez les deux. Une clé USB ou un autre ordinateur est plus sûr.\nSi le dossier n'est pas disponible, NoteChest vous prévient et réessaie plus tard."
+  export: "Crée des fichiers que d'autres programmes peuvent ouvrir. Markdown et HTML servent à lire ou publier, PDF à imprimer et JSON aux programmes.\nCe n'est pas une sauvegarde : les fiches privées et chiffrées n'y sont pas."
+  where: "Le dossier qui contient tout NoteChest : fiches, pièces jointes, paramètres et copies. Vous n'avez pas besoin d'y toucher.\nSi vous le déplacez, NoteChest copie tout dans le nouveau dossier et utilise celui-ci. L'ancien reste jusqu'à ce que vous le supprimiez."
+  portable_copy: "Crée un dossier avec le programme et toutes vos fiches, à utiliser sur un autre ordinateur sans rien installer.\nC'est une copie séparée : ce que vous y écrivez ne revient pas ici tout seul."
+  empty_bin: "Les fiches de la corbeille et leurs pièces jointes sont supprimées définitivement, sur cet appareil et sur ceux qui se synchronisent avec lui. Elles ne peuvent revenir que d'une sauvegarde."
+  ai_services: "L'assistant a besoin d'un service qui réfléchit à sa place. Ceux du cloud demandent une clé obtenue sur leur site et sont en général payants à l'usage. Ceux de votre ordinateur sont gratuits et privés, mais demandent une machine puissante.\nAvec un service du cloud, ce que l'assistant lit de vos fiches est envoyé à cette entreprise."
+  ai_private: "Si c'est activé, l'assistant peut lire et modifier vos fiches privées quand vous lui demandez quelque chose, et leur contenu est envoyé au service d'IA que vous utilisez.\nLes fiches chiffrées ne lui sont jamais montrées, dans aucun cas."
+  mcp: "Permet à d'autres programmes avec IA, comme Claude ou un éditeur, de chercher et modifier vos fiches tant que NoteChest est ouvert. Il leur faut une clé, que vous créez plus bas.\nCela ne fonctionne qu'à l'intérieur de cet ordinateur. Laissez-le désactivé si vous ne savez pas à quoi il sert."
+  mcp_port: "Le numéro par lequel les autres programmes trouvent NoteChest sur cet ordinateur. Changez-le seulement si un autre programme l'utilise déjà, et changez-le alors aussi dans ces programmes."
+  ai_keys: "Chaque programme a besoin d'une clé pour entrer. Créez-en une pour chacun : vous pourrez la retirer à l'un sans toucher aux autres.\n« Lecture seule » ne lui permet de rien changer. La clé n'est affichée qu'une fois."
+  sync_first: "Choisissez-le si aucun de vos appareils ne synchronise encore. NoteChest vous donne 24 mots, qui sont la clé maîtresse de vos fiches : notez-les sur papier.\nVous choisissez ensuite où vos appareils se retrouvent, et ajoutez les autres."
+  sync_another: "Choisissez-le pour ajouter cet appareil à ceux que vous avez déjà. Sur l'un d'eux, ouvrez Paramètres → Synchronisation et choisissez « Associer un appareil… ». Il affiche un code : saisissez-le ici.\nSi cet appareil contient déjà des fiches, faites une sauvegarde : il ne peut rejoindre que s'il est vide."
+  sync_phrase: "Les 24 mots sont ceux que NoteChest vous a donnés en configurant le premier appareil. Ils sont nécessaires si vos appareils se retrouvent dans un dossier ou sur un serveur, ou si vous les avez tous perdus.\nS'il vous reste un appareil qui synchronise avec d'autres par le réseau, un code de sa part est plus simple."
+  sync_devices: "Les appareils communiquent entre eux sans intermédiaire, quand ils sont allumés, sur le même réseau et avec NoteChest ouvert.\nSi l'un est éteint, les changements arrivent plus tard. Pour une copie toujours disponible, ajoutez un dossier ou un serveur."
+  sync_folder: "NoteChest laisse des fichiers chiffrés dans un dossier que tous vos appareils voient. Un programme comme Syncthing, Google Drive ou OneDrive peut se charger de le transporter.\nQuiconque voit le dossier ne peut pas lire vos fiches. Ne choisissez pas le dossier où NoteChest garde ses données."
+  sync_server: "WebDAV est une façon de stocker des fichiers que proposent Nextcloud et bien d'autres serveurs. Il vous faut l'adresse, votre nom d'utilisateur et un mot de passe ; dans Nextcloud, créez un mot de passe d'application pour NoteChest.\nVos fiches sont chiffrées avant de quitter cet appareil."
+  sync_internet: "C'est expérimental : la connexion peut échouer sur certains réseaux, et cela peut changer dans de prochaines versions. Gardez des sauvegardes, et utilisez un dossier ou un serveur s'il vous faut quelque chose de fiable.\nCela permet à vos appareils de se trouver quand ils sont à des endroits différents. Cela marche mieux avec un relais, un petit serveur à vous qui les met en contact.\nCe n'est pas nécessaire si les appareils communiquent déjà par un réseau privé, comme Tailscale."
+  relay: "Un relais est un programme, iroh-relay, que vous installez sur un serveur ayant une adresse publique. Il présente vos appareils les uns aux autres et, quand ils ne peuvent pas se connecter directement, transmet ce qu'ils s'envoient sans pouvoir le lire.\nSi vous n'en avez pas, laissez ce champ vide : cela ne marche alors que si l'un de vos appareils a une adresse publique."
+  relay_key: "Le texte que vous avez défini comme « access.shared_token » dans votre relais, pour que personne d'autre ne puisse l'utiliser. Si votre relais n'en a pas, laissez ce champ vide."
+  tailscale: "Tailscale est une application qui réunit vos appareils dans un réseau privé. Si vos appareils se joignent grâce à elle et qu'elle est désactivée, ils ne peuvent pas synchroniser.\nNoteChest peut vous demander, la connecter tout seul ou ne rien faire."
+  sync_leave: "Cet appareil cesse de recevoir et d'envoyer des changements, et oublie la clé. Les fiches que vous avez ici restent, tout comme celles de vos autres appareils.\nPour revenir, il devrait rejoindre de nouveau, sans fiches."

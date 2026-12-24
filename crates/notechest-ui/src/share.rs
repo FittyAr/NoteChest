@@ -2,7 +2,7 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Entity, ParentElement as _, SharedString, Styled as _, Window, div, px,
@@ -10,6 +10,7 @@ use gpui_kit::{
 use notechest_core::{Card, CardId, CardShare, LockMode, SharePermission, User, UserId};
 use notechest_crypto::CardKey;
 use notechest_db::{Database, KeyRotation};
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::{t, t_args};
 
 use crate::state::{AppState, run_db};
@@ -49,11 +50,11 @@ pub fn open(
     window.open_dialog(cx, move |dialog, _, cx| {
         let th = cx.theme();
         let st = state.read(cx);
-        let mut list = v_flex().gap(px(6.)).w(px(440.));
+        let mut list = v_flex().gap(px(6.)).w(px(440.)).max_w_full();
         if card.lock_mode == LockMode::Encrypted && st.key.is_none() {
             list = list.child(
                 div()
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.warning)
                     .child(t("share.unlock_encrypted")),
             );
@@ -72,7 +73,7 @@ pub fn open(
                 .iter()
                 .find(|s| s.user_id == user.id)
                 .map(|s| s.permission);
-            let mut buttons = h_flex().gap(px(4.));
+            let mut buttons = h_flex().flex_wrap().gap(px(4.));
             for (choice, label) in [
                 (None, t("share.none")),
                 (Some(SharePermission::View), t("share.view")),
@@ -88,7 +89,7 @@ pub fn open(
                 ));
                 buttons = buttons.child(
                     Button::new(id)
-                        .xsmall()
+                        .fit_tiny()
                         .label(label)
                         .when(selected, |b| b.primary())
                         .when(!selected, |b| b.outline())
@@ -100,18 +101,23 @@ pub fn open(
                 );
             }
             list = list.child(
-                h_flex()
+                crate::widgets::side_by_side()
                     .justify_between()
+                    .gap(px(6.))
                     .px(px(10.))
                     .py(px(6.))
                     .rounded(px(6.))
                     .bg(th.muted.opacity(0.5))
                     .child(
                         v_flex()
-                            .child(div().text_size(px(14.)).child(user.display_name.clone()))
                             .child(
                                 div()
-                                    .text_size(px(12.))
+                                    .text_size(touch::text(14.))
+                                    .child(user.display_name.clone()),
+                            )
+                            .child(
+                                div()
+                                    .text_size(touch::text(12.))
                                     .text_color(th.muted_foreground)
                                     .child(user.username.clone()),
                             ),
@@ -122,7 +128,7 @@ pub fn open(
         if let Some(e) = &st.error {
             list = list.child(
                 div()
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.danger)
                     .child(e.clone()),
             );

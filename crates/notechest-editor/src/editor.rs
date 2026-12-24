@@ -6,10 +6,10 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use gpui_kit::{
-    Action, App, AppContext as _, Bounds, ClipboardEntry, ClipboardItem, Context,
+    Action, App, AppContext as _, Autocapitalize, Bounds, ClipboardEntry, ClipboardItem, Context,
     EntityInputHandler, EventEmitter, FocusHandle, Focusable, Global, KeyBinding, MouseButton,
     MouseDownEvent, MouseMoveEvent, MouseUpEvent, PathPromptOptions, Pixels, Point, ScrollHandle,
-    Task, UTF16Selection, Window, actions, point, px,
+    Task, TextInputConfiguration, UTF16Selection, Window, actions, point, px,
 };
 use notechest_doc::{Align, Attachment, Block, BlockKind, Document, Image, Mark, TextSize};
 
@@ -356,6 +356,38 @@ pub fn init(cx: &mut App) {
     cx.bind_keys(default_key_bindings());
 }
 
+/// A picture read from the store.
+#[derive(Clone)]
+pub(crate) struct LoadedImage {
+    pub data: Arc<gpui_kit::Image>,
+    /// Its own width and height as shown; `None` for formats without pixels (SVG).
+    pub size: Option<(f32, f32)>,
+}
+
+/// Width and height of an encoded picture once turned the way its camera noted, as GPUI
+/// shows it. Reads only the header.
+fn natural_size(bytes: &[u8]) -> Option<(f32, f32)> {
+    use image::ImageDecoder as _;
+    use image::metadata::Orientation;
+
+    let mut decoder = image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .into_decoder()
+        .ok()?;
+    let (w, h) = decoder.dimensions();
+    let (w, h) = match decoder.orientation() {
+        Ok(
+            Orientation::Rotate90
+            | Orientation::Rotate270
+            | Orientation::Rotate90FlipH
+            | Orientation::Rotate270FlipH,
+        ) => (h, w),
+        _ => (w, h),
+    };
+    (w > 0 && h > 0).then_some((w as f32, h as f32))
+}
+
 /// The WYSIWYG editor view over one [`Document`].
 ///
 /// The host loads documents with [`RichEditor::set_document`], listens for
@@ -372,12 +404,15 @@ pub struct RichEditor {
     /// Preferred x when moving vertically.
     goal_x: Option<Pixels>,
     pub(crate) scroll: ScrollHandle,
+    pub(crate) accessible_name: Option<String>,
     autoscroll: bool,
+    /// Viewport height at the last paint, to notice an on-screen keyboard opening.
+    viewport_height: Pixels,
     blink_on: bool,
     blink_epoch: usize,
     _blink_task: Option<Task<()>>,
     pub(crate) blobs: Option<Arc<dyn BlobStore>>,
-    pub(crate) image_cache: HashMap<String, Arc<gpui_kit::Image>>,
+    pub(crate) image_cache: HashMap<String, LoadedImage>,
     /// Images being read from the blob store on the background executor.
     image_loading: HashSet<String>,
     /// Images whose blob is missing or not a known image format (not retried until
@@ -397,6 +432,8 @@ pub struct RichEditor {
     pub(crate) media: crate::media::MediaState,
     /// An image being resized with its handles.
     pub(crate) image_drag: Option<crate::image_resize::ImageDrag>,
+    /// Height of the window in the last frame; pictures nobody resized fit in it.
+    pub(crate) window_height: Pixels,
     /// Painted bounds of each image block, to start a resize from its real size.
     pub(crate) image_bounds: std::rc::Rc<std::cell::RefCell<HashMap<usize, Bounds<Pixels>>>>,
     /// One plain line of text (titles, chat input): Enter submits, no blocks.
@@ -426,7 +463,9 @@ impl RichEditor {
             selecting: false,
             goal_x: None,
             scroll: ScrollHandle::new(),
+            accessible_name: None,
             autoscroll: false,
+            viewport_height: px(0.),
             blink_on: true,
             blink_epoch: 0,
             _blink_task: None,
@@ -445,9 +484,15 @@ impl RichEditor {
             media: Default::default(),
             image_drag: None,
             image_bounds: Default::default(),
+            window_height: px(0.),
             single_line: false,
             strong: false,
         }
+    }
+
+    /// What a screen reader calls this field. Defaults to "Card text".
+    pub fn set_accessible_name(&mut self, name: String) {
+        self.accessible_name = Some(name);
     }
 
     /// Make this a one-line text field: Enter emits [`EditorEvent::Submit`], pasted
@@ -518,6 +563,19 @@ impl RichEditor {
         self.scroll.set_offset(point(px(0.), px(0.)));
         self.refresh_matches(false, cx);
         cx.notify();
+    }
+
+    /// Replace the document with a newer version of itself: like
+    /// [`RichEditor::set_document`], but the caret and the scroll stay where they were, as far
+    /// as the new text allows.
+    pub fn update_document(&mut self, doc: Document, window: &mut Window, cx: &mut Context<Self>) {
+        let (sel, scroll) = (self.model.sel, self.scroll.offset());
+        self.set_document(doc, cx);
+        self.model.set_selection(sel);
+        self.scroll.set_offset(scroll);
+        // At once, not when drawing: a phone keyboard may send the word it was composing again
+        // before that, and it is in the new text already.
+        window.notify_text_input_changed(&self.focus_handle);
     }
 
     /// Bump on every content change; the host compares it to know what was saved.
@@ -645,11 +703,18 @@ impl RichEditor {
 
     pub(crate) fn store_layout(&mut self, slot: Slot, layout: SlotLayout) -> bool {
         let mut refresh = false;
-        if self.autoscroll && slot == self.model.caret().slot {
-            self.autoscroll = false;
+        if slot == self.model.caret().slot {
             let caret = layout.position_for(self.model.caret().offset);
             let viewport = self.scroll.bounds();
-            if viewport.size.height > px(0.) {
+            // A keyboard or a smaller window must not cover a caret that was in view. One the
+            // user had scrolled away from stays where it is.
+            let covered = !self.read_only
+                && viewport.size.height < self.viewport_height
+                && caret.y + layout.line_height > viewport.top()
+                && caret.y < viewport.top() + self.viewport_height;
+            self.viewport_height = viewport.size.height;
+            let follow = std::mem::take(&mut self.autoscroll) || covered;
+            if follow && viewport.size.height > px(0.) {
                 let top = caret.y;
                 let bottom = caret.y + layout.line_height;
                 let mut offset = self.scroll.offset();
@@ -1347,6 +1412,17 @@ impl RichEditor {
                 for block in blocks {
                     e.edit(EditKind::Other, cx, |m| m.insert_block(block));
                 }
+                // On a phone the keyboard would cover the new picture: leave it selected,
+                // whole in sight and ready to be resized.
+                if crate::touch::PHONE
+                    && let Some(block) = e.model.caret().slot.block.checked_sub(1)
+                    && matches!(
+                        e.model.doc.blocks.get(block).map(|b| &b.kind),
+                        Some(BlockKind::Image(_))
+                    )
+                {
+                    e.move_caret(Pos::new(Slot::block(block), 0), false, cx);
+                }
             });
         })
         .detach();
@@ -1574,32 +1650,19 @@ impl RichEditor {
         self.table_op(cx, Model::table_toggle_header);
     }
 
-    fn resize_image(&mut self, f: impl Fn(Option<f32>) -> Option<f32>, cx: &mut Context<Self>) {
-        let block = self.model.caret().slot.block;
-        self.edit(EditKind::Other, cx, |m| {
-            if let Some(Block {
-                kind: BlockKind::Image(img),
-                ..
-            }) = m.doc.blocks.get_mut(block)
-            {
-                img.width = f(img.width);
-            }
-        });
-    }
     fn image_smaller(&mut self, _: &ImageSmaller, _: &mut Window, cx: &mut Context<Self>) {
-        self.resize_image(|w| Some((w.unwrap_or(640.) * 0.8).max(48.)), cx);
+        self.scale_image(0.8, cx);
     }
     fn image_larger(&mut self, _: &ImageLarger, _: &mut Window, cx: &mut Context<Self>) {
-        self.resize_image(|w| Some((w.unwrap_or(400.) * 1.25).min(4000.)), cx);
+        self.scale_image(1.25, cx);
     }
     fn image_fit(&mut self, _: &ImageFit, _: &mut Window, cx: &mut Context<Self>) {
-        self.resize_image(|_| None, cx);
-        self.set_image_height(None, cx);
+        self.set_image_size(|img| (img.width, img.height) = (None, None), cx);
     }
     fn image_keep_ratio(&mut self, _: &ImageKeepRatio, _: &mut Window, cx: &mut Context<Self>) {
-        self.set_image_height(None, cx);
+        self.set_image_size(|img| img.height = None, cx);
     }
-    fn set_image_height(&mut self, height: Option<f32>, cx: &mut Context<Self>) {
+    fn set_image_size(&mut self, set: impl Fn(&mut Image), cx: &mut Context<Self>) {
         let block = self.model.caret().slot.block;
         self.edit(EditKind::Other, cx, |m| {
             if let Some(Block {
@@ -1607,7 +1670,7 @@ impl RichEditor {
                 ..
             }) = m.doc.blocks.get_mut(block)
             {
-                img.height = height;
+                set(img);
             }
         });
     }
@@ -1739,17 +1802,17 @@ impl RichEditor {
         cx: &mut Context<Self>,
     ) {
         self.focus_handle.focus(window, cx);
+        // Focus alone does not bring back a keyboard the user dismissed. No-op on desktop.
+        if ev.button == MouseButton::Left && !self.is_read_only() {
+            window.request_virtual_keyboard();
+        }
         let Some(pos) = self.pos_for_point(ev.position) else {
             return;
         };
         self.goal_x = None;
         self.marked = None;
         if ev.button == MouseButton::Right {
-            // Keep a selection the user right-clicked into; otherwise move the caret.
-            let sel = self.model.sel;
-            if sel.is_empty() || pos < sel.start() || pos > sel.end() {
-                self.move_caret(pos, false, cx);
-            }
+            self.caret_for_menu(pos, cx);
             return;
         }
         if ev.modifiers.control
@@ -1788,6 +1851,30 @@ impl RichEditor {
         }
     }
 
+    /// Keep a selection the menu was opened on; otherwise move the caret there.
+    fn caret_for_menu(&mut self, pos: Pos, cx: &mut Context<Self>) {
+        let sel = self.model.sel;
+        if sel.is_empty() || pos < sel.start() || pos > sel.end() {
+            self.move_caret(pos, false, cx);
+        }
+    }
+
+    /// The menu is about to open for what is at `point`.
+    pub(crate) fn point_menu_at(
+        &mut self,
+        point: gpui_kit::Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(pos) = self.pos_for_point(point) else {
+            return;
+        };
+        self.focus_handle.focus(window, cx);
+        self.goal_x = None;
+        self.marked = None;
+        self.caret_for_menu(pos, cx);
+    }
+
     pub(crate) fn on_mouse_move(
         &mut self,
         ev: &MouseMoveEvent,
@@ -1795,7 +1882,7 @@ impl RichEditor {
         cx: &mut Context<Self>,
     ) {
         if self.image_drag.is_some() {
-            self.update_image_drag(ev, cx);
+            self.update_image_drag(ev.position, cx);
             return;
         }
         if !self.selecting || ev.pressed_button != Some(MouseButton::Left) {
@@ -1855,11 +1942,7 @@ impl RichEditor {
     /// The image data for an image block, or `None` while it loads (the caller shows
     /// a placeholder). The blob is read on the background executor and the editor
     /// repaints when it arrives.
-    pub(crate) fn image_for(
-        &mut self,
-        img: &Image,
-        cx: &mut Context<Self>,
-    ) -> Option<Arc<gpui_kit::Image>> {
+    pub(crate) fn image_for(&mut self, img: &Image, cx: &mut Context<Self>) -> Option<LoadedImage> {
         if let Some(i) = self.image_cache.get(&img.blob) {
             return Some(i.clone());
         }
@@ -1876,7 +1959,10 @@ impl RichEditor {
             let (mime, bytes) = store.get(&blob)?;
             let format = gpui_kit::ImageFormat::from_mime_type(&mime)
                 .or_else(|| gpui_kit::ImageFormat::from_mime_type(&fallback_mime))?;
-            Some(Arc::new(gpui_kit::Image::from_bytes(format, bytes)))
+            Some(LoadedImage {
+                size: natural_size(&bytes),
+                data: Arc::new(gpui_kit::Image::from_bytes(format, bytes)),
+            })
         });
         let blob = img.blob.clone();
         cx.spawn(async move |this, cx| {
@@ -1929,6 +2015,9 @@ impl RichEditor {
         } else if !self.model.sel.is_empty() {
             let head = self.model.sel.head;
             self.move_caret(head, false, cx);
+        } else {
+            // Nothing to cancel here: let the host use the key.
+            cx.propagate();
         }
     }
 
@@ -2060,6 +2149,11 @@ fn url_preview(url: &str) -> String {
 // -------------------------------------------------------------------------
 
 impl EntityInputHandler for RichEditor {
+    /// The keyboard of a phone would cover the picture that was just touched.
+    fn accepts_text_input(&self, _: &mut Window, _: &mut Context<Self>) -> bool {
+        !(crate::touch::PHONE && self.selected_image())
+    }
+
     fn text_for_range(
         &mut self,
         range16: Range<usize>,
@@ -2140,6 +2234,16 @@ impl EntityInputHandler for RichEditor {
             });
         }
         let had_marked = self.marked.take().is_some();
+        // Phone keyboards send Enter as text, sometimes together with the last word.
+        if self.single_line
+            && let Some(line) = text.strip_suffix(['\n', '\r'])
+        {
+            if !line.is_empty() {
+                self.edit(EditKind::Other, cx, |m| m.insert_text(line));
+            }
+            cx.emit(EditorEvent::Submit);
+            return;
+        }
         if text == "\n" || text == "\r" {
             self.edit(EditKind::Other, cx, Model::enter);
             return;
@@ -2152,7 +2256,11 @@ impl EntityInputHandler for RichEditor {
         };
         self.edit(kind, cx, |m| {
             m.pending_style = pending;
-            m.insert_text(text);
+            if text.is_empty() {
+                m.delete_selection();
+            } else {
+                m.insert_text(text);
+            }
         });
         self.maybe_open_slash(text);
     }
@@ -2213,6 +2321,40 @@ impl EntityInputHandler for RichEditor {
             };
         }
         cx.notify();
+    }
+
+    /// Phone keyboards move the caret themselves, such as with a swipe over the space bar.
+    fn set_selected_text_range(
+        &mut self,
+        range16: Range<usize>,
+        _: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let slot = self.model.caret().slot;
+        let Some(text) = self.model.doc.slot_text(slot).map(|t| t.text.as_str()) else {
+            return;
+        };
+        let at = |offset16| Pos::new(slot, utf16_to_utf8(text, offset16));
+        let sel = Selection {
+            anchor: at(range16.start),
+            head: at(range16.end),
+        };
+        self.model.set_selection(sel);
+        self.history.seal();
+        self.after_move(cx);
+    }
+
+    fn text_input_configuration(
+        &mut self,
+        _: &mut Window,
+        _: &mut Context<Self>,
+    ) -> TextInputConfiguration {
+        TextInputConfiguration {
+            autocorrect: true,
+            autocapitalize: Autocapitalize::Sentences,
+            suggestions: true,
+            ..Default::default()
+        }
     }
 
     fn bounds_for_range(
@@ -2322,4 +2464,94 @@ impl NewFile {
 /// Name of an editor action for keymap files, e.g. `rich_editor::Bold`.
 pub fn action_name(action: &dyn Action) -> &'static str {
     action.name()
+}
+
+#[cfg(test)]
+mod tests {
+    use gpui_kit::{Entity, TestAppContext, VisualTestContext, size};
+
+    use super::*;
+
+    /// A long document in a tall window with the caret in block 20.
+    fn setup(cx: &mut TestAppContext) -> (Entity<RichEditor>, &mut VisualTestContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            init(cx);
+        });
+        let blocks = (0..100)
+            .map(|n| Block::new(BlockKind::Paragraph, format!("Line {n}")))
+            .collect();
+        let doc = Document {
+            blocks,
+            ..Document::default()
+        };
+        let (editor, cx) = cx.add_window_view(|_, cx| RichEditor::new(doc, cx));
+        cx.simulate_resize(size(px(400.), px(800.)));
+        editor.update(cx, |e, cx| {
+            e.move_caret(Pos::new(Slot::block(20), 0), false, cx);
+        });
+        cx.run_until_parked();
+        assert!(caret_in_view(&editor, cx));
+        (editor, cx)
+    }
+
+    fn caret_in_view(editor: &Entity<RichEditor>, cx: &mut VisualTestContext) -> bool {
+        editor.read_with(cx, |e, _| {
+            let caret = e.model.caret();
+            let layout = &e.layouts[&caret.slot];
+            let y = layout.position_for(caret.offset).y;
+            let viewport = e.scroll.bounds();
+            y >= viewport.top() && y + layout.line_height <= viewport.bottom()
+        })
+    }
+
+    #[gpui_kit::test]
+    fn caret_stays_in_view_when_the_keyboard_opens(cx: &mut TestAppContext) {
+        let (editor, cx) = setup(cx);
+        cx.simulate_resize(size(px(400.), px(300.)));
+        cx.run_until_parked();
+        assert!(caret_in_view(&editor, cx));
+    }
+
+    #[gpui_kit::test]
+    fn shrinking_does_not_pull_back_a_reader_who_scrolled_away(cx: &mut TestAppContext) {
+        let (editor, cx) = setup(cx);
+        let away = gpui_kit::point(px(0.), px(-2000.));
+        editor.update(cx, |e, cx| {
+            e.scroll.set_offset(away);
+            cx.notify();
+        });
+        cx.run_until_parked();
+        cx.simulate_resize(size(px(400.), px(300.)));
+        cx.run_until_parked();
+        assert_eq!(editor.read_with(cx, |e, _| e.scroll.offset()), away);
+    }
+
+    #[gpui_kit::test]
+    fn enter_typed_as_text_submits_a_single_line(cx: &mut TestAppContext) {
+        cx.update(|cx| {
+            gpui_kit::init(cx);
+            init(cx);
+        });
+        let (editor, cx) = cx.add_window_view(|_, cx| {
+            let mut e = RichEditor::new(Document::default(), cx);
+            e.set_single_line(true);
+            e
+        });
+        let submits = std::rc::Rc::new(std::cell::Cell::new(0));
+        let seen = submits.clone();
+        let _sub = cx.update(|_, cx| {
+            cx.subscribe(&editor, move |_, event: &EditorEvent, _| {
+                if matches!(event, EditorEvent::Submit) {
+                    seen.set(seen.get() + 1);
+                }
+            })
+        });
+        editor.update_in(cx, |e, window, cx| {
+            e.replace_text_in_range(None, "Groceries\n", window, cx);
+            e.replace_text_in_range(None, "\n", window, cx);
+        });
+        assert_eq!(editor.read_with(cx, |e, _| e.text()), "Groceries");
+        assert_eq!(submits.get(), 2);
+    }
 }

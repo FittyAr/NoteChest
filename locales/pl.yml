@@ -8,13 +8,15 @@ app:
     body: "Nie udało się zapisać otwartej karty: %{error}. Jeśli zakończysz teraz, zmiany od ostatniego zapisu zostaną utracone."
     quit: "Zakończ bez zapisywania"
   name: NoteChest
+  db_error_title: "NoteChest nie może otworzyć swojej bazy danych"
   db_error_body: "Nie można otworzyć bazy danych %{path}: %{error}"
   open_keymap_failed: "Nie można otworzyć pliku skrótów: %{error}"
-  db_error_title: "NoteChest nie może otworzyć swojej bazy danych"
 test:
   greeting: "Cześć, %{name}!"
 
 editor:
+  a11y:
+    content: "Tekst karty"
   placeholder: "Zacznij pisać…"
   link:
     title: Wstaw łącze
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Mniejszy
     larger: Większy
-    fit: Dopasuj do szerokości
+    fit: "Dopasuj do widoku"
     keep_ratio: "Przywróć proporcje"
+    remove: "Usuń obraz"
   menu:
     cut: Wytnij
     copy: Kopiuj
@@ -98,16 +101,16 @@ editor:
     replace_all: Zamień wszystko
   media:
     open_external: "Otwórz w odtwarzaczu systemowym"
-
+    unsupported: "Tego formatu nie można tutaj odtworzyć"
+    malformed: "Ten plik wygląda na uszkodzony"
     failed: "Nie można rozpocząć odtwarzania"
     loading: "Wczytywanie…"
-    malformed: "Ten plik wygląda na uszkodzony"
-    unsupported: "Tego formatu nie można tutaj odtworzyć"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: Wstecz
   next: Dalej
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: Tryb przenośny jest niedostępny, ponieważ folder programu nie jest zapisywalny.
   security:
     none: Bez hasła
-    none_desc: NoteChest otwiera się od razu. Najlepsze dla komputera osobistego.
+    none_desc: "NoteChest otwiera się od razu. Najlepsze, gdy tylko ty używasz tego urządzenia."
     single: Hasło
     single_desc: Jedno konto chronione hasłem.
     multi: Wielu użytkowników
@@ -194,13 +197,13 @@ wizard:
     display_name: Nazwa wyświetlana
     password: Hasło
     confirm: Potwierdź hasło
-    lock_password: Hasło blokady (opcjonalne)
+    lock_password: "Hasło kart (opcjonalne)"
     lock_password_hint: Służy do odblokowywania kart prywatnych i zaszyfrowanych. Możesz je ustawić później w Ustawieniach.
     allow_registration: Zezwalaj nowym użytkownikom na tworzenie konta z ekranu logowania
   protection:
     intro: Wybierz, które poziomy ochrony mogą być używane dla kart.
     default: Ochrona nowych kart
-    needs_password: Karty prywatne i zaszyfrowane wymagają hasła blokady. Wróć, aby je ustawić, lub zrób to później w Ustawieniach.
+    needs_password: "Karty prywatne i zaszyfrowane wymagają hasła. Wróć, aby je utworzyć, albo zrób to później w Ustawieniach."
   appearance:
     intro: Wybierz motyw. Możesz go zmienić w dowolnej chwili w Ustawieniach.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: Hasło musi mieć co najmniej 4 znaki.
     password_mismatch: Hasła nie są zgodne.
     portable: Nie udało się włączyć trybu przenośnego
+
+biometric:
+  name:
+    phone: "odcisk palca lub twarz"
+    windows: "Windows Hello"
+    linux: "odcisk palca"
+  unlock: "Odblokowywanie: %{name}"
+  use: "Użyj: %{name}"
+  touch: "Dotknij czytnika linii papilarnych…"
+  hint: "Zamiast wpisywania hasła, które też zawsze działa. Hasło jest przechowywane tylko na tym urządzeniu, zabezpieczone sprzętowo, dopóki urządzenie cię nie rozpozna."
+  hint_linux: "Zamiast wpisywania hasła. W systemie Linux NoteChest nie może go bezpiecznie przechować: wpisz je raz po każdym uruchomieniu NoteChest, a potem używaj palca."
+  hint_cards: "Otwiera chronione karty. Sam NoteChest otwiera się bez pytania: aby to zmienić, włącz „Pytaj o hasło przy otwieraniu”."
+  at_start: "Pytaj o to także przy otwieraniu NoteChest"
+  missing: "Nie skonfigurowano tego na tym urządzeniu albo urządzenie tego nie ma. Skonfiguruj to w ustawieniach systemu."
+  no_password: "Nie ma jeszcze czego odblokowywać. Najpierw włącz „Pytaj o hasło przy otwieraniu”."
+  turn_on: "Włącz"
+  turn_on_body: "Wpisz hasło, aby to włączyć."
+  done: "Gotowe. Od teraz możesz odblokowywać także w ten sposób."
+  no_match: "Nie rozpoznano. Spróbuj ponownie albo wpisz hasło."
+  changed: "Wyłączono odblokowywanie (%{name}): zmieniło się hasło lub to, co rozpoznaje urządzenie. Wpisz hasło i włącz je ponownie w Ustawienia → Bezpieczeństwo."
+  again: "Wyłączono odblokowywanie (%{name}), ponieważ zmieniło się hasło. Możesz je ponownie włączyć w Ustawienia → Bezpieczeństwo."
+  failed: "W tej chwili niedostępne. Wpisz hasło."
+  prompt: "Odblokuj NoteChest"
+  use_password: "Użyj hasła"
+
+tailscale:
+  title: "Tailscale nie jest połączony"
+  is_off: "To urządzenie łączy się z „%{name}” przez Tailscale, który jest teraz wyłączony. Karty nie będą synchronizowane, dopóki się nie połączy."
+  connect: "Połącz Tailscale"
+  always: "Od teraz łącz automatycznie"
+  connecting: "Łączenie Tailscale…"
+  failed: "Tailscale się nie połączył. Otwórz go, aby zobaczyć, czego potrzebuje: może prosi o zalogowanie albo nie jest zainstalowany."
+  failed_linux: "Tailscale się nie połączył. W systemie Linux słucha tylko swojego operatora: uruchom raz w terminalu „sudo tailscale set --operator=$USER” i spróbuj ponownie."
+  when: "Gdy Tailscale nie jest połączony"
+  when_hint: "Przez niego łączysz się z niektórymi swoimi urządzeniami."
+  ask: "Zapytaj mnie"
+  by_itself: "Połącz go"
+  nothing: "Nic nie rób"
 
 login:
   title: Zaloguj się
@@ -249,6 +290,27 @@ welcome:
     - [ ] Utwórz swoją pierwszą kartę
     - [ ] Wypróbuj tag do porządkowania kart
 
+  body_phone: |
+    ## Pierwsze kroki
+
+    NoteChest przechowuje notatki jako **karty**. Utwórz kartę przyciskiem **+**.
+
+    - Formatuj tekst paskiem narzędzi: przesuń go, aby zobaczyć całość.
+    - Wpisz `# `, aby dodać nagłówek, `- `, aby zacząć listę, lub `[] `, aby zacząć listę zadań.
+    - Przytrzymaj kartę na liście, aby ją przypiąć, wyeksportować lub przenieść.
+    - W menu w lewym górnym rogu są etykiety, kosz i ustawienia.
+
+    ## Chroń swoje karty
+
+    Kłódką u góry karty ustawisz ją jako *tylko do odczytu*, *prywatną* lub *zaszyfrowaną*.
+
+    ## Twoje inne urządzenia
+
+    W *Ustawienia → Synchronizacja* możesz synchronizować z innymi urządzeniami, na przykład z komputerem, nie oddając nikomu swoich notatek.
+
+    - [ ] Utwórz pierwszą kartę
+    - [ ] Wypróbuj etykietę, aby uporządkować karty
+
 search:
   placeholder: Szukaj kart
   focus: Szukaj kart
@@ -257,17 +319,23 @@ nav:
   all: Wszystkie karty
   favorites: Ulubione
   recycle_bin: Kosz
-  tags: TAGI
+  open: "Otwórz menu"
+  tags: "Etykiety"
   shared: "Udostępnione mi"
 
 list:
   count: "Liczba kart: %{n}"
+  count_one: "Liczba kart: 1"
   empty: Nie ma tu jeszcze żadnych kart.
+  empty_favorites: "Tu pojawiają się karty oznaczone jako ulubione."
+  empty_recycle: "Usunięte karty czekają tu, aż opróżnisz kosz."
+  empty_shared: "Tu pojawiają się karty udostępnione ci przez innych."
   no_results: Żadna karta nie pasuje do wyszukiwania.
 
 sort:
   title: Sortuj
   manual: Ręcznie (przeciągnij, aby zmienić kolejność)
+  manual_phone: "Własna kolejność"
   updated: Ostatnia modyfikacja
   created: Data utworzenia
   title_asc: Tytuł
@@ -279,6 +347,8 @@ card:
   delete_body: "Przenieść „%{title}” do kosza? Możesz ją później przywrócić."
   restore: Przywróć
   pin: Przypnij na górze
+  move_up: "Przenieś w górę"
+  move_down: "Przenieś w dół"
   unpin: Odepnij
   favorite: Dodaj do ulubionych
   unfavorite: Usuń z ulubionych
@@ -292,7 +362,12 @@ card:
   invalid_content: "Nie udało się odczytać zapisanej treści tej karty. Jest wyświetlana tylko do odczytu, aby jej nie nadpisać; przywróć wersję z historii, aby ją edytować."
   saving: Zapisywanie…
   updated: "Zapisano %{date}"
+  save_failed: "Nie można zapisać karty: %{error}. Zmiany są zachowane; zapis zostanie ponowiony przy następnej edycji."
+  not_unlocked: "Zaszyfrowana karta nie jest odblokowana."
+  delete_failed: "Nie można przenieść karty do kosza: %{error}"
+  restore_failed: "Nie można przywrócić karty: %{error}"
   words: "Słów: %{n}"
+  words_one: "Słów: 1"
   unlock:
     private: Ta karta jest prywatna
     encrypted: Ta karta jest zaszyfrowana
@@ -300,12 +375,12 @@ card:
     button: Odblokuj
     hint: Karta blokuje się ponownie po okresie bezczynności.
     wrong: Nieprawidłowe hasło.
-    no_password: Nie ustawiono hasła blokady. Ustaw je w Ustawienia → Bezpieczeństwo.
+    no_password: "Nie ma jeszcze hasła kart. Utwórz je w Ustawienia → Bezpieczeństwo."
     no_key: "Ta karta nie została udostępniona dla Twojego klucza. Poproś jej właściciela o ponowne udostępnienie."
   protect:
     tooltip: Ochrona karty
     unlock_first: Najpierw odblokuj kartę.
-    needs_password: Najpierw ustaw hasło blokady w Ustawienia → Bezpieczeństwo.
+    needs_password: "Najpierw utwórz hasło kart w Ustawienia → Bezpieczeństwo."
     encrypt_title: Zaszyfruj kartę
     encrypt_body: Podaj hasło, aby zaszyfrować tę kartę. Bez niego karty nie będzie można otworzyć.
     failed: "Nie udało się zmienić ochrony: %{error}"
@@ -317,10 +392,6 @@ card:
     failed: "Nie można usunąć karty: %{error}"
   updated_by: "Edytowano %{date} przez: %{name}"
 
-  delete_failed: "Nie można przenieść karty do kosza: %{error}"
-  not_unlocked: "Zaszyfrowana karta nie jest odblokowana."
-  restore_failed: "Nie można przywrócić karty: %{error}"
-  save_failed: "Nie można zapisać karty: %{error}. Zmiany są zachowane; zapis zostanie ponowiony przy następnej edycji."
 tags:
   new: Nowy tag…
   edit: Edytuj tag
@@ -339,8 +410,8 @@ recycle:
   empty: Opróżnij kosz
   empty_title: Opróżnij kosz
   empty_body: Wszystkie karty w koszu zostaną usunięte na zawsze.
-
   empty_failed: "Nie można opróżnić kosza: %{error}"
+
 export:
   markdown: Eksportuj jako Markdown
   html: Eksportuj jako HTML
@@ -353,6 +424,7 @@ export:
 
 backup:
   done: "Kopia zapasowa zapisana w %{path}"
+  done_phone: "Kopia zapasowa zapisana"
 
 menu:
   settings: Ustawienia
@@ -409,41 +481,52 @@ settings:
   never: Nigdy
   "off": "Wyłączone"
   seconds: "%{n} s"
+  minute: "1 minuta"
   minutes: "%{n} min"
   tab:
     general: Ogólne
     editor: Edytor
     security: Bezpieczeństwo
     users: Użytkownicy
-    data: Dane
     ai_services: "Usługi AI"
     ai_assistant: "Asystent"
     mcp: "Aplikacje AI (MCP)"
     diagnostics: "Diagnostyka"
+    sync: "Synchronizacja"
+    backups: "Kopie zapasowe i pliki"
   general:
+    looks: "Wygląd"
+    cards: "Karty"
+    updates: "Aktualizacje"
+    keyboard: "Klawiatura"
     theme: Motyw
     language: Język
+    language_system: "Język systemu (%{name})"
     font_size: Rozmiar tekstu w edytorze
     confirm_delete: Pytaj przed usunięciem kart
     check_updates: Sprawdzaj aktualizacje przy uruchomieniu
     check_updates_hint: Sprawdza tylko w serwisie GitHub, czy jest nowsza wersja. Nie są wysyłane żadne dane.
-    keymap: Skróty klawiszowe
-    keymap_hint: Edytuj plik keymap.json, aby zmienić dowolny skrót. Uruchom ponownie, aby zastosować.
-    dictionary: "Słownik ortograficzny"
-    dictionary_failed: "Nie można zainstalować słownika: %{error}"
-    dictionary_installed: "Zainstalowano słownik ortograficzny."
-    dictionary_missing: "Słownik dla %{language} nie jest zainstalowany. Zostanie pobrany z github.com/wooorm/dictionaries."
-    install_dictionary: "Zainstaluj"
-    installing_dictionary: "Instalowanie…"
     update_channel: "Kanał aktualizacji"
     update_channel_hint: "Wybierz zalecane wydania lub uwzględnij wersje testowe, które mogą zawierać błędy. Zmiana kanału nigdy nie instaluje starszej wersji."
     update_latest: "Zalecane (Latest)"
     update_prerelease: "Testowe (Prerelease)"
+    keymap: Skróty klawiszowe
+    keymap_hint: Edytuj plik keymap.json, aby zmienić dowolny skrót. Uruchom ponownie, aby zastosować.
+    dictionary: "Słownik ortograficzny"
+    dictionary_missing: "Słownik dla %{language} nie jest zainstalowany. Zostanie pobrany z github.com/wooorm/dictionaries."
+    install_dictionary: "Zainstaluj"
+    installing_dictionary: "Instalowanie…"
+    dictionary_installed: "Zainstalowano słownik ortograficzny."
+    dictionary_failed: "Nie można zainstalować słownika: %{error}"
   editor:
+    text: "Tekst"
+    spelling: "Pisownia"
+    cards: "Karty"
     markdown_shortcuts: Skróty Markdown
     markdown_shortcuts_hint: "Wpisanie # , - , [] , **pogrubienie** i podobnych automatycznie formatuje tekst."
     spellcheck: Sprawdzaj pisownię
     spellcheck_hint: Błędnie napisane wyrazy są podkreślone. Kliknij prawym przyciskiem, aby zobaczyć sugestie.
+    spellcheck_hint_phone: "Błędnie napisane słowa są podkreślane. Przytrzymaj słowo, aby zobaczyć propozycje."
     no_dictionaries: Brak zainstalowanych słowników.
     spell_language: Słownik
     search_scope: Szukaj w
@@ -455,31 +538,57 @@ settings:
     history: Liczba wersji na kartę
     history_hint: Podczas edycji wersja jest zapisywana najwyżej co 5 minut.
   security:
+    now_asks: "NoteChest pyta o hasło przy otwieraniu."
+    now_open: "NoteChest otwiera się bez pytania. Każdy, kto używa tego urządzenia, może czytać niechronione karty."
+    opening: "Otwieranie NoteChest"
+    opening_about: "Co jest potrzebne, aby wejść, na tym urządzeniu."
+    ask: "Pytaj o hasło przy otwieraniu"
+    ask_about: "Kto go nie zna, nie zobaczy żadnej karty."
+    ask_several: "Zawsze włączone, gdy z tego NoteChest korzysta kilka osób."
+    password: "Hasło"
     auto_lock: Blokuj po bezczynności
     auto_lock_hint: Ponownie poprosi o hasło po tym czasie bez aktywności.
-    relock: Ukryj odblokowane karty prywatne po
-    relock_hint: Karty prywatne i zaszyfrowane blokują się ponownie po tym czasie bez edycji.
-    mask: Widoczne znaki tytułów prywatnych
-    mask_hint: Pozostała część tytułu jest zamaskowana na liście.
-    lock_modes: Dostępne poziomy ochrony
-    auth_mode: Tryb logowania
-    auth_mode_hint: Sposób otwierania NoteChest na tym komputerze.
-    auth_one_user: Usuń pozostałe konta użytkowników, zanim przełączysz na tryb z jednym kontem.
-    auth_needs_password: Najpierw ustaw hasło poniżej.
-    auth_changed: Zmieniono tryb logowania. Zacznie obowiązywać przy następnym uruchomieniu NoteChest.
+    several: "Korzysta z niego kilka osób"
+    stop_asking: "Przestań pytać o hasło"
+    stop_asking_body: "Każdy, kto używa tego urządzenia, będzie mógł otworzyć NoteChest i czytać niechronione karty. Chronione karty nadal będą pytać o hasło."
+    stop_asking_ok: "Przestań pytać"
+    cards: "Chronione karty"
+    cards_about: "Karty oznaczone jako prywatne lub zaszyfrowane kłódką u góry karty. Pozostają zamknięte, nawet gdy NoteChest jest otwarty."
+    cards_password: "Hasło kart"
+    cards_password_none: "Jeszcze nie utworzone. Jest potrzebne, aby chronić kartę."
+    cards_password_set: "Otwiera chronione karty."
+    cards_password_same: "To samo, które otwiera NoteChest."
+    cards_password_own: "Inne niż to, które otwiera NoteChest."
+    close_again: "Zamykaj je ponownie po"
+    close_again_about: "Liczone od ostatniego pisania w karcie."
+    letters: "Widoczne litery prywatnego tytułu"
+    letters_about: "Reszta jest ukryta na liście kart."
+    kinds: "Rodzaje ochrony"
+    kinds_about: "Te, które można wybrać dla karty. Wyłączenie rodzaju nie zmienia kart, które już go mają."
+    kind:
+      read_only: "Pyta, zanim pozwoli edytować, żeby nic nie zmieniło się przypadkiem. Nie wymaga hasła."
+      private: "Ukrywa tytuł i treść do czasu wpisania hasła."
+      encrypted: "Dodatkowo przechowuje treść zaszyfrowaną. Jeśli zapomnisz hasła, nikt jej nie odzyska."
+    create: "Utwórz…"
+    change: "Zmień…"
+    use_another: "Użyj innego…"
+    create_password: "Utwórz hasło"
+    create_body_opening: "Będzie otwierać NoteChest i chronione karty. Zapisz je w bezpiecznym miejscu: nikt go za ciebie nie odzyska."
+    create_body_cards: "Będzie otwierać chronione karty. Zapisz je w bezpiecznym miejscu: nikt go za ciebie nie odzyska."
     change_password: Zmień hasło
-    lock_password: Hasło blokady
-    password_hint: To hasło odblokowuje karty prywatne i zaszyfrowane. Po jego zmianie karty zaszyfrowane są szyfrowane ponownie.
+    change_body_both: "Otwiera NoteChest i chronione karty."
+    change_body_opening: "Otwiera NoteChest. Chronione karty mają inne hasło."
+    change_cards_password: "Hasło kart"
+    change_body_cards: "Otwiera chronione karty."
+    change_body_own: "Otwiera chronione karty. Aby używać jednego hasła do wszystkiego, wpisz jako nowe to, które otwiera NoteChest."
+    change_body_same: "Od teraz chronione karty będą miały własne hasło, a NoteChest będzie otwierać się dotychczasowym. Obecne hasło to to, które otwiera NoteChest."
     current_password: Bieżące hasło
     new_password: Nowe hasło
     save_password: Zapisz hasło
-    password_saved: Hasło zostało zmienione.
-    current_lock_password: "Obecne hasło blokady"
-    new_lock_password: "Nowe hasło blokady"
-    save_lock_password: "Zapisz hasło blokady"
-    lock_hint_same: "Karty prywatne i zaszyfrowane odblokowujesz hasłem logowania. Ustaw tu inne hasło, aby używać osobnego hasła blokady; ponowne wpisanie hasła logowania przywraca jedno hasło."
-    lock_hint_separate: "Używasz osobnego hasła blokady dla kart prywatnych i zaszyfrowanych. Wpisz hasło logowania jako nowe hasło blokady, aby używać jednego hasła do obu."
-    lock_hint_nopw: "To hasło chroni Twoje karty prywatne i zaszyfrowane. Każdy użytkownik ma własne."
+    password_saved: "Hasło zapisane."
+    auth_one_user: Usuń pozostałe konta użytkowników, zanim przełączysz na tryb z jednym kontem.
+    auth_needs_password: Najpierw ustaw hasło poniżej.
+    auth_changed: "Zapisano. Zacznie działać przy następnym otwarciu NoteChest."
   users:
     admin: administrator
     add: Dodaj użytkownika
@@ -490,17 +599,34 @@ settings:
   data:
     moved: "Własny folder, przeniesiony z domyślnej lokalizacji."
     command_line: "Folder ustawiony opcją --data-dir przy uruchomieniu NoteChest."
-    location: Folder danych
     portable: Tryb przenośny jest aktywny.
     standard: Tryb standardowy.
-    files: "Twoje karty i ustawienia są w notechest.db, a skróty w keymap.json, oba w tym folderze. Skopiuj lub synchronizuj cały folder, aby zachować wszystko."
+    phone: "Notatki są w prywatnej pamięci aplikacji, gdzie żadna inna ich nie odczyta. Znikną po jej odinstalowaniu: zapisz kopię lub użyj synchronizacji, aby je zachować."
+    files: "Karty i ustawienia są w notechest.db, a skróty w keymap.json, oba w tym folderze. Aby przenieść wszystko, skopiuj cały folder przy zamkniętym NoteChest."
     export: Eksportuj
+    backups: "Kopie zapasowe"
+    backups_about: "Kopia zapasowa to kopia wszystkiego: kart, załączników i użytkowników. Zaszyfrowane karty pozostają w niej zaszyfrowane, a resztę może odczytać każdy, kto ma plik."
+    daily_about: "Tworzona co 24 godziny, gdy NoteChest jest otwarty."
+    backup_now: "Utwórz kopię teraz"
+    backup_make: "Utwórz kopię"
+    restore: "Wróć do kopii zapasowej"
+    restore_about: "Zastępuje wszystko, co masz teraz. NoteChest najpierw zapisze kopię."
+    restore_choose: "Wybierz…"
+    backup_folder: "Folder kopii zapasowych"
+    backup_folder_usual: "W folderze z kartami. Inny dysk jest bezpieczniejszy."
+    change_folder: "Zmień…"
+    where: "Gdzie są twoje karty"
+    portable_copy: "Zabierz na pendrivie"
+    portable_copy_about: "Tworzy folder z NoteChest i wszystkimi kartami, który działa na dowolnym komputerze bez instalacji."
+    portable_copy_make: "Utwórz…"
+    empty: "Opróżnij"
+    empty_about: "Trwale usuwa znajdujące się w nim karty."
     export_hint: Eksportuje wszystkie karty, które nie są prywatne ani zaszyfrowane.
   group:
     app: "Aplikacja"
     privacy: "Prywatność i bezpieczeństwo"
     ai: "AI"
-    data: "Dane"
+    cards: "Twoje karty"
 
 telemetry:
   ask_title: "Pomóc ulepszyć NoteChest?"
@@ -569,12 +695,12 @@ ai:
     get_key: "Uzyskaj klucz API"
     test: "Testuj połączenie"
     test_ok: "Połączono. Usługa odpowiedziała."
+    remove_confirm: "Usunąć %{name}? Klucz też zostanie usunięty."
     incomplete: "Podaj nazwę, URL i model."
     not_ready: "Brak ustawień (klucz API, URL lub model)"
     active: "W użyciu"
     use: "Użyj"
   chat:
-    title: "Asystent"
     allow_private: "Pozwól asystentowi czytać i edytować karty prywatne"
     encrypted_note: "Karty zaszyfrowane nigdy nie są dostępne dla żadnej AI."
   mcp:
@@ -606,6 +732,7 @@ ai:
     empty: "AI jeszcze niczego nie zmieniła."
   services:
     yours: "Twoje usługi AI"
+    none_phone: "Nie ma jeszcze usługi AI. Wybierz poniżej: potrzebny jest klucz API od dostawcy."
     none: "Nie masz jeszcze żadnej usługi AI. Wybierz jedną poniżej: usługi w chmurze wymagają klucza API od dostawcy, a lokalne działają bezpłatnie na tym komputerze."
     ready: "Gotowe"
     ready_local: "Gotowe (na tym komputerze)"
@@ -636,6 +763,21 @@ chat:
   close: "Ukryj asystenta"
   thinking: "Pracuję…"
   no_provider: "Najpierw skonfiguruj usługę AI w Ustawienia → AI."
+  step_limit: "Asystent zatrzymał się po zbyt wielu krokach bez zakończenia. W razie potrzeby poproś o kontynuację."
+  error:
+    start: "Nie udało się uruchomić asystenta."
+    generic: "Asystent nie mógł odpowiedzieć."
+    network: "Nie można połączyć się z usługą AI. Sprawdź połączenie z internetem."
+    timeout: "Usługa AI zbyt długo nie odpowiadała. Spróbuj ponownie."
+    auth: "Usługa AI odrzuciła klucz API. Sprawdź go w Ustawienia → AI."
+    insecure_url: "Ta usługa AI używa http:// na innym komputerze, więc Twój klucz i karty zostałyby wysłane bez szyfrowania. Użyj https:// (http:// jest dozwolone tylko dla localhost)."
+  approval:
+    title: "Pozwolić asystentowi to zrobić?"
+    approve: "Zezwól"
+    approve_all: "Zezwól na wszystko w tej rozmowie"
+    reject: "Odmów"
+    declined: "Nie zezwolono"
+    more: "i %{count} więcej"
   empty: "Zapytaj o cokolwiek dotyczącego Twoich kart. Na przykład:"
   example1: "„Znajdź moje notatki o wycieczce i oznacz je tagiem Podróże”."
   example2: "„Zamień kartę z notatkami ze spotkania w schludną listę kontrolną”."
@@ -656,50 +798,266 @@ chat:
     delete_card: "Przeniesiono do kosza"
     restore_card: "Przywrócono kartę"
 
-  step_limit: "Asystent zatrzymał się po zbyt wielu krokach bez zakończenia. W razie potrzeby poproś o kontynuację."
-  error:
-    start: "Nie udało się uruchomić asystenta."
-    generic: "Asystent nie mógł odpowiedzieć."
-    network: "Nie można połączyć się z usługą AI. Sprawdź połączenie z internetem."
-    timeout: "Usługa AI zbyt długo nie odpowiadała. Spróbuj ponownie."
-    auth: "Usługa AI odrzuciła klucz API. Sprawdź go w Ustawienia → AI."
-    insecure_url: "Ta usługa AI używa http:// na innym komputerze, więc Twój klucz i karty zostałyby wysłane bez szyfrowania. Użyj https:// (http:// jest dozwolone tylko dla localhost)."
-  approval:
-    title: "Pozwolić asystentowi to zrobić?"
-    approve: "Zezwól"
-    approve_all: "Zezwól na wszystko w tej rozmowie"
-    reject: "Odmów"
-    declined: "Nie zezwolono"
-    more: "i %{count} więcej"
 attachment:
-  no_app: "Na tym komputerze nie ma aplikacji, która może otworzyć „%{name}”. Zainstaluj program dla tego typu plików (dla filmów odtwarzacz multimedialny, np. VLC) i spróbuj ponownie."
   not_found: "Nie znaleziono załącznika."
+  no_app: "Żadna aplikacja na tym urządzeniu nie może otworzyć „%{name}”. Zainstaluj program do tego typu plików (do filmów np. odtwarzacz VLC) i spróbuj ponownie."
+
 data_operations:
   move_button: "Przenieś…"
+  save_copy: "Zapisz kopię…"
+  from_file: "Z pliku…"
   move_tooltip: "Skopiuj bazę danych, kopie zapasowe i ustawienia do innego folderu i używaj go od teraz"
   move: "Przenieś folder danych"
   choose_move: "Wybierz, dokąd przenieść folder danych"
   move_confirm: "NoteChest skopiuje bazę danych, jej kopie zapasowe i Twoje ustawienia do %{path}, a potem uruchomi się ponownie z tym folderem. Obecny folder pozostanie bez zmian: usuń go sam, gdy sprawdzisz, że wszystko jest w nowym."
   move_unavailable: "Folderu danych kopii przenośnej ani folderu wybranego opcją --data-dir nie można przenieść stąd."
   admin_required: "Tylko administrator może wykonać kopię całej kolekcji."
-  backups: "Kopie zapasowe bazy danych"
-  busy: "Przygotowywanie kolekcji. Proszę czekać…"
   choose_backup: "Wybierz folder kopii zapasowych"
-  choose_portable: "Wybierz folder nadrzędny dla NoteChest portable"
-  choose_restore: "Wybierz kopię bazy danych NoteChest"
-  contents: "Kopie zawierają wszystkich użytkowników, załączniki i zaszyfrowane karty. Zachowują istniejące szyfrowanie, ale nie szyfrują niezaszyfrowanej treści. Nie zawierają kluczy AI z systemowego magazynu poświadczeń."
-  daily: "Automatyczna kopia codzienna"
-  daily_hint: "Gdy NoteChest jest otwarty, kopia powstaje co 24 godziny. Zaległe kopie są wykonywane po zalogowaniu; niedostępne miejsca docelowe są sprawdzane co godzinę."
   default_backup: "Użyj folderu domyślnego"
-  destination_exists: "Miejsce docelowe już istnieje. Wybierz inny folder nadrzędny; istniejące dane nie zostaną nadpisane."
-  failed: "Operacja nie powiodła się: %{error}"
-  invalid_destination: "Miejsce docelowe nie jest prawidłowym folderem."
-  nested_destination: "Wybierz miejsce poza aktywnym folderem danych i słownikami programu."
-  open_backup: "Otwórz folder kopii zapasowych"
-  portable: "Utwórz kopię przenośną"
-  portable_confirm: "Skopiować wszystkich użytkowników, karty i załączniki do nowego folderu 'NoteChest portable'? MCP i automatyczne kopie zostaną w niej wyłączone. Na innym komputerze trzeba ponownie wpisać klucze AI z magazynu systemowego. Zamknij NoteChest i poczekaj na zakończenie synchronizacji OneDrive przed zmianą komputera."
-  portable_unsupported: "Pobierz archiwum przenośne z https://github.com/FittyAr/NoteChest/releases, aby skopiować tę instalację ze sklepu lub menedżera pakietów."
-  protection_busy: "Poczekaj na zakończenie zmiany ochrony karty i spróbuj ponownie."
+  daily: "Automatyczna kopia codzienna"
+  retention: "Liczba zachowywanych kopii automatycznych"
+  choose_restore: "Wybierz kopię bazy danych NoteChest"
+  not_a_backup: "Ten plik nie jest kopią zapasową NoteChest."
   restore: "Przywróć kopię zapasową"
   restore_confirm: "Zastąpić WSZYSTKICH użytkowników, karty, załączniki i uprawnienia tą kopią? NoteChest utworzy kopię bezpieczeństwa i uruchomi się ponownie. Zaloguj się przywróconymi kontami i hasłami. Kolekcje nie zostaną scalone."
-  retention: "Liczba zachowywanych kopii automatycznych"
+  portable: "Utwórz kopię przenośną"
+  portable_confirm: "Skopiować wszystkich użytkowników, karty i załączniki do nowego folderu 'NoteChest portable'? MCP i automatyczne kopie zostaną w niej wyłączone. Na innym komputerze trzeba ponownie wpisać klucze AI z magazynu systemowego. Przed zmianą komputera zamknij NoteChest, a jeśli folder synchronizuje usługa taka jak OneDrive, poczekaj, aż skończy."
+  choose_portable: "Wybierz folder nadrzędny dla NoteChest portable"
+  portable_unsupported: "Pobierz archiwum przenośne z https://github.com/FittyAr/NoteChest/releases, aby skopiować tę instalację ze sklepu lub menedżera pakietów."
+  destination_exists: "Miejsce docelowe już istnieje. Wybierz inny folder nadrzędny; istniejące dane nie zostaną nadpisane."
+  invalid_destination: "Miejsce docelowe nie jest prawidłowym folderem."
+  nested_destination: "Wybierz miejsce poza aktywnym folderem danych i słownikami programu."
+  protection_busy: "Poczekaj na zakończenie zmiany ochrony karty i spróbuj ponownie."
+  busy: "Przygotowywanie kolekcji. Proszę czekać…"
+  failed: "Operacja nie powiodła się: %{error}"
+
+sync:
+  intro: "Twoje urządzenia rozmawiają ze sobą albo zostawiają sobie zaszyfrowane pliki w wybranym przez ciebie miejscu. NoteChest nie ma serwera i nikt inny nie dostaje twoich kart."
+  intro_phone: "Twoje urządzenia rozmawiają ze sobą albo zostawiają sobie zaszyfrowane pliki na wybranym przez ciebie serwerze. NoteChest nie ma serwera i nikt inny nie dostaje twoich kart."
+  scope: "Synchronizowane są karty, etykiety, załączniki i hasło kart. Ustawienia, historia, klucze AI i hasło otwierające NoteChest pozostają na każdym urządzeniu."
+  now_off: "Wyłączona. Karty tego urządzenia są tylko tutaj."
+  start: "Rozpocznij synchronizację"
+  first: "To jest pierwsze urządzenie"
+  first_about: "Zaczyna z kartami, które masz tutaj. Pozostałe dołączą później."
+  set_up: "Skonfiguruj…"
+  another: "Inne moje urządzenie już synchronizuje"
+  another_about: "Wybierz na nim „Połącz urządzenie…” i wpisz tutaj pokazany kod. Na tym urządzeniu nie może być kart."
+  with_phrase: "Mam 24 słowa"
+  with_phrase_about: "Aby dołączyć przez folder lub serwer albo odzyskać karty po utracie innych urządzeń."
+  enter_phrase: "Wpisz je…"
+  what: "Co jest synchronizowane"
+  devices: "Twoje urządzenia"
+  ways: "Inne sposoby synchronizacji"
+  ways_about: "Opcjonalne. Z folderem lub serwerem urządzenia nie muszą być włączone jednocześnie i istnieje jeszcze jedna, zaszyfrowana kopia kart."
+  use: "Użyj…"
+  change: "Zmień…"
+  stop_using: "Przestań używać"
+  start_here: "Zacznij"
+  folder_about: "Pendrive, folder sieciowy albo folder aktualizowany przez Syncthing, Google Drive lub OneDrive."
+  leave_title: "Wycofaj to urządzenie"
+  leave_about: "Karty zostają tutaj i na pozostałych, ale zmiany nie są już przekazywane."
+  place:
+    title: "Gdzie spotykają się urządzenia"
+    about: "Wybierz jedno na początek. Pozostałe możesz dodać później."
+    lan: "Bezpośrednio, przez sieć lokalną"
+    lan_about: "Najprościej. Synchronizują się, gdy dwa są włączone, i nigdzie indziej nie ma kopii: jeśli stracisz wszystkie, karty przepadną."
+    folder: "W folderze"
+    folder_about: "Pendrive, folder sieciowy albo folder aktualizowany przez Syncthing, Google Drive lub OneDrive."
+    server: "Na serwerze WebDAV"
+    server_about: "Dowolny serwer WebDAV, na przykład Nextcloud. Przechowuje zaszyfrowane pliki, których nie może odczytać."
+  choose_folder: "Wybierz folder synchronizacji"
+  other_user: "Inny użytkownik tej bazy danych już korzysta z synchronizacji. W jednej bazie może to robić tylko jeden."
+  phrase:
+    title: "Twoja fraza odzyskiwania"
+    body: "Zapisz te 24 słowa po kolei na papierze lub w menedżerze haseł. Są potrzebne, aby dołączyć przez folder lub serwer, i są jedyną drogą powrotu, jeśli stracisz wszystkie urządzenia. NoteChest ich nie przechowuje i nie pokaże ich ponownie."
+    copy: "Kopiuj"
+    written: "Mam je zapisane"
+    check: "Dla pewności wpisz te słowa swojej frazy:"
+    word: "Słowo %{n}"
+    wrong_word: "Któreś słowo się nie zgadza. Sprawdź, co masz zapisane."
+    enter: "24 słowa oddzielone spacjami"
+    invalid: "To nie jest prawidłowa fraza odzyskiwania. Sprawdź pisownię i kolejność."
+  join_body: "Na pierwszym urządzeniu skonfiguruj synchronizację. Potem wpisz tutaj jego frazę odzyskiwania i wybierz ten sam folder lub serwer. Ta kolekcja musi być pusta; przejmie tożsamość i hasło kart pierwszego urządzenia."
+  join_button: "Wybierz folder i dołącz…"
+  need_key: "To urządzenie nie ma klucza do twojego sejfu synchronizacji. Wpisz frazę odzyskiwania, aby dalej synchronizować."
+  unlock: "Kontynuuj"
+  need_place: "Synchronizacja jest skonfigurowana, ale to urządzenie nie ma folderu, serwera ani innych urządzeń do synchronizacji. Wybierz coś lub połącz je kodem."
+  key_not_kept: "Magazyn poświadczeń tego urządzenia jest niedostępny, więc przy następnym uruchomieniu NoteChest będzie potrzebna fraza odzyskiwania."
+  needs_attention: "Synchronizacja czeka na ciebie: zobacz Ustawienia → Synchronizacja."
+  restored:
+    body: "Przywrócono kopię zapasową, więc synchronizacja jest wstrzymana. Które karty są ważne?"
+    newest: "Pobierz najnowsze z moich urządzeń"
+    newest_hint: "Karty zmienione po utworzeniu kopii wrócą w postaci z pozostałych urządzeń."
+    backup: "Użyj tej kopii wszędzie"
+    backup_hint: "Wszystkie urządzenia wrócą do tej kopii. Karty utworzone później trafią do kosza."
+    backup_confirm: "Zastąpić karty na wszystkich urządzeniach tą kopią? Późniejsze zmiany przepadną na każdym urządzeniu, a karty utworzone później trafią do kosza."
+  folder: "Folder"
+  dav:
+    title: "Serwer WebDAV"
+    intro: "Dowolny serwer WebDAV, na przykład Nextcloud. Przechowuje zaszyfrowane pliki: nie może czytać kart, ale widzi, kiedy się zmieniają i ile zajmują."
+    used: "%{address} (%{user})"
+    join: "Dołącz przez serwer WebDAV…"
+    body: "W przypadku Nextcloud wystarczy jego adres. Dla innych serwerów wpisz adres folderu. Jeśli są w nim inne rzeczy, NoteChest utworzy w środku własny folder."
+    address: "Adres"
+    user: "Nazwa użytkownika"
+    password: "Hasło"
+    password_hint: "Jeśli serwer ma hasła aplikacji, utwórz jedno dla NoteChest (w Nextcloud: Ustawienia → Bezpieczeństwo): możesz je unieważnić bez zmiany swojego. Jest przechowywane na tym urządzeniu w postaci zaszyfrowanej."
+    connect: "Połącz"
+    paused: "NoteChest nie ponawia próby samodzielnie, aby serwer nie zablokował konta: zmień hasło lub wybierz „Synchronizuj teraz”."
+    incomplete: "Wypełnij adres, nazwę użytkownika i hasło."
+    unencrypted: "Połączenie bez szyfrowania"
+    unencrypted_confirm: "Ten adres zaczyna się od http://, więc każdy w sieci lokalnej mógłby po drodze odczytać hasło serwera. Karty i tak są zaszyfrowane. Używaj go tylko, jeśli ufasz tej sieci."
+    unencrypted_ok: "Użyj mimo to"
+    error:
+      bad_address: "To nie jest adres internetowy. Wygląda na przykład tak: https://cloud.example."
+      unencrypted: "Adres musi zaczynać się od https://. Przez http:// hasło można by odczytać po drodze; jest to możliwe tylko w sieci lokalnej."
+      login: "Serwer nie akceptuje nazwy użytkownika lub hasła."
+      forbidden: "Serwer nie pozwala temu użytkownikowi tam zapisywać."
+      missing: "Tego folderu nie ma na serwerze. Sprawdź adres."
+      not_dav: "Pod tym adresem nie ma folderu WebDAV albo serwer nie pozwala wyświetlić jego zawartości."
+      moved: "Serwer kieruje pod inny adres. Jeśli jest twój, użyj tego: %{address}"
+      full: "Na serwerze nie ma już miejsca. Zwolnij trochę, a synchronizacja ruszy sama."
+      too_large: "Serwer nie przyjmuje tak dużego pliku, prawdopodobnie załącznika. Zwiększ limit wysyłania."
+      certificate: "Certyfikat serwera jest nieprawidłowy, więc połączenie może nie być bezpieczne. Jeśli to twój serwer, użyj certyfikatu Let's Encrypt lub dodaj własny urząd certyfikacji na tym urządzeniu; certyfikat z podpisem własnym może nie wystarczyć."
+      unreachable: "Serwer jest nieosiągalny. Synchronizacja ruszy sama, gdy będzie to możliwe."
+      status: "Serwer odpowiedział błędem %{status}. Kolejna próba nastąpi później."
+  lan:
+    intro: "Synchronizują się bezpośrednio, z szyfrowaniem, gdy dwa są włączone w tej samej sieci z otwartym NoteChest."
+    turn_off: "Przestań używać sieci lokalnej"
+    show_code: "Połącz urządzenie…"
+    enter_code: "Wpisz kod…"
+    code: "Kod lub zaproszenie"
+    address: "Adres drugiego urządzenia (tylko jeśli nie znajdzie się samo)"
+    link_body: "Na drugim urządzeniu otwórz Ustawienia → Synchronizacja i wybierz „Połącz urządzenie…”. Potem wpisz pokazany kod lub, jeśli jest w innej sieci, wklej jego zaproszenie: to urządzenie będzie wtedy używać także internetu, co jest eksperymentalne, oraz przekaźnika tamtego. Dołączająca kolekcja musi być pusta; przejmie tożsamość i hasło kart tamtej."
+    link_button: "Połącz"
+    linking: "Szukanie drugiego urządzenia. Gdy zapyta, czy wpuścić to urządzenie, potwierdź na nim."
+    bad_code: "Kod ma 16 liter i cyfr. Sprawdź go."
+    bad_address: "To nie jest adres. Wygląda na przykład tak: 192.168.1.20."
+    code_body: "Na drugim urządzeniu otwórz Ustawienia → Synchronizacja, wybierz „Wpisz kod…” i wpisz ten. Jest ważny 10 minut, dla jednego urządzenia."
+    code_address: "Jeśli się nie znajdzie, wpisz też ten adres: %{address}"
+    asks: "„%{name}” zna kod i chce synchronizować twoje karty. Czy to twoje urządzenie?"
+    asks_hint: "Dostanie wszystkie karty. Chronione pozostaną zaszyfrowane do czasu wpisania ich hasła."
+    allow: "Wpuść"
+    deny: "Nie"
+    somebody_asks: "Urządzenie chce się połączyć: zobacz Ustawienia → Synchronizacja."
+    nobody: "Jeszcze żadnego. Pokaż tutaj kod i wpisz go na drugim urządzeniu albo odwrotnie. Jeśli inne urządzenia korzystają z tego samego folderu lub serwera co to, też tego potrzebują."
+    add: "Dodaj urządzenie"
+    add_about: "Pokaż tutaj kod i wpisz go na drugim urządzeniu albo odwrotnie."
+    off_title: "Urządzenia nie rozmawiają ze sobą"
+    off_about: "Spotykają się tylko w folderze lub na serwerze. Bezpośrednio zmiany docierają od razu."
+    turn_on_here: "Włącz"
+    away: "Nie znaleziono: może być wyłączone, z zamkniętym NoteChest lub w innej sieci."
+    refused: "Nie akceptuje tego urządzenia: jeszcze o nim nie wie albo zostało tam usunięte. Jeśli to się nie zmieni za kilka minut, połącz je ponownie."
+    remove: "Usuń"
+    remove_confirm: "Przestać synchronizować z „%{name}”? Pozostałe urządzenia też przestaną, gdy się o tym dowiedzą. Zachowa ono karty, które już ma, a jeśli korzysta też z folderu lub serwera, nadal może czytać ich zawartość."
+    error:
+      not_found: "Nie znaleziono urządzenia. Sprawdź, czy oba są w tej samej sieci i czy drugie pokazuje kod. Zapora może blokować NoteChest (port 51927); wpisanie adresu może pomóc."
+      not_accepted: "Są urządzenia, ale żadne nie akceptuje tego kodu. Sprawdź go lub pokaż nowy."
+      not_local: "To nie jest adres z sieci lokalnej."
+      denied: "Drugie urządzenie nie wpuściło tego."
+  internet:
+    title: "Przez internet"
+    experimental: "Eksperymentalne"
+    experimental_body: "Synchronizacja przez internet jest eksperymentalna. W niektórych sieciach może się nie połączyć. Rób kopie zapasowe kart."
+    intro: "Wyłączone. Połączone urządzenia mogłyby się też odnajdywać z różnych sieci, bezpośrednio i z szyfrowaniem."
+    body: "Większość sieci nikogo nie wpuszcza. Przekaźnik to mały serwer, który możesz uruchomić samodzielnie (iroh-relay), dzięki któremu urządzenia się odnajdują i który przekazuje to, co wysyłają, gdy nie mogą połączyć się bezpośrednio. Nie może tego odczytać, ale widzi, które urządzenia się łączą, skąd, kiedy i ile przesyłają."
+    relay: "Adres przekaźnika (opcjonalny)"
+    token: "Klucz przekaźnika, jeśli go wymaga"
+    no_relay: "Bez przekaźnika można łączyć się tylko z urządzeniami o publicznym adresie; NoteChest prosi o niego router. NoteChest nie używa przekaźników innych firm."
+    connect: "Połącz"
+    relay_on: "Połączono z przekaźnikiem: %{relay}"
+    relay_away: "Przekaźnik na razie nie odpowiada: %{relay}. Próba zostanie ponowiona automatycznie."
+    relay_refused: "Przekaźnik nie wpuszcza tego urządzenia: %{relay}. Sprawdź klucz."
+    direct: "Bez przekaźnika. To urządzenie ma publiczny adres, więc inne mogą się z nim łączyć."
+    direct_hidden: "Bez przekaźnika. Ta sieć nie daje publicznego adresu: inne urządzenia nie mogą połączyć się z tym, ale ono może łączyć się z tymi, które go mają. Z własnym przekaźnikiem działałoby to z każdej sieci."
+    invite: "Jeśli drugie urządzenie jest w innej sieci, skopiuj zaproszenie i wklej je tam zamiast kodu. Wysyłaj je tylko zaufaną drogą: zawiera kod oraz klucz przekaźnika, jeśli go wymaga."
+    copy_invitation: "Kopiuj zaproszenie"
+    error:
+      bad_relay: "To nie jest adres przekaźnika. Wygląda na przykład tak: https://relay.example; http:// jest możliwe tylko w sieci lokalnej."
+      not_found: "Nie udało się połączyć z drugim urządzeniem. Sprawdź, czy jest włączone, pokazuje kod i czy jego przekaźnik działa."
+      turn_on_first: "To zaproszenie pochodzi z innej sieci. Najpierw włącz tutaj „Przez internet”."
+  now: "Synchronizuj teraz"
+  leave: "Zakończ synchronizację"
+  leave_confirm: "Zakończyć synchronizację na tym urządzeniu? Karty zostaną tutaj, w folderze lub na serwerze, jeśli go używasz, oraz na innych urządzeniach, ale zmiany nie będą już przekazywane. Aby znów synchronizować to urządzenie, jego kolekcja musiałaby być pusta."
+  working: "Synchronizowanie…"
+  never: "Jeszcze nie synchronizowano"
+  last: "Ostatnia synchronizacja: %{time}"
+  unreadable: "Pliki, których nie można jeszcze odczytać, może wciąż w drodze: %{n}"
+  missing: "Pliki innego urządzenia, których nie ma w folderze lub na serwerze: %{n}"
+  missing_attachments: "Załączniki, które jeszcze nie dotarły: %{n}"
+  leave_conflicts: "W niektórych kartach nie wybrano wersji (%{n}). Druga wersja każdej z nich stanie się osobną kartą. W przypadku chronionych kart nie zostaje ona na tym urządzeniu: jeśli jej chcesz, najpierw wybierz."
+  conflicts: "Karty z dwiema wersjami do wyboru: %{n}. Na liście mają znak ostrzeżenia."
+  new_conflicts: "Kartę zmieniono na dwóch urządzeniach. Otwórz ją, aby wybrać wersję; nic nie przepadło."
+  conflict:
+    banner: "Tę kartę zmieniono też na innym urządzeniu."
+    compare: "Porównaj…"
+    title: "Dwie wersje tej karty"
+    shown: "Teraz widoczna"
+    other: "Druga wersja, %{date}"
+    keep: "Zachowaj widoczną"
+    use: "Użyj drugiej"
+    both: "Zachowaj obie"
+    unlock_body: "Wpisz hasło kart, aby porównać wersje."
+    unreadable: "Tej wersji nie można pokazać."
+  error:
+    no_folder: "Folder synchronizacji jest niedostępny. Jeśli jest na dysku, podłącz go; synchronizacja ruszy sama."
+    no_vault: "Nie ma tam sejfu synchronizacji. Jeśli pliki dostarcza inny program, poczekaj, aż dotrą."
+    vault_exists: "Jest tam już sejf synchronizacji. Wybierz inne miejsce albo dołącz do niego za pomocą jego frazy odzyskiwania."
+    other_vault: "To miejsce należy do innego sejfu synchronizacji."
+    wrong_phrase: "Fraza odzyskiwania nie pasuje do tamtego sejfu."
+    not_empty: "Ta kolekcja ma już karty lub etykiety (sprawdź też kosz). Dołączyć może tylko pusta, żeby nic się nie pomieszało."
+    newer_format: "Inne urządzenie używa nowszej wersji NoteChest. Zaktualizuj to, aby dalej synchronizować."
+    no_such_version: "Tej wersji już nie ma: wybrano na innym urządzeniu."
+    locked: "Najpierw odblokuj kartę."
+    data_folder: "Wybierz folder poza folderem danych NoteChest."
+    other: "Synchronizacja nie powiodła się: %{error}"
+
+help:
+  about: "Do czego służy „%{name}”"
+  close: "Rozumiem"
+  language: "Język menu i komunikatów. Nie tłumaczy kart.\nPrzy „Język systemu” NoteChest używa języka tego urządzenia, a jeśli nie ma jego tłumaczenia, angielskiego. Jeśli wybierzesz język, pozostanie on nawet po zmianie języka urządzenia."
+  dictionary: "Lista słów używana do sprawdzania pisowni. Każdy język potrzebuje własnej.\nPobiera się ją raz, a potem działa bez internetu. Twój tekst nigdy nie jest nigdzie wysyłany."
+  confirm_delete: "Pyta, zanim karta trafi do kosza.\nJeśli to wyłączysz, karta trafi tam od razu. Nadal możesz ją odzyskać, dopóki nie opróżnisz kosza."
+  updates: "Przy otwieraniu NoteChest pyta GitHub o nowszą wersję i daje ci znać. Instaluje ją tylko, gdy się zgodzisz.\nJeśli to wyłączysz, nadal możesz sprawdzić z menu."
+  update_channel: "Zalecane: gotowe wersje do codziennego użytku.\nTestowe: nowości przed wszystkimi, które mogą jeszcze zawodzić. Jeśli je wybierzesz, rób kopie zapasowe."
+  keymap: "Otwiera plik tekstowy ze wszystkimi skrótami klawiszowymi. Zmień klawisze, zapisz plik i uruchom ponownie NoteChest.\nAby wrócić do pierwotnych skrótów, usuń plik."
+  markdown: "Formatuje podczas pisania. Na przykład „# ” na początku wiersza tworzy nagłówek, „- ” zaczyna listę, a **dwie gwiazdki** pogrubiają tekst.\nWyłącz to, jeśli te znaki mają zostać tak, jak je wpisujesz."
+  spellcheck: "Podkreśla słowa, których nie ma w słowniku. Otwórz menu podkreślonego słowa, aby zobaczyć propozycje lub dodać je do słownika.\nDziała na tym urządzeniu; tekst nie jest nigdzie wysyłany."
+  default_lock: "Ochrona, z którą zaczyna każda nowa karta. W każdej karcie można ją zmienić kłódką u góry.\nKarty prywatne wymagają hasła kart. Najpierw utwórz je w Bezpieczeństwie."
+  history: "Podczas edycji NoteChest zapisuje wcześniejsze wersje każdej karty, aby można było do nich wrócić.\nWięcej wersji zajmuje więcej miejsca. Przy 0 żadna nie jest zachowywana i po zamknięciu karty nie można cofnąć zmian."
+  search_scope: "Gdzie szuka pole wyszukiwania. Tylko w tytułach znajduje mniej kart, ale trafniej.\nTreść kart prywatnych i zaszyfrowanych nigdy nie jest przeszukiwana."
+  ask: "Wyłączone: NoteChest otwiera się od razu i każdy, kto ma to urządzenie w ręku, może czytać karty. Chronione pozostają zamknięte.\nWłączone: nic nie widać, dopóki nie wpiszesz hasła. Jeśli jeszcze go nie masz, utworzysz je teraz.\nJeśli zapomnisz hasła, nikt go za ciebie nie odzyska."
+  biometric: "Palec lub twarz zastępuje wpisywanie hasła. Nie zastępuje samego hasła, które jest potrzebne, gdy urządzenie cię nie rozpozna, oraz aby włączyć to ponownie.\nNoteChest nigdy nie widzi palca ani twarzy: system mówi mu tylko, czy to ty.\nWyłącza się po zmianie hasła lub, na telefonie, gdy ktoś doda inny palec albo twarz."
+  auto_lock: "Jeśli przez ten czas nikt nie używa NoteChest, zamyka on karty i znów pyta o hasło lub odcisk palca. Na telefonie liczy się też czas w innych aplikacjach.\nPrzy „Nigdy” pyta tylko po zamknięciu i ponownym otwarciu NoteChest."
+  several: "Każda osoba ma nazwę, hasło i własne karty, których inni nie widzą. Karty można udostępniać pojedynczo.\nAby wrócić do jednej osoby, najpierw usuń pozostałe konta."
+  registration: "Dodaje na ekranie logowania przycisk, dzięki któremu każdy może utworzyć własne konto. Nie zobaczy twoich kart.\nGdy jest wyłączone, tylko ty możesz dodawać osoby w sekcji Użytkownicy."
+  protected: "Są dwie różne blokady. Blokada NoteChest zamyka całą aplikację. Blokada karty zamyka tylko tę kartę, nawet gdy NoteChest jest otwarty.\nAby chronić kartę, otwórz ją i dotknij kłódki u góry."
+  cards_password: "Otwiera karty prywatne i zaszyfrowane. Zwykle jest to samo hasło, które otwiera NoteChest, ale możesz użyć innego, na przykład gdy ktoś zna pierwsze.\nZaszyfrowanych kart nie da się bez niego odczytać. Jeśli je zapomnisz, ich treść przepadnie."
+  close_again: "Otwarta chroniona karta zamyka się sama, gdy przez ten czas nic w niej nie piszesz. Trzeba będzie ponownie wpisać hasło."
+  letters: "Ile liter tytułu prywatnej karty widać na liście, aby można było ją rozpoznać. Na przykład przy 3 „Konto bankowe” wygląda tak: „Kon•• •••••••”.\nPrzy 0 cały tytuł jest ukryty."
+  kinds: "Tylko do odczytu: zapobiega przypadkowym zmianom. Niczego nie ukrywa.\nPrywatna: ukrywa kartę w NoteChest, ale ktoś, kto skopiuje plik bazy danych, mógłby ją odczytać.\nZaszyfrowana: treści nie da się nigdzie odczytać bez hasła, nawet z pliku. Właściwa dla haseł i innych tajemnic."
+  daily: "Raz dziennie sam tworzy kopię wszystkiego, gdy NoteChest jest otwarty. Jeśli tego dnia był zamknięty, zrobi to przy następnym otwarciu.\nTo droga powrotu, gdy coś zostanie usunięte lub uszkodzone."
+  retention: "Ile codziennych kopii jest zachowywanych. Gdy jest ich więcej, usuwana jest najstarsza.\nKopie tworzone ręcznie nigdy nie są usuwane."
+  backup_now: "Tworzy teraz kopię wszystkiego, na przykład przed ważną zmianą. Nie czeka na codzienną."
+  restore: "Wszystko wraca do stanu z chwili utworzenia kopii: karty, załączniki, użytkownicy i hasła. To, co powstało później, zostaje zastąpione, a nie połączone.\nNoteChest najpierw zapisuje kopię obecnego stanu na wypadek zmiany zdania, a potem uruchamia się ponownie."
+  backup_folder: "Gdzie zapisywane są kopie. Jeśli są na tym samym dysku co karty i dysk się zepsuje, stracisz jedno i drugie. Pendrive lub inny komputer jest bezpieczniejszy.\nJeśli folder jest niedostępny, NoteChest da ci znać i spróbuje później."
+  export: "Tworzy pliki, które otworzą inne programy. Markdown i HTML służą do czytania lub publikowania, PDF do drukowania, a JSON dla programów.\nTo nie jest kopia zapasowa: karty prywatne i zaszyfrowane są pomijane."
+  where: "Folder ze wszystkim, co należy do NoteChest: kartami, załącznikami, ustawieniami i kopiami. Nie trzeba w nim nic robić.\nJeśli go przeniesiesz, NoteChest skopiuje wszystko do nowego folderu i będzie go używać. Stary zostanie, dopóki go nie usuniesz."
+  portable_copy: "Tworzy folder z programem i wszystkimi kartami do użycia na innym komputerze bez instalowania czegokolwiek.\nTo osobna kopia: to, co w niej napiszesz, samo tu nie wróci."
+  empty_bin: "Karty z kosza i ich załączniki są trwale usuwane na tym urządzeniu i na tych, które się z nim synchronizują. Mogą wrócić tylko z kopii zapasowej."
+  ai_services: "Asystent potrzebuje usługi, która za niego myśli. Usługi w chmurze wymagają klucza ze swojej strony i zwykle pobierają opłaty za użycie. Te na twoim komputerze są bezpłatne i prywatne, ale wymagają wydajnego sprzętu.\nW przypadku usługi w chmurze to, co asystent odczyta z kart, trafia do tej firmy."
+  ai_private: "Gdy jest włączone, asystent może na twoją prośbę czytać i zmieniać prywatne karty, a ich treść trafia do używanej usługi AI.\nZaszyfrowane karty nigdy nie są mu pokazywane."
+  mcp: "Pozwala innym programom z AI, takim jak Claude lub edytor, przeszukiwać i zmieniać karty, gdy NoteChest jest otwarty. Potrzebują klucza, który utworzysz poniżej.\nDziała tylko w obrębie tego komputera. Zostaw wyłączone, jeśli nie wiesz, do czego służy."
+  mcp_port: "Numer, pod którym inne programy znajdują NoteChest na tym komputerze. Zmień go tylko, gdy używa go już inny program, i wtedy zmień go także w tamtych programach."
+  ai_keys: "Każdy program potrzebuje klucza. Utwórz osobny dla każdego, aby móc odebrać go jednemu bez ruszania pozostałych.\n„Tylko do odczytu” nie pozwala nic zmienić. Klucz jest pokazywany tylko raz."
+  sync_first: "Wybierz to, jeśli żadne z twoich urządzeń jeszcze nie synchronizuje. NoteChest poda 24 słowa, które są głównym kluczem do kart: zapisz je na papierze.\nPotem wybierzesz, gdzie spotykają się urządzenia, i dodasz pozostałe."
+  sync_another: "Wybierz to, aby dodać to urządzenie do już posiadanych. Na jednym z nich otwórz Ustawienia → Synchronizacja i wybierz „Połącz urządzenie…”. Pokaże kod: wpisz go tutaj.\nJeśli to urządzenie ma już karty, zrób kopię zapasową: może dołączyć tylko puste."
+  sync_phrase: "24 słowa to te, które NoteChest podał przy konfigurowaniu pierwszego urządzenia. Są potrzebne, gdy urządzenia spotykają się w folderze lub na serwerze albo gdy wszystkie przepadły.\nJeśli masz jeszcze urządzenie, które synchronizuje z innymi przez sieć, łatwiej użyć jego kodu."
+  sync_devices: "Urządzenia rozmawiają ze sobą bez pośredników, gdy są włączone, w tej samej sieci i z otwartym NoteChest.\nJeśli któreś jest wyłączone, zmiany dotrą później. Aby mieć zawsze dostępną kopię, dodaj folder lub serwer."
+  sync_folder: "NoteChest zostawia zaszyfrowane pliki w folderze widocznym dla wszystkich urządzeń. Przenoszeniem może zająć się program taki jak Syncthing, Google Drive lub OneDrive.\nKto widzi folder, nie może czytać kart. Nie wybieraj folderu, w którym NoteChest trzyma swoje dane."
+  sync_server: "WebDAV to sposób przechowywania plików dostępny w Nextcloud i wielu innych serwerach. Potrzebny jest adres, użytkownik i hasło; w Nextcloud utwórz hasło aplikacji dla NoteChest.\nKarty są szyfrowane, zanim opuszczą to urządzenie."
+  sync_internet: "To funkcja eksperymentalna: w niektórych sieciach może się nie połączyć i może się zmienić w kolejnych wersjach. Rób kopie zapasowe i użyj folderu lub serwera, jeśli potrzebujesz czegoś niezawodnego.\nPozwala urządzeniom odnaleźć się, gdy są w różnych miejscach. Najlepiej działa z przekaźnikiem, twoim małym serwerem, który je ze sobą kontaktuje.\nNie jest to potrzebne, jeśli urządzenia łączą się już przez sieć prywatną, taką jak Tailscale."
+  relay: "Przekaźnik to program iroh-relay instalowany na serwerze z publicznym adresem. Przedstawia urządzenia sobie nawzajem, a gdy nie mogą połączyć się bezpośrednio, przekazuje to, co wysyłają, nie mogąc tego odczytać.\nJeśli go nie masz, zostaw puste: zadziała tylko, gdy jedno z urządzeń ma publiczny adres."
+  relay_key: "Tekst ustawiony w przekaźniku jako „access.shared_token”, aby nikt inny nie mógł go używać. Jeśli przekaźnik go nie ma, zostaw puste."
+  tailscale: "Tailscale to aplikacja łącząca urządzenia w prywatną sieć. Jeśli urządzenia łączą się przez nią, a jest wyłączona, nie mogą się synchronizować.\nNoteChest może cię zapytać, sam ją połączyć albo nic nie robić."
+  sync_leave: "To urządzenie przestaje odbierać i wysyłać zmiany oraz zapomina klucz. Karty tutaj zostają, podobnie jak te na innych urządzeniach.\nAby wrócić, musiałoby dołączyć ponownie bez kart."

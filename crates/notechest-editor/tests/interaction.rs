@@ -3,7 +3,10 @@
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 
-use gpui_kit::{ClipboardItem, Entity, Focusable as _, TestAppContext, VisualTestContext};
+use gpui_kit::{
+    ClipboardItem, Entity, EntityInputHandler as _, Focusable as _, TestAppContext,
+    VisualTestContext,
+};
 use notechest_doc::{Block, BlockKind, Document, Image, Mark};
 use notechest_editor::{BlobStore, RichEditor};
 
@@ -181,6 +184,45 @@ fn background_insertions_never_land_in_another_document(cx: &mut TestAppContext)
         );
     });
     assert_eq!(texts(&editor, cx), ["second card"]);
+}
+
+/// Another device changed the open card while the keyboard was composing a word.
+#[gpui_kit::test]
+fn a_newer_version_keeps_the_caret_and_ends_the_composition(cx: &mut TestAppContext) {
+    let (editor, cx) = setup(cx, Document::from_plain_text("one"));
+    cx.simulate_keystrokes("end");
+    cx.update(|window, cx| {
+        editor.update(cx, |e, cx| {
+            e.replace_and_mark_text_in_range(None, " two", None, window, cx);
+        });
+    });
+    cx.run_until_parked();
+    editor.update_in(cx, |e, window, cx| {
+        e.update_document(Document::from_plain_text("one two three"), window, cx);
+    });
+    cx.run_until_parked();
+    cx.simulate_input("!");
+    assert_eq!(texts(&editor, cx), ["one two! three"]);
+    // A shorter text moves the caret to its end.
+    editor.update_in(cx, |e, window, cx| {
+        e.update_document(Document::from_plain_text("é"), window, cx);
+    });
+    cx.simulate_input("!");
+    assert_eq!(texts(&editor, cx), ["é!"]);
+}
+
+/// What phone keyboards do besides typing: deleting a range and moving the caret.
+#[gpui_kit::test]
+fn a_keyboard_deletes_and_moves_the_caret(cx: &mut TestAppContext) {
+    let (editor, cx) = setup(cx, Document::from_plain_text("añb one"));
+    editor.update_in(cx, |e, window, cx| {
+        e.replace_text_in_range(Some(3..5), "", window, cx);
+        let selection = e.selected_text_range(false, window, cx).expect("a caret");
+        assert_eq!(selection.range, 3..3);
+        e.set_selected_text_range(2..2, window, cx);
+    });
+    cx.simulate_input("!");
+    assert_eq!(texts(&editor, cx), ["añ!bne"]);
 }
 
 #[gpui_kit::test]

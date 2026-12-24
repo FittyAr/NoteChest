@@ -15,6 +15,7 @@ mod schema;
 mod search;
 mod settings;
 mod shares;
+mod sync;
 mod tags;
 mod users;
 
@@ -36,6 +37,9 @@ pub use recovery::{
 pub use reorder::CardMove;
 pub use search::fts_query;
 pub use shares::KeyRotation;
+pub use sync::{
+    SyncBlob, SyncCard, SyncKey, SyncObject, SyncObjectStatus, SyncTag, SyncTx, SyncUserKeys,
+};
 pub use users::{CredentialUpdate, Rekey};
 
 const MIGRATIONS: EmbeddedMigrations = embed_migrations!("migrations");

@@ -57,11 +57,20 @@ pub struct DataPaths {
 impl DataPaths {
     /// An installer or explicit CLI option has already selected storage.
     pub fn storage_preselected() -> bool {
-        std::env::args().any(|a| a == "--portable" || a == "--data-dir")
+        notechest_editor::touch::PHONE
+            || std::env::args().any(|a| a == "--portable" || a == "--data-dir")
             || exe_dir().is_some_and(|dir| {
                 dir.join("portable.flag").exists() || dir.join("installed.flag").exists()
             })
             || location_file().is_some_and(|f| f.exists())
+    }
+    /// The private storage a phone gives the app: there is nothing to choose or to move.
+    pub(crate) fn on_phone(root: PathBuf) -> Self {
+        Self {
+            root,
+            portable: false,
+            origin: DataOrigin::CommandLine,
+        }
     }
     /// The SQLite database, `notechest.db`.
     pub fn db(&self) -> PathBuf {

@@ -175,3 +175,70 @@ diesel::allow_tables_to_appear_in_same_query!(
     api_keys,
     activity,
 );
+
+diesel::table! {
+    sync_meta (key) {
+        key -> Text,
+        value -> Text,
+    }
+}
+
+diesel::table! {
+    sync_dirty (kind, id) {
+        kind -> Text,
+        id -> Text,
+    }
+}
+
+diesel::table! {
+    sync_entities (kind, id) {
+        kind -> Text,
+        id -> Text,
+        state -> Text,
+        shadow -> Text,
+        conflicts -> BigInt,
+    }
+}
+
+diesel::table! {
+    sync_pending (store, kind, id) {
+        store -> Text,
+        kind -> Text,
+        id -> Text,
+        #[sql_name = "gen"]
+        generation -> BigInt,
+    }
+}
+
+diesel::table! {
+    sync_objects (store, name) {
+        store -> Text,
+        name -> Text,
+        seq -> BigInt,
+        counter -> BigInt,
+        status -> BigInt,
+    }
+}
+
+diesel::table! {
+    sync_items (store, name, kind, id) {
+        store -> Text,
+        name -> Text,
+        kind -> Text,
+        id -> Text,
+    }
+}
+
+diesel::table! {
+    sync_seen (store, name) {
+        store -> Text,
+        name -> Text,
+    }
+}
+
+diesel::table! {
+    sync_wanted (blob_id, card_id) {
+        blob_id -> Text,
+        card_id -> Text,
+    }
+}

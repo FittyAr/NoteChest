@@ -1,0 +1,13 @@
+# A relay that only lets in devices that know its key.
+enable_quic_addr_discovery = true
+enable_metrics = false
+http_bind_addr = "0.0.0.0:80"
+access.shared_token = ["tester-token"]
+
+[tls]
+https_bind_addr = "0.0.0.0:443"
+quic_bind_addr = "0.0.0.0:7842"
+hostname = "relay.test"
+cert_mode = "Manual"
+manual_cert_path = "/relay/default.crt"
+manual_key_path = "/relay/default.key"

@@ -20,6 +20,7 @@ base64.workspace = true
 pulldown-cmark.workspace = true
 unicode-bidi.workspace = true
 krilla.workspace = true
+image.workspace = true
 harfrust.workspace = true
 thiserror.workspace = true
 

@@ -19,6 +19,7 @@ mod render;
 mod slash;
 mod spell;
 pub mod toolbar;
+pub mod touch;
 pub mod util;
 
 pub use drag::DraggedBlock;
