@@ -6001,7 +6001,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-agent"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "notechest-core",
  "notechest-db",
@@ -6012,7 +6012,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-ai"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "serde",
  "serde_json",
@@ -6043,7 +6043,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-core"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "jiff 1.1.1",
  "serde",
@@ -6054,7 +6054,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-crypto"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "argon2",
  "base64 0.23.1",
@@ -6071,7 +6071,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-db"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "blake3",
  "diesel",
@@ -6089,7 +6089,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-devices"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "base64 0.23.1",
  "gethostname",
@@ -6108,7 +6108,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-doc"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "base64 0.23.1",
  "harfrust 0.16.2",
@@ -6124,7 +6124,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-editor"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "gpui-kit",
  "image",
@@ -6138,7 +6138,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-i18n"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "ar-reshaper",
  "jiff 1.1.1",
@@ -6149,7 +6149,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-mcp"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "base64 0.23.1",
  "getrandom 0.4.4",
@@ -6161,7 +6161,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-media"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "parking_lot 0.13.0",
  "rodio",
@@ -6172,7 +6172,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-sync"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "base64 0.23.1",
  "blake3",
@@ -6190,7 +6190,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-telemetry"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "parking_lot 0.13.0",
  "serde",
@@ -6204,7 +6204,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-transport"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "base64 0.23.1",
  "iroh",
@@ -6224,7 +6224,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-ui"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "anyhow",
  "base64 0.23.1",
@@ -6270,7 +6270,7 @@ dependencies = [
 
 [[package]]
 name = "notechest-updater"
-version = "2.2.0-beta.1"
+version = "2.2.0-beta.2"
 dependencies = [
  "lzma-rust2",
  "minisign-verify",

@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. Generated with
 [git-cliff](https://git-cliff.org) from Conventional Commits (`cliff.toml`).
 
+## [2.2.0-beta.2] - 2026-12-24
+
+### Bug fixes
+
+- Arabic and Persian text is cut into lines and ordered correctly in the editor on Linux, and most
+  Bengali signs are drawn in their place. On Linux, some Bengali letter groups with "র" can still
+  show a loose sign.
+
+### Dependencies
+
+- NoteChest now uses the official GPUI 0.3.0 (`gpui-kit` 1.1.0). Building it needs Rust 1.100.
+
 ## [2.2.0-beta.1] - 2026-12-24
 
 ### Features
