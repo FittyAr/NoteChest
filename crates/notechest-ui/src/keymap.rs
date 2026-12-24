@@ -44,9 +44,12 @@ actions!(
         ToggleAssistant,
         ShareCard,
         ShowShared,
+        Back,
     ]
 );
 
+/// Key context of everything in the window.
+pub const APP: &str = "NoteChest";
 /// Key context of the main workspace.
 pub const WORKSPACE: &str = "Workspace";
 
@@ -64,6 +67,9 @@ pub fn default_bindings() -> Vec<KeyBinding> {
         KeyBinding::new("ctrl-shift-s", ToggleFavorite, Some(WORKSPACE)),
         KeyBinding::new("ctrl-shift-t", TogglePin, Some(WORKSPACE)),
         KeyBinding::new("ctrl-shift-a", ToggleAssistant, Some(WORKSPACE)),
+        // Android's back button and gesture arrive as Escape too. Never without a context:
+        // that would go before the menus and dialogs, which close with it.
+        KeyBinding::new("escape", Back, Some(APP)),
     ]
 }
 
