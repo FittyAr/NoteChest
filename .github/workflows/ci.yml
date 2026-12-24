@@ -39,6 +39,28 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: EmbarkStudios/cargo-deny-action@3c6349835b2b7b196a839186cb8b78e02f7b5f25 # v2.1.1
+      # The list that every release ships; it accepts fewer licenses than the check above.
+      - uses: taiki-e/install-action@b80e2bb2635f28eb98b9fce1e2f0887e1535c6b2 # v2.90.0
+        with:
+          tool: cargo-about
+      - name: Third-party licenses
+        run: cargo about generate --workspace -o "$RUNNER_TEMP/licenses.html" packaging/licenses/about.hbs
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: APK and app bundle, as in a release but with a disposable key
+        run: |
+          export NOTECHEST_KEYSTORE_PASSWORD=disposable
+          keytool -genkeypair -keystore "$RUNNER_TEMP/test.p12" -storetype PKCS12 -storepass "$NOTECHEST_KEYSTORE_PASSWORD" \
+            -alias notechest -keyalg RSA -keysize 2048 -validity 1 -dname CN=Test
+          NOTECHEST_KEYSTORE_BASE64=$(base64 -w0 "$RUNNER_TEMP/test.p12")
+          export NOTECHEST_KEYSTORE_BASE64
+          mkdir -p packaging/out
+          scripts/android.sh run mobile/android/build.sh --release
 
   windows-installer:
     runs-on: windows-latest
