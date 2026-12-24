@@ -87,6 +87,10 @@ impl Internet {
         let relay = self.relay.as_deref().filter(|r| !r.trim().is_empty());
         relay
             .map(|r| {
+                // Without `https://` before it, one word is more likely a slip than a name.
+                if !r.contains(['.', ':']) {
+                    return Err(TransportError::BadRelay);
+                }
                 crate::webdav::parse(r)
                     .map(RelayUrl::from)
                     .map_err(|_| TransportError::BadRelay)
