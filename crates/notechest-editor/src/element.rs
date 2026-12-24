@@ -4,14 +4,14 @@ use std::ops::Range;
 
 use gpui_kit::{
     App, AvailableSpace, Bounds, Element, ElementId, Entity, FontStyle, FontWeight,
-    GlobalElementId, Hsla, InspectorElementId, IntoElement, LayoutId, Pixels, Role, SharedString,
-    StrikethroughStyle, Style, TextAlign, TextRun, UnderlineStyle, Window, WrappedLine, accesskit,
-    fill, font, px, size,
+    GlobalElementId, Hsla, InspectorElementId, LayoutId, Pixels, Role, SharedString,
+    StrikethroughStyle, Style, TextAlign, TextRun, UnderlineStyle, Window, accesskit, fill, font,
+    px, size,
 };
 use notechest_doc::{BlockKind, RichText, Style as RunStyle};
 
 use crate::editor::RichEditor;
-use crate::layout::SlotLayout;
+use crate::layout::{Line, SlotLayout};
 use crate::pos::Slot;
 
 /// Visual parameters for a slot, resolved from the block kind and theme.
@@ -202,40 +202,82 @@ pub fn parse_hex(s: &str) -> Option<Hsla> {
     Some(gpui_kit::rgb(v).into())
 }
 
+/// Shape a text: a line per paragraph, or per row where there is right-to-left text.
 fn shape(
     window: &mut Window,
     text: &str,
     runs: &[TextRun],
     font_size: Pixels,
     wrap: Option<Pixels>,
-) -> Vec<WrappedLine> {
-    window
-        .text_system()
-        .shape_text(
-            SharedString::from(text.to_owned()),
-            font_size,
-            runs,
-            wrap,
-            None,
-        )
-        .map(|lines| {
-            let mut lines: Vec<WrappedLine> = lines.into_iter().collect();
-            crate::bidi::fix_lines(&mut lines);
-            lines
-        })
-        .unwrap_or_default()
+) -> Vec<Line> {
+    let system = window.text_system();
+    let Ok(lines) = system.shape_text(
+        SharedString::from(text.to_owned()),
+        font_size,
+        runs,
+        wrap,
+        None,
+    ) else {
+        return Vec::new();
+    };
+    let mut out = Vec::with_capacity(lines.len());
+    let mut start = 0;
+    for mut line in lines {
+        let para = line.text.clone();
+        let end = start + para.len();
+        if !crate::bidi::has_rtl(&para) {
+            out.push(line.into());
+            start = end + 1; // skip '\n'
+            continue;
+        }
+        let rows = crate::bidi::rows(&para, &line.unwrapped_layout, wrap);
+        if rows.len() == 1 {
+            crate::bidi::fix_row(&mut line, &para, 0..para.len());
+            out.push(line.into());
+            start = end + 1;
+            continue;
+        }
+        for row in rows {
+            let shaped = system.shape_text(
+                SharedString::from(para[row.clone()].to_owned()),
+                font_size,
+                &runs_in(runs, start + row.start..start + row.end),
+                None,
+                None,
+            );
+            for mut line in shaped.into_iter().flatten() {
+                crate::bidi::fix_row(&mut line, &para, row.clone());
+                out.push(Line {
+                    line,
+                    continues: row.end < para.len(),
+                });
+            }
+        }
+        start = end + 1;
+    }
+    out
+}
+
+/// The part of `runs` that styles the bytes of `range`.
+fn runs_in(runs: &[TextRun], range: Range<usize>) -> Vec<TextRun> {
+    let mut at = 0;
+    let mut out = Vec::new();
+    for run in runs {
+        let (from, to) = (at.max(range.start), (at + run.len).min(range.end));
+        at += run.len;
+        if from < to {
+            out.push(TextRun {
+                len: to - from,
+                ..run.clone()
+            });
+        }
+    }
+    out
 }
 
 pub struct Prepaint {
-    lines: Vec<WrappedLine>,
-    placeholder: Vec<WrappedLine>,
-}
-
-impl IntoElement for SlotElement {
-    type Element = Self;
-    fn into_element(self) -> Self::Element {
-        self
-    }
+    lines: Vec<Line>,
+    placeholder: Vec<Line>,
 }
 
 impl Element for SlotElement {
@@ -425,6 +467,23 @@ impl Element for SlotElement {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn runs_are_cut_to_a_row() {
+        let run = |len| TextRun {
+            len,
+            ..Default::default()
+        };
+        let cut = |range| -> Vec<usize> {
+            runs_in(&[run(3), run(4), run(2)], range)
+                .iter()
+                .map(|r| r.len)
+                .collect()
+        };
+        assert_eq!(cut(0..9), [3, 4, 2]);
+        assert_eq!(cut(2..5), [1, 2]);
+        assert_eq!(cut(3..7), [4]);
+    }
 
     #[test]
     fn hex_colors() {

@@ -1,11 +1,35 @@
 //! Geometry of a shaped text slot: rows, caret positions and hit testing.
 //!
-//! GPUI shapes one [`WrappedLine`] per `\n`-separated paragraph. We compute the visual
+//! There is one [`Line`] per `\n`-separated paragraph, or one per row where GPUI cannot wrap. We compute the visual
 //! rows ourselves from the wrap boundaries so caret placement respects text alignment.
 
 use std::sync::Arc;
 
 use gpui_kit::{Bounds, LineLayout, Pixels, Point, TextAlign, WrappedLine, point, px};
+
+/// A shaped line of a slot.
+pub struct Line {
+    pub line: WrappedLine,
+    /// The paragraph goes on in the next line: there is no `\n` between them.
+    pub continues: bool,
+}
+
+impl From<WrappedLine> for Line {
+    fn from(line: WrappedLine) -> Self {
+        Self {
+            line,
+            continues: false,
+        }
+    }
+}
+
+impl std::ops::Deref for Line {
+    type Target = WrappedLine;
+
+    fn deref(&self) -> &WrappedLine {
+        &self.line
+    }
+}
 
 #[derive(Clone, Debug)]
 pub struct Row {
@@ -28,6 +52,8 @@ pub struct Para {
     pub text: gpui_kit::SharedString,
     /// Byte offset of this paragraph in the slot text.
     pub start: usize,
+    /// The paragraph goes on in the next one: there is no `\n` between them.
+    continues: bool,
     pub rows: Vec<Row>,
 }
 
@@ -41,7 +67,7 @@ pub struct SlotLayout {
 
 impl SlotLayout {
     pub fn new(
-        lines: &[WrappedLine],
+        lines: &[Line],
         bounds: Bounds<Pixels>,
         line_height: Pixels,
         align: TextAlign,
@@ -69,12 +95,15 @@ impl SlotLayout {
             let mut rows = Vec::with_capacity(cuts.len() - 1);
             for w in cuts.windows(2) {
                 let (s, e) = (w[0], w[1].max(w[0]));
-                let x0 = crate::bidi::x_for_index(&line.text, layout, s)
-                    .min(crate::bidi::x_for_index(&line.text, layout, e));
-                let row_width = (crate::bidi::x_for_index(&line.text, layout, e)
-                    - crate::bidi::x_for_index(&line.text, layout, s))
-                .abs();
-                let free = (width - row_width).max(px(0.));
+                // With text in both directions, the ends of a whole line can be inside of it.
+                let (x0, row_width) = if cuts.len() == 2 {
+                    (px(0.), layout.width)
+                } else {
+                    let x0 = layout.x_for_index(s);
+                    (x0, layout.x_for_index(e) - x0)
+                };
+                // Negative when a space hangs out of the row, as GPUI paints it.
+                let free = width - row_width;
                 let dx = match align {
                     TextAlign::Center => free / 2.,
                     TextAlign::Right => free,
@@ -93,9 +122,10 @@ impl SlotLayout {
                 unwrapped: line.unwrapped_layout.clone(),
                 text: line.text.clone(),
                 start,
+                continues: line.continues,
                 rows,
             });
-            start += line.len() + 1; // skip '\n'
+            start += line.len() + usize::from(!line.continues); // skip '\n'
         }
         if paras.is_empty() {
             // Nothing shaped (empty slot): one empty row keeps the caret placeable.
@@ -176,8 +206,10 @@ impl SlotLayout {
         for (p, r) in self.rows() {
             let rs = s.max(r.start);
             let re = e.min(r.end);
-            let covers_newline =
-                e > r.end && s <= r.end && p.rows.last().is_some_and(|last| last.end == r.end);
+            let covers_newline = e > r.end
+                && s <= r.end
+                && !p.continues
+                && p.rows.last().is_some_and(|last| last.end == r.end);
             if rs > re || (rs == re && !covers_newline) {
                 continue;
             }

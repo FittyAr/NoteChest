@@ -13,8 +13,8 @@ crate-type = ["cdylib"]
 
 [dependencies]
 notechest-ui = { path = "../../crates/notechest-ui" }
-gpui-kit = "=0.9.0"
-gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false }
+gpui-kit = "=1.1.0"
+gpui = { version = "=0.3.0", default-features = false }
 log = "0.4"
 # NoteChest logs through `tracing`; this sends it to Android's log.
 tracing = { version = "0.1", features = ["log"] }

@@ -99,7 +99,7 @@ pub fn open(window: &mut Window, cx: &mut App) {
 }
 
 pub fn open_about(window: &mut Window, cx: &mut App) {
-    window.open_dialog(cx, move |dialog, _, cx| dialog.w(px(560.)).child(about(cx)))
+    window.open_dialog(cx, move |dialog, _, cx| dialog.w(px(560.)).child(about(cx)));
 }
 
 fn about(cx: &App) -> AnyElement {

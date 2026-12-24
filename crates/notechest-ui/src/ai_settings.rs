@@ -1342,7 +1342,7 @@ fn copy_row(id: &str, text: String, cx: &App) -> AnyElement {
                 .py(px(4.))
                 .rounded(px(4.))
                 .bg(th.muted)
-                .font_family("monospace")
+                .font_family(th.mono_font_family.clone())
                 .text_size(touch::text(12.))
                 .child(text),
         )

@@ -54,7 +54,7 @@ fn main() {
             window_bounds: Some(WindowBounds::Windowed(Bounds::centered(None, size(px(900.), px(700.)), cx))),
             ..Default::default()
         };
-        let _ = gpui_kit::open_window(opts, cx, |window, cx| {
+        gpui_kit::open_window(opts, cx, |window, cx| {
             let editor = cx.new(|cx| {
                 let mut e = RichEditor::new(doc, cx);
                 e.set_blob_store(Arc::new(MemBlobs::default()));
@@ -63,6 +63,7 @@ fn main() {
             editor.focus_handle(cx).focus(window, cx);
             let toolbar = cx.new(|cx| notechest_editor::EditorToolbar::new(editor.clone(), cx));
             cx.new(|_| Demo { editor, toolbar })
-        });
+        })
+        .detach_and_log_err(cx);
     });
 }
