@@ -90,6 +90,13 @@ synchronization before opening the portable folder on another computer.
 winget install FittyAr.NoteChest
 ```
 
+**Android (preview)**
+
+For Android 8 or later on 64-bit ARM phones: download `NoteChest-<version>-android-arm64.apk` from the
+[releases](https://github.com/FittyAr/NoteChest/releases) and open it on the phone, which asks once
+for permission to install apps from your browser. It does not update itself: install the new file
+over the old one, and your cards stay. The Google Play version is coming.
+
 `.deb`, `.rpm`, AppImage and the Inno Setup installer are attached to every
 [release](https://github.com/FittyAr/NoteChest/releases). Microsoft Store and Linux repositories
 are coming.

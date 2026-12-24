@@ -1,13 +1,15 @@
 # Privacy policy
 
-*Last updated: 2026-12-07* · [Español](#política-de-privacidad)
+*Last updated: 2026-12-24* · [Español](#política-de-privacidad)
 
-NoteChest is a desktop app. Your cards stay on your computer. The developer does not
-run any server that receives your notes. There are no ads or analytics, and nothing
+NoteChest is an app for computers and Android phones. Your cards stay on your device. The
+developer does not run any server that receives your notes. There are no ads or analytics, and nothing
 about you or your notes is ever sent. Crash reports and an anonymous daily ping exist
 but are **off unless you turn them on** (see [Diagnostics](#diagnostics-optional)).
 
-## What stays on your computer
+## What stays on your device
+
+Where this policy says "your computer", it is the same on a phone, unless it says otherwise.
 
 - **Cards, tags, attachments and history** are stored in a local SQLite database
   (`%APPDATA%\FittyAr\NoteChest` on Windows, `~/.local/share/FittyAr/NoteChest` on
@@ -35,7 +37,7 @@ but are **off unless you turn them on** (see [Diagnostics](#diagnostics-optional
   with the 24 words shown to you when you set it up. Whoever has those words and the folder
   can read your cards, except the encrypted ones, which also need your password.
 - **Sync through a WebDAV server (optional, off by default).** If you enter the address of a
-  server, such as your Nextcloud, NoteChest leaves the same encrypted files there. Whoever runs it
+  server, such as a Nextcloud, NoteChest leaves the same encrypted files there. Whoever runs it
   can see your user name, your internet address, how many files there are, their sizes and when
   they change, but not what they contain. The server's password is kept in NoteChest's settings
   on this computer, encrypted with the sync key, and is only sent to that address: over HTTPS,
@@ -80,7 +82,7 @@ NoteChest only connects in these cases:
 
 | Feature | Destination | What is sent | When |
 |---------|-------------|--------------|------|
-| Update check | `api.github.com` and `github.com` (FittyAr/NoteChest releases) | A standard request for the release list. No personal data. | Builds downloaded from GitHub only. It is off in the Microsoft Store and in Linux package-manager builds, which update through the store. |
+| Update check | `api.github.com` and `github.com` (FittyAr/NoteChest releases) | A standard request for the release list. No personal data. | Builds for computers downloaded from GitHub only. It is off in the Microsoft Store and in Linux package-manager builds, which update through the store, and in the Android app. |
 | Spell-check dictionaries | `raw.githubusercontent.com` | A request for the dictionary file. | Only when you download a dictionary. |
 | AI assistant | The AI service **you** configure (for example OpenAI, Azure OpenAI, OpenRouter, DeepSeek, Perplexity, or a local Ollama or LM Studio) | Your messages and the card content the assistant reads to answer you. | Only when you use the assistant. The service's own privacy policy applies. Encrypted cards are never sent; private cards only if you allow it in *Settings → AI*. |
 | Diagnostics (optional) | `atalaya.fitty.ar`, the NoteChest developer's own server | Crash and error reports and an anonymous daily ping. See [Diagnostics](#diagnostics-optional). | Only if you turn them on. Both are off by default. |
@@ -95,7 +97,7 @@ NoteChest only connects in these cases:
 
 After you first sign in, NoteChest asks once whether to send two kinds of diagnostics. Both
 boxes start unchecked, and closing the question sends nothing. Change your choice at any
-time in *Settings → Diagnostics*.
+time in *Settings → Diagnostics*. The Android app has no diagnostics: it never sends any.
 
 **Crash and error reports.** When NoteChest crashes or its own code records an error, it
 sends:
@@ -152,15 +154,17 @@ Questions about this policy: <https://github.com/FittyAr/NoteChest/issues>.
 
 # Política de privacidad
 
-*Última actualización: 2026-12-07*
+*Última actualización: 2026-12-24*
 
-NoteChest es una app de escritorio. Tus tarjetas se quedan en tu computadora. El
-desarrollador no tiene ningún servidor que reciba tus notas. No hay publicidad ni
+NoteChest es una app para computadoras y teléfonos Android. Tus tarjetas se quedan en tu
+dispositivo. El desarrollador no tiene ningún servidor que reciba tus notas. No hay publicidad ni
 analíticas, y nunca se envía nada sobre ti o tus notas. Existen informes de fallos y un
 ping diario anónimo, pero están **desactivados salvo que los actives** (ver
 [Diagnóstico](#diagnóstico-opcional)).
 
-## Qué se queda en tu computadora
+## Qué se queda en tu dispositivo
+
+Donde esta política dice «tu computadora», en un teléfono es igual, salvo que diga otra cosa.
 
 - **Tarjetas, etiquetas, adjuntos e historial** se guardan en una base SQLite local
   (`%APPDATA%\FittyAr\NoteChest` en Windows, `~/.local/share/FittyAr/NoteChest` en
@@ -188,7 +192,7 @@ ping diario anónimo, pero están **desactivados salvo que los actives** (ver
   con las 24 palabras que se muestran al activarla. Quien tenga esas palabras y la carpeta puede
   leer tus tarjetas, salvo las cifradas, que además necesitan tu contraseña.
 - **Sincronización por un servidor WebDAV (opcional, desactivada por defecto).** Si escribes la
-  dirección de un servidor, como tu Nextcloud, NoteChest deja ahí los mismos archivos cifrados.
+  dirección de un servidor, como un Nextcloud, NoteChest deja ahí los mismos archivos cifrados.
   Quien lo administra puede ver tu nombre de usuario, tu dirección de internet, cuántos archivos
   hay, su tamaño y cuándo cambian, pero no su contenido. La contraseña del servidor se guarda en la
   configuración de NoteChest en esta computadora, cifrada con la clave de sincronización, y solo se
@@ -232,7 +236,7 @@ NoteChest solo se conecta en estos casos:
 
 | Función | Destino | Qué se envía | Cuándo |
 |---------|---------|--------------|--------|
-| Buscar actualizaciones | `api.github.com` y `github.com` (releases de FittyAr/NoteChest) | Una consulta estándar de la lista de versiones, sin datos personales. | Solo en las versiones descargadas de GitHub. Está desactivada en la Microsoft Store y en los paquetes de Linux, que se actualizan por su tienda. |
+| Buscar actualizaciones | `api.github.com` y `github.com` (releases de FittyAr/NoteChest) | Una consulta estándar de la lista de versiones, sin datos personales. | Solo en las versiones para computadoras descargadas de GitHub. Está desactivada en la Microsoft Store y en los paquetes de Linux, que se actualizan por su tienda, y en la app de Android. |
 | Diccionarios del corrector | `raw.githubusercontent.com` | La descarga del diccionario. | Solo cuando descargas un diccionario. |
 | Asistente de IA | El servicio de IA que **tú** configures (por ejemplo OpenAI, Azure OpenAI, OpenRouter, DeepSeek, Perplexity, o un Ollama o LM Studio local) | Tus mensajes y el contenido de las tarjetas que el asistente lee para responder. | Solo cuando usas el asistente. Rige la política de privacidad de ese servicio. Las tarjetas cifradas nunca se envían; las privadas solo si lo permites en *Ajustes → IA*. |
 | Diagnóstico (opcional) | `atalaya.fitty.ar`, el servidor propio del desarrollador de NoteChest | Informes de fallos y errores y un ping diario anónimo. Ver [Diagnóstico](#diagnóstico-opcional). | Solo si los activas. Ambos vienen desactivados. |
@@ -247,7 +251,8 @@ NoteChest solo se conecta en estos casos:
 
 Después del primer inicio de sesión, NoteChest pregunta una sola vez si quieres enviar dos
 tipos de diagnóstico. Las dos casillas empiezan sin marcar y cerrar la pregunta no envía nada.
-Puedes cambiarlo cuando quieras en *Ajustes → Diagnóstico*.
+Puedes cambiarlo cuando quieras en *Ajustes → Diagnóstico*. La app de Android no tiene
+diagnóstico: nunca envía nada de esto.
 
 **Informes de fallos y errores.** Cuando NoteChest se cierra por un fallo o su propio código
 registra un error, envía:

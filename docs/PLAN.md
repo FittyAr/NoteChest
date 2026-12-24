@@ -1052,8 +1052,10 @@ SwiftKey). El mantenedor probó la escritura con los dedos y funciona bien; falt
 
 - **Android:** excluir la base, las claves y los adjuntos de la **copia automática en la nube del
   sistema**; si no, los datos irían a Google sin que el usuario lo decida. Bloqueo de multicast para
-  mDNS. Trabajo en segundo plano breve y diferido, sin servicio permanente. Distribución por APK en
-  GitHub y tienda **[verificar, M1]** los requisitos vigentes de verificación de desarrolladores.
+  mDNS. Trabajo en segundo plano breve y diferido, sin servicio permanente. Distribución por APK
+  firmada en cada versión de GitHub (desde 2.2.0-beta.1) y por Google Play, que exige verificar la
+  cuenta y, a las cuentas personales nuevas, una prueba cerrada de 14 días con 12 personas. La app
+  del teléfono no busca actualizaciones ni envía diagnóstico.
 - **iOS:** excluir también de la copia de iCloud. Pide permiso de red local y restringe el multicast
   **[verificar, M2]**. El segundo plano no está garantizado: se sincroniza al abrir y antes de
   suspenderse. Sin cuenta Apple ni macOS no se puede publicar.
