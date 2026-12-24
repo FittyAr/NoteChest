@@ -103,12 +103,26 @@ impl LoginView {
 
     /// Who may use a fingerprint or a face now.
     fn who(&self, cx: &App) -> Option<(String, String)> {
-        let typed = self.username.read(cx).value();
-        let multi = AppState::get(cx).app.auth_mode == AuthMode::MultiUser;
-        let typed = if multi { typed.trim() } else { "" };
         (self.mode == Mode::SignIn)
-            .then(|| biometric::who(self.locked_user.as_ref(), typed, cx))
+            .then(|| biometric::who(self.locked_user.as_ref(), &self.typed_name(cx), cx))
             .flatten()
+    }
+
+    /// Why a fingerprint or a face is not asked for any more.
+    fn lost(&self, cx: &App) -> Option<SharedString> {
+        (self.mode == Mode::SignIn)
+            .then(|| biometric::lost(self.locked_user.as_ref(), &self.typed_name(cx), cx))
+            .flatten()
+            .map(Into::into)
+    }
+
+    /// Empty where no name is asked for.
+    fn typed_name(&self, cx: &App) -> String {
+        if AppState::get(cx).app.auth_mode == AuthMode::MultiUser {
+            self.username.read(cx).value().trim().to_owned()
+        } else {
+            String::new()
+        }
     }
 
     /// On a phone, ask for the finger right away. A computer may have nobody in front.
@@ -143,7 +157,7 @@ impl LoginView {
             let _ = this.update(cx, |this, cx| {
                 this.asking = false;
                 match result {
-                    Ok(password) => this.check(name, password, Some(id), cx),
+                    Ok(passwords) => this.check(name, passwords, Some(id), cx),
                     Err(e) => this.error = biometric::refused(&id, &e, cx).map(Into::into),
                 }
                 cx.notify();
@@ -176,15 +190,15 @@ impl LoginView {
                 return;
             }
         }
-        self.check(username, password, None, cx);
+        self.check(username, vec![password], None, cx);
     }
 
-    /// Sign in with this password. `biometric` is the id of the user it was kept for, if the
-    /// system gave it back.
+    /// Sign in with the first of these passwords that is right. `biometric` is the id of the user
+    /// they were kept for, if the system gave them back.
     fn check(
         &mut self,
         username: String,
-        password: Zeroizing<String>,
+        passwords: Vec<Zeroizing<String>>,
         biometric: Option<String>,
         cx: &mut Context<Self>,
     ) {
@@ -197,28 +211,23 @@ impl LoginView {
         self.error = None;
         cx.notify();
         let settings_db = db.clone();
-        let lock_password = password.clone();
-        let typed = password.clone();
         let task = cx.background_spawn(async move {
-            let authenticate = move || -> anyhow::Result<Option<User>> {
+            let authenticate = move || -> anyhow::Result<Option<(User, Zeroizing<String>)>> {
                 let user = match (mode, locked) {
                     (_, Some(user)) => Some(user),
                     (Mode::Register, None) => {
                         if db.user_by_username(&username)?.is_some() {
                             return Err(anyhow::anyhow!(t("login.error.taken")));
                         }
+                        let password = passwords.into_iter().next().unwrap_or_default();
                         let hash = notechest_crypto::hash_password(&password)?;
                         let display = if display.is_empty() {
                             username.clone()
                         } else {
                             display
                         };
-                        return Ok(Some(db.create_user(
-                            &username,
-                            &display,
-                            Some(&hash),
-                            false,
-                        )?));
+                        let user = db.create_user(&username, &display, Some(&hash), false)?;
+                        return Ok(Some((user, password)));
                     }
                     (Mode::SignIn, None) if auth == AuthMode::MultiUser => {
                         db.user_by_username(&username)?
@@ -226,36 +235,38 @@ impl LoginView {
                     // Single-user: the only account.
                     (Mode::SignIn, None) => db.list_users()?.into_iter().next(),
                 };
-                let ok = user.as_ref().is_some_and(|u| match &u.password_hash {
-                    Some(hash) => notechest_crypto::verify_password(hash, &password),
-                    None => true,
-                });
-                Ok(if ok { user } else { None })
+                let Some(user) = user else {
+                    return Ok(None);
+                };
+                let right = match &user.password_hash {
+                    Some(hash) => biometric::right(passwords, hash),
+                    None => Some(passwords.into_iter().next().unwrap_or_default()),
+                };
+                Ok(right.map(|password| (user, password)))
             };
             // Settings are read here too, so the UI thread never touches the database.
-            let Some(mut user) = authenticate()? else {
+            let Some((mut user, password)) = authenticate()? else {
                 return anyhow::Ok(None);
             };
             // When locks use the sign-in password, this is the moment to give users
             // from older versions a key pair (needed to receive shared encrypted cards).
             if user.lock_hash.is_none()
                 && user.password_hash.is_some()
-                && let Ok(Some(updated)) =
-                    crate::locks::ensure_keys(&settings_db, &user, &lock_password)
+                && let Ok(Some(updated)) = crate::locks::ensure_keys(&settings_db, &user, &password)
             {
                 user = updated;
             }
             let settings = settings_db.user_settings(user.id)?;
-            Ok(Some(Session { user, settings }))
+            Ok(Some((Session { user, settings }, password)))
         });
         cx.spawn(async move |this, cx| {
             let result = task.await;
             let _ = this.update(cx, |this, cx| {
                 this.busy = false;
                 match result {
-                    Ok(Some(session)) => {
+                    Ok(Some((session, password))) => {
                         biometric::cancel();
-                        biometric::typed(&session.user, Need::SignIn, &typed, cx);
+                        biometric::typed(&session.user, Need::SignIn, &password, cx);
                         cx.emit(LoginEvent::SignedIn(session));
                     }
                     // The password was changed, here or on another device.
@@ -277,6 +288,7 @@ impl Render for LoginView {
         let app = AppState::get(cx).app.clone();
         let multi = app.auth_mode == AuthMode::MultiUser;
         let registering = self.mode == Mode::Register;
+        let problem = self.error.clone().or_else(|| self.lost(cx));
         let th = cx.theme();
         let title = match (&self.locked_user, registering) {
             (Some(u), _) => t_args("login.locked_title", &[("name", &u.display_name)]),
@@ -330,7 +342,7 @@ impl Render for LoginView {
                             .child(title),
                     )
                     .child(form)
-                    .child(error(self.error.as_ref(), cx))
+                    .child(error(problem.as_ref(), cx))
                     .child(
                         Button::new("login-submit")
                             .fit_from(Size::Medium)

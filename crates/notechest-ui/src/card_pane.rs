@@ -764,7 +764,7 @@ impl CardPane {
                 // The user may be looking at another card by now.
                 if this.card_id() == card {
                     match result {
-                        Ok(password) => this.unlock_with(password, Some(id), window, cx),
+                        Ok(passwords) => this.unlock_with(passwords, Some(id), window, cx),
                         Err(e) => {
                             this.unlock_error = biometric::refused(&id, &e, cx).map(Into::into);
                         }
@@ -778,13 +778,13 @@ impl CardPane {
 
     fn try_unlock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         let password = Zeroizing::new(self.unlock.read(cx).value().to_string());
-        self.unlock_with(password, None, window, cx);
+        self.unlock_with(vec![password], None, window, cx);
     }
 
-    /// `biometric` is the id of the user the password was kept for, if the system gave it back.
+    /// `biometric` is the id of the user the passwords were kept for, if the system gave them back.
     fn unlock_with(
         &mut self,
-        password: Zeroizing<String>,
+        passwords: Vec<Zeroizing<String>>,
         biometric: Option<String>,
         window: &mut Window,
         cx: &mut Context<Self>,
@@ -807,28 +807,30 @@ impl CardPane {
         self.unlock_error = None;
         cx.notify();
         let db = AppState::db(cx);
-        let typed = password.clone();
         let hash = user.effective_lock_hash().map(str::to_owned);
         let task = cx.background_spawn(async move {
-            if biometric.is_some()
-                && !hash.is_some_and(|h| notechest_crypto::verify_password(&h, &password))
-            {
-                // It was changed, here or on another device.
-                return Err(UnlockError::Stale(biometric));
-            }
+            let password = if biometric.is_some() {
+                match hash.and_then(|h| biometric::right(passwords, &h)) {
+                    Some(password) => password,
+                    // It was changed, here or on another device.
+                    None => return Err(UnlockError::Stale(biometric)),
+                }
+            } else {
+                passwords.into_iter().next().unwrap_or_default()
+            };
             let opened = crate::locks::open_card(&db, &user, &card, &password)?;
             // A legacy card was upgraded: reload it so later saves see the new format.
             let card = db.card(card.id).map_err(anyhow::Error::from)?;
-            Ok((opened, card))
+            Ok((opened, card, password))
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = task.await;
             let _ = this.update_in(cx, |this, window, cx| {
                 this.unlocking = false;
                 match result {
-                    Ok((opened, fresh)) => {
+                    Ok((opened, fresh, password)) => {
                         biometric::cancel();
-                        biometric::typed(&opened.user, Need::Cards, &typed, cx);
+                        biometric::typed(&opened.user, Need::Cards, &password, cx);
                         AppState::refresh_user(cx, opened.user);
                         let doc = opened.doc;
                         this.card_key = opened.key;

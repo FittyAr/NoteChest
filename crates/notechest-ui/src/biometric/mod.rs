@@ -10,6 +10,8 @@
 #[cfg_attr(windows, path = "windows.rs")]
 mod os;
 
+use std::collections::BTreeMap;
+
 use gpui_kit::component::dialog::DialogButtonProps;
 use gpui_kit::component::input::InputState;
 use gpui_kit::component::{WindowExt as _, notification::Notification, v_flex};
@@ -55,6 +57,30 @@ pub(crate) struct Enrolled {
     pub name: String,
     /// The passwords, sealed by the system. Empty where only the memory has them.
     pub sealed: String,
+    /// It stopped working, and nothing is kept any more. Said when signing in, until the user
+    /// turns it on again.
+    pub lost: bool,
+}
+
+impl Enrolled {
+    fn lose(&mut self) {
+        self.sealed.clear();
+        self.lost = true;
+    }
+}
+
+/// The one to sign in with: `locked` if a session is locked, or whoever is called `typed`, or
+/// without a name the only one there is.
+fn find<'a>(
+    all: &'a BTreeMap<String, Enrolled>,
+    locked: Option<&str>,
+    typed: &str,
+) -> Option<(&'a String, &'a Enrolled)> {
+    match locked {
+        Some(id) => all.get_key_value(id),
+        None if typed.is_empty() && all.len() == 1 => all.iter().next(),
+        None => all.iter().find(|(_, e)| e.name == typed),
+    }
 }
 
 #[derive(Default)]
@@ -88,6 +114,18 @@ impl Passwords {
             Need::SignIn => self.sign_in.as_ref(),
             Need::Cards => self.cards.as_ref(),
         }
+    }
+
+    /// The one for `need`, and then the other. They trade places when the user changes whether
+    /// NoteChest asks for a password to open: that of the cards becomes the one to sign in with.
+    fn for_need(self, need: Need) -> Vec<Zeroizing<String>> {
+        let (first, second) = match need {
+            Need::SignIn => (self.sign_in, self.cards),
+            Need::Cards => (self.cards, self.sign_in),
+        };
+        let mut all: Vec<_> = first.into_iter().chain(second).collect();
+        all.dedup();
+        all
     }
 
     /// `password` was right for `need`.
@@ -151,7 +189,7 @@ fn enrolled(id: &str, cx: &App) -> Option<Enrolled> {
 }
 
 pub(crate) fn is_on(user: &User, cx: &App) -> bool {
-    enrolled(&user.id.to_string(), cx).is_some()
+    enrolled(&user.id.to_string(), cx).is_some_and(|e| !e.lost)
 }
 
 /// Whether the app opens without asking for anything.
@@ -183,27 +221,46 @@ pub(crate) fn offers(user: &User, need: Need, cx: &App) -> bool {
     available(cx) && is_on(user, cx) && usable(&user.id.to_string(), need)
 }
 
-/// Who may sign in this way: `locked` if a session is locked, or whoever is called `typed`, or
-/// without a name the only one there is. Returns the id and the name.
+/// Who may sign in this way. Returns the id and the name.
 pub(crate) fn who(locked: Option<&User>, typed: &str, cx: &App) -> Option<(String, String)> {
     let all = LocalPreferences::snapshot(cx).biometric;
-    let found = match locked {
-        Some(user) => all.get_key_value(&user.id.to_string()),
-        None if typed.is_empty() && all.len() == 1 => all.iter().next(),
-        None => all.iter().find(|(_, e)| e.name == typed),
-    };
-    let (id, enrolled) = found?;
-    (available(cx) && usable(id, Need::SignIn)).then(|| (id.clone(), enrolled.name.clone()))
+    let locked = locked.map(|user| user.id.to_string());
+    let (id, enrolled) = find(&all, locked.as_deref(), typed)?;
+    (!enrolled.lost && available(cx) && usable(id, Need::SignIn))
+        .then(|| (id.clone(), enrolled.name.clone()))
 }
 
-/// Ask for the finger or the face, and get the password back.
-pub(crate) fn ask(id: String, need: Need, cx: &App) -> Task<Result<Zeroizing<String>, Refusal>> {
+/// What to tell who signs in and used to do it this way, until it stopped working.
+pub(crate) fn lost(locked: Option<&User>, typed: &str, cx: &App) -> Option<String> {
+    let all = LocalPreferences::snapshot(cx).biometric;
+    let locked = locked.map(|user| user.id.to_string());
+    let (_, enrolled) = find(&all, locked.as_deref(), typed)?;
+    enrolled.lost.then(changed)
+}
+
+fn changed() -> String {
+    t_args("biometric.changed", &[("name", &name())])
+}
+
+/// Ask for the finger or the face, and get the passwords to try back, the likely one first.
+pub(crate) fn ask(
+    id: String,
+    need: Need,
+    cx: &App,
+) -> Task<Result<Vec<Zeroizing<String>>, Refusal>> {
     let sealed = enrolled(&id, cx).unwrap_or_default().sealed;
     cx.background_spawn(async move {
         let text = os::open(&id, &sealed)?;
         let passwords = Passwords::parse(&text).ok_or(Refusal::Changed)?;
-        passwords.get(need).cloned().ok_or(Refusal::Changed)
+        Ok(passwords.for_need(need))
     })
+}
+
+/// The first of `passwords` that `hash` is of. Slow, so never call it on the UI thread.
+pub(crate) fn right(passwords: Vec<Zeroizing<String>>, hash: &str) -> Option<Zeroizing<String>> {
+    passwords
+        .into_iter()
+        .find(|p| notechest_crypto::verify_password(hash, p))
 }
 
 /// Stop waiting for a finger: the password was typed, or nobody is there any more.
@@ -217,8 +274,13 @@ pub(crate) fn refused(id: &str, refusal: &Refusal, cx: &mut App) -> Option<Strin
         Refusal::Cancelled => None,
         Refusal::NoMatch => Some(t("biometric.no_match")),
         Refusal::Changed => {
-            turn_off(id, cx);
-            Some(t_args("biometric.changed", &[("name", &name())]))
+            LocalPreferences::change(cx, |c| {
+                if let Some(enrolled) = c.biometric.get_mut(id) {
+                    enrolled.lose();
+                }
+            });
+            forget(id, cx);
+            Some(changed())
         }
         Refusal::Failed(e) => {
             tracing::warn!("biometric unlock: {e}");
@@ -247,6 +309,10 @@ pub(crate) fn turn_off(id: &str, cx: &mut App) {
     LocalPreferences::change(cx, |c| {
         c.biometric.remove(&user);
     });
+    forget(id, cx);
+}
+
+fn forget(id: &str, cx: &mut App) {
     let user = id.to_owned();
     cx.background_spawn(async move { os::forget(&user) })
         .detach();
@@ -390,7 +456,8 @@ fn enroll(user: User, passwords: Passwords, at_start: bool, window: &mut Window,
                     Ok(sealed) => {
                         let name = user.username.clone();
                         LocalPreferences::change(cx, |c| {
-                            c.biometric.insert(id, Enrolled { name, sealed });
+                            let lost = false;
+                            c.biometric.insert(id, Enrolled { name, sealed, lost });
                         });
                         if at_start {
                             crate::settings::ask_to_open(&user, window, cx);
@@ -431,5 +498,49 @@ mod tests {
         let two = Passwords::parse(&two.text()).unwrap();
         assert_eq!(**two.get(Need::SignIn).unwrap(), "in");
         assert_eq!(**two.get(Need::Cards).unwrap(), "cards");
+    }
+
+    #[test]
+    fn what_stopped_working_is_remembered_without_the_password() {
+        // As earlier versions wrote it.
+        let old = r#"{"id":{"name":"ana","sealed":"secret"}}"#;
+        let mut all: BTreeMap<String, Enrolled> = serde_json::from_str(old).unwrap();
+        assert!(!find(&all, None, "").unwrap().1.lost);
+
+        all.get_mut("id").unwrap().lose();
+        let text = serde_json::to_string(&all).unwrap();
+        assert!(!text.contains("secret"));
+        let all: BTreeMap<String, Enrolled> = serde_json::from_str(&text).unwrap();
+        assert!(find(&all, None, "").unwrap().1.lost);
+        assert!(find(&all, None, "ana").unwrap().1.lost);
+        assert!(find(&all, Some("id"), "").unwrap().1.lost);
+        assert!(find(&all, None, "luis").is_none());
+        assert!(find(&all, Some("other"), "").is_none());
+    }
+
+    #[test]
+    fn the_password_of_the_cards_opens_notechest_after_it_became_the_one_to_sign_in_with() {
+        let hash = notechest_crypto::hash_password("cards").unwrap();
+
+        // Turned on while NoteChest opened freely.
+        let mut only_cards = Passwords::default();
+        only_cards.set(Need::Cards, &password("cards"), true);
+        let found = right(only_cards.for_need(Need::SignIn), &hash);
+        assert_eq!(found, Some(password("cards")));
+
+        // There were two, and the one to sign in with is gone.
+        let mut two = Passwords::default();
+        two.set(Need::SignIn, &password("in"), true);
+        two.set(Need::Cards, &password("cards"), true);
+        let passwords = two.for_need(Need::SignIn);
+        assert_eq!(passwords, [password("in"), password("cards")]);
+        assert_eq!(right(passwords, &hash), Some(password("cards")));
+
+        // Changed for real.
+        let mut old = Passwords::default();
+        old.set(Need::SignIn, &password("old"), false);
+        let passwords = old.for_need(Need::SignIn);
+        assert_eq!(passwords.len(), 1);
+        assert_eq!(right(passwords, &hash), None);
     }
 }
