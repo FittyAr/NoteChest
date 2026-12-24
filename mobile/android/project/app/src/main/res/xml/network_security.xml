@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- As on the desktop, an authority the user added to the system counts: self-hosted servers often
+     have one of their own.
+     Cleartext is only about Android's own HTTP client. Its one use here is asking the authorities
+     for their lists of revoked certificates, which are signed and published over HTTP. What
+     NoteChest sends does not go through it: WebDAV requires HTTPS on its own. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+            <certificates src="user" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

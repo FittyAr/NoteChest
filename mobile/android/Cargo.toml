@@ -1,0 +1,50 @@
+# The native Android library: opens the window and hosts the app of `notechest-ui`.
+# Its own workspace on purpose: the patched gpui-mobile checkout is a path dependency that
+# must not reach the desktop app or `cargo deny`.
+[package]
+name = "notechest-android"
+version = "0.0.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+notechest-ui = { path = "../../crates/notechest-ui" }
+gpui-kit = "=0.9.0"
+gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false }
+log = "0.4"
+# NoteChest logs through `tracing`; this sends it to Android's log.
+tracing = { version = "0.1", features = ["log"] }
+# Debug builds read the icons from the build machine's disk unless this is on.
+rust-embed = { version = "8", features = ["debug-embed"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+gpui-mobile = { package = "gpui-pre-mobile", path = "third_party/gpui-mobile", default-features = false, features = ["clipboard"] }
+android-activity = { version = "0.6", features = ["native-activity"] }
+android_logger = "0.15"
+jni = "0.22"
+# Keys and passwords, encrypted by the Android Keystore.
+android-native-keyring-store = "2"
+keyring-core = "1"
+zeroize = "1"
+# Same version as `iroh` and `ureq`: they check servers through it.
+rustls-platform-verifier = "0.7"
+
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+# `send_text_changed` in 0.7.5 computes `len - 1` on empty text and relies on it wrapping to -1.
+# With overflow checks that aborts the app as soon as a screen reader sees a field emptied.
+[profile.dev.package.accesskit_android]
+overflow-checks = false
+
+# wgpu names its GPU objects in debug builds, and the emulator's Vulkan driver crashes on that
+# call (`vk_common_SetDebugUtilsObjectNameEXT`). Release builds never make it.
+[profile.dev.package.wgpu-types]
+debug-assertions = false
+
+[workspace]

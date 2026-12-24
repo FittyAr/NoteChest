@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- What Android draws until the app's first frame. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">#FF0A0A0A</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>
