@@ -2,11 +2,12 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::{DialogAction, DialogClose, DialogFooter};
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{WindowExt as _, v_flex};
 use gpui_kit::{AppContext as _, Entity, ParentElement as _, Styled as _, Window, px};
 
 use crate::editor::RichEditor;
+use crate::touch;
 
 /// Ask for a link URL (and its text when nothing is selected).
 ///
@@ -33,9 +34,13 @@ pub fn open_link_dialog(
         let url_input = url.clone();
         let text_input = text.clone();
         let editor = editor.clone();
-        let mut body = v_flex().gap_2().w(px(380.)).child(Input::new(&url_input));
+        let mut body = v_flex()
+            .gap_2()
+            .w_full()
+            .max_w(px(380.))
+            .child(touch::input(&url_input));
         if needs_text {
-            body = body.child(Input::new(&text_input));
+            body = body.child(touch::input(&text_input));
         }
         dialog
             .title(notechest_i18n::t("editor.link.title"))
