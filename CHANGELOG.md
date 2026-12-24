@@ -10,6 +10,7 @@ All notable changes to this project are documented here. Generated with
 - Arabic and Persian text is cut into lines and ordered correctly in the editor on Linux, and most
   Bengali signs are drawn in their place. On Linux, some Bengali letter groups with "র" can still
   show a loose sign.
+- Escape closes the search bar of a card.
 
 ### Dependencies
 

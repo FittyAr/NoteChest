@@ -160,7 +160,7 @@ pub fn open(workspace: FocusHandle, window: &mut Window, cx: &mut App) {
         dialog
             .w(px(520.))
             // It would be over the field.
-            .close_button(!touch::compact())
+            .close_button(false)
             .child(v_flex().gap(px(8.)).child(touch::input(&query)).child(list))
     });
 }
