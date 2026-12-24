@@ -2,7 +2,7 @@
 
 Regenerates every size and format under this folder from `source/`, and then copies
 the files the product consumes (Windows icon, Linux icons, Microsoft Store tile
-images and the installer wizard images) into `packaging/`.
+images and the installer wizard images) into `packaging/`, and the icon of the Android app.
 """
 
 import shutil
@@ -104,6 +104,17 @@ def export_packages(symbol, logo):
     )
 
 
+def export_android(symbol):
+    """The drawing of the adaptive icon: 108 dp, of which launchers show a shape of 72 dp or
+    more. At 56 dp of width the symbol fits whole in the 66 dp circle that is never cut."""
+    res = REPO / "mobile" / "android" / "project" / "app" / "src" / "main" / "res"
+    for density, scale in {"mdpi": 1, "hdpi": 1.5, "xhdpi": 2, "xxhdpi": 3, "xxxhdpi": 4}.items():
+        size = round(108 * scale)
+        canvas(symbol, size, size, margin=(1 - 56 / 108) / 2).save(
+            res / f"drawable-{density}" / "ic_launcher_foreground.png", optimize=True
+        )
+
+
 def main():
     symbol = artwork("nc-origami.png")
     logo = artwork("notechest-stacked.png")
@@ -140,6 +151,7 @@ def main():
         if image.ico.sizes() != set(ico_sizes):
             raise ValueError("Missing ICO frames")
     export_packages(symbol, logo)
+    export_android(symbol)
     print(
         "Exported transparent PNG/WebP (with a dark-background logo), Linux icons and 7-size "
         "Windows/favicon ICOs, and refreshed the files under packaging/; verified alpha and ICO frames."
