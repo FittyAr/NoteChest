@@ -306,7 +306,7 @@ welcome:
 
     ## Perangkat Anda yang lain
 
-    Di *Pengaturan → Sinkronisasi* Anda bisa menyinkronkan dengan komputer tanpa memberikan catatan kepada siapa pun.
+    Di *Pengaturan → Sinkronisasi* Anda bisa menyinkronkan dengan perangkat lain, misalnya komputer, tanpa memberikan catatan kepada siapa pun.
 
     - [ ] Buat kartu pertama Anda
     - [ ] Coba tag untuk menata kartu
@@ -816,7 +816,7 @@ data_operations:
   restore: "Pulihkan cadangan"
   restore_confirm: "Ganti SEMUA pengguna, kartu, lampiran, dan izin dengan cadangan ini? NoteChest akan membuat salinan pengaman dan dimulai ulang. Masuk dengan akun dan kata sandi yang dipulihkan. Koleksi tidak digabungkan."
   portable: "Buat salinan portabel"
-  portable_confirm: "Salin semua pengguna, kartu, dan lampiran ke folder baru 'NoteChest portable'? MCP dan pencadangan otomatis akan dinonaktifkan pada salinan. Di komputer lain, masukkan kembali kunci AI dari penyimpanan sistem. Tutup NoteChest dan tunggu sinkronisasi OneDrive selesai sebelum berganti komputer."
+  portable_confirm: "Salin semua pengguna, kartu, dan lampiran ke folder baru 'NoteChest portable'? MCP dan pencadangan otomatis akan dinonaktifkan pada salinan. Di komputer lain, masukkan kembali kunci AI dari penyimpanan sistem. Tutup NoteChest sebelum berganti komputer dan, jika layanan seperti OneDrive menyinkronkan folder itu, tunggu sampai selesai."
   choose_portable: "Pilih folder induk untuk NoteChest portable"
   portable_unsupported: "Unduh arsip portabel dari https://github.com/FittyAr/NoteChest/releases untuk menyalin instalasi dari toko atau pengelola paket ini."
   destination_exists: "Tujuan sudah ada. Pilih folder induk lain; data yang ada tidak akan ditimpa."
@@ -859,7 +859,7 @@ sync:
     folder: "Di folder"
     folder_about: "Flash disk, folder jaringan, atau folder yang diperbarui oleh Syncthing, Google Drive, atau OneDrive."
     server: "Di server WebDAV"
-    server_about: "Nextcloud Anda, misalnya. Ia menyimpan file terenkripsi yang tidak bisa dibacanya."
+    server_about: "Server WebDAV apa pun, seperti Nextcloud. Ia menyimpan file terenkripsi yang tidak bisa dibacanya."
   choose_folder: "Pilih folder sinkronisasi"
   other_user: "Pengguna lain di basis data ini sudah memakai sinkronisasi. Hanya satu pengguna per basis data yang bisa."
   phrase:
@@ -889,7 +889,7 @@ sync:
   folder: "Folder"
   dav:
     title: "Server WebDAV"
-    intro: "Nextcloud Anda, misalnya. Ia menyimpan file terenkripsi: tidak bisa membaca kartu, tetapi melihat kapan berubah dan berapa ukurannya."
+    intro: "Server WebDAV apa pun, seperti Nextcloud. Ia menyimpan file terenkripsi: tidak bisa membaca kartu, tetapi melihat kapan berubah dan berapa ukurannya."
     used: "%{address} (%{user})"
     join: "Bergabung lewat server WebDAV…"
     body: "Untuk Nextcloud, alamatnya saja cukup. Untuk server lain, masukkan alamat foldernya. Jika berisi hal lain, NoteChest membuat folder sendiri di dalamnya."
@@ -935,7 +935,7 @@ sync:
     allow: "Izinkan masuk"
     deny: "Tidak"
     somebody_asks: "Sebuah perangkat ingin ditautkan: lihat Pengaturan → Sinkronisasi."
-    nobody: "Belum ada. Tampilkan kode di sini dan masukkan di perangkat lain, atau sebaliknya. Perangkat yang berbagi folder atau server Anda juga memerlukannya."
+    nobody: "Belum ada. Tampilkan kode di sini dan masukkan di perangkat lain, atau sebaliknya. Jika perangkat lain berbagi folder atau server dengan perangkat ini, perangkat itu juga memerlukannya."
     add: "Tambahkan perangkat"
     add_about: "Tampilkan kode di sini dan masukkan di perangkat lain, atau sebaliknya."
     off_title: "Perangkat Anda tidak saling berbicara"
@@ -955,7 +955,7 @@ sync:
     experimental: "Eksperimental"
     experimental_body: "Sinkronisasi lewat internet masih eksperimental. Mungkin tidak terhubung di beberapa jaringan. Simpan cadangan kartu Anda."
     intro: "Nonaktif. Perangkat yang ditautkan juga bisa saling menemukan dari jaringan berbeda, langsung dan terenkripsi."
-    body: "Kebanyakan jaringan tidak mengizinkan pihak luar masuk. Relay adalah server kecil milik Anda (iroh-relay) yang membuat perangkat saling menemukan dan, saat tidak bisa terhubung langsung, meneruskan kirimannya. Ia tidak bisa membacanya, tetapi melihat perangkat mana yang terhubung, dari mana, kapan, dan berapa banyak."
+    body: "Kebanyakan jaringan tidak mengizinkan pihak luar masuk. Relay adalah server kecil yang bisa Anda jalankan sendiri (iroh-relay) dan yang membuat perangkat saling menemukan dan, saat tidak bisa terhubung langsung, meneruskan kirimannya. Ia tidak bisa membacanya, tetapi melihat perangkat mana yang terhubung, dari mana, kapan, dan berapa banyak."
     relay: "Alamat relay Anda (opsional)"
     token: "Kunci relay, jika diminta"
     no_relay: "Tanpa relay, hanya perangkat dengan alamat publik yang bisa dipanggil; NoteChest memintanya ke router Anda. NoteChest tidak memakai relay perusahaan lain."
@@ -1051,7 +1051,7 @@ help:
   sync_devices: "Perangkat saling berbicara tanpa perantara, saat menyala, di jaringan yang sama, dan NoteChest terbuka.\nJika salah satu mati, perubahan tiba belakangan. Untuk salinan yang selalu tersedia, tambahkan folder atau server."
   sync_folder: "NoteChest menaruh file terenkripsi di folder yang bisa dilihat semua perangkat Anda. Program seperti Syncthing, Google Drive, atau OneDrive bisa mengurus pengirimannya.\nSiapa pun yang melihat folder itu tidak bisa membaca kartu Anda. Jangan pilih folder tempat NoteChest menyimpan datanya."
   sync_server: "WebDAV adalah cara menyimpan file yang dimiliki Nextcloud dan banyak server lain. Anda perlu alamat, nama pengguna, dan kata sandi; di Nextcloud, buat kata sandi aplikasi untuk NoteChest.\nKartu Anda dienkripsi sebelum meninggalkan perangkat ini."
-  sync_internet: "Ini eksperimental: mungkin tidak terhubung di beberapa jaringan, dan bisa berubah di versi berikutnya. Simpan cadangan, dan gunakan folder atau server jika perlu yang andal.\nIni membuat perangkat Anda saling menemukan saat berada di tempat berbeda. Paling baik dengan relay, server kecil milik Anda yang mempertemukan mereka.\nJika perangkat Anda di jaringan Tailscale yang sama, Anda tidak memerlukannya."
+  sync_internet: "Ini eksperimental: mungkin tidak terhubung di beberapa jaringan, dan bisa berubah di versi berikutnya. Simpan cadangan, dan gunakan folder atau server jika perlu yang andal.\nIni membuat perangkat Anda saling menemukan saat berada di tempat berbeda. Paling baik dengan relay, server kecil milik Anda yang mempertemukan mereka.\nIni tidak diperlukan jika perangkat sudah saling terhubung lewat jaringan pribadi, seperti Tailscale."
   relay: "Relay adalah program, iroh-relay, yang Anda pasang di server dengan alamat publik. Ia memperkenalkan perangkat satu sama lain dan, saat tidak bisa terhubung langsung, meneruskan kirimannya tanpa bisa membacanya.\nTanpa relay, biarkan kosong: hanya berfungsi jika salah satu perangkat punya alamat publik."
   relay_key: "Teks yang Anda atur sebagai “access.shared_token” di relay, agar tidak ada orang lain yang bisa memakainya. Jika relay Anda tidak punya, biarkan kosong."
   tailscale: "Tailscale adalah aplikasi yang menyatukan perangkat Anda dalam jaringan pribadi. Jika perangkat saling menjangkau lewat Tailscale dan aplikasi itu mati, sinkronisasi tidak bisa berjalan.\nNoteChest bisa bertanya kepada Anda, menghubungkannya sendiri, atau tidak melakukan apa pun."

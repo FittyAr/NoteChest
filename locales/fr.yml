@@ -306,7 +306,7 @@ welcome:
 
     ## Vos autres appareils
 
-    Dans *Paramètres → Synchronisation*, vous pouvez synchroniser avec votre ordinateur sans confier vos notes à personne.
+    Dans *Paramètres → Synchronisation*, vous pouvez synchroniser avec d'autres appareils, comme un ordinateur, sans confier vos notes à personne.
 
     - [ ] Créez votre première fiche
     - [ ] Essayez une étiquette pour organiser les fiches
@@ -816,7 +816,7 @@ data_operations:
   restore: "Restaurer une sauvegarde"
   restore_confirm: "Remplacer TOUS les utilisateurs, fiches, pièces jointes et autorisations par cette sauvegarde ? NoteChest créera une copie de sécurité puis redémarrera. Connectez-vous avec les comptes et mots de passe restaurés. Les collections ne seront pas fusionnées."
   portable: "Créer une copie portable"
-  portable_confirm: "Créer une copie de tous les utilisateurs, fiches et pièces jointes dans un nouveau dossier 'NoteChest portable' ? Le MCP et les sauvegardes automatiques y seront désactivés. Sur un autre ordinateur, ressaisissez les clés d’IA du coffre du système. Fermez NoteChest et attendez la fin de la synchronisation OneDrive avant de changer d’ordinateur."
+  portable_confirm: "Créer une copie de tous les utilisateurs, fiches et pièces jointes dans un nouveau dossier 'NoteChest portable' ? Le MCP et les sauvegardes automatiques y seront désactivés. Sur un autre ordinateur, ressaisissez les clés d’IA du coffre du système. Fermez NoteChest avant de changer d’ordinateur et, si un service comme OneDrive synchronise le dossier, attendez qu’il ait terminé."
   choose_portable: "Choisir le dossier parent de NoteChest portable"
   portable_unsupported: "Téléchargez l’archive portable sur https://github.com/FittyAr/NoteChest/releases pour copier cette installation gérée par une boutique ou un gestionnaire de paquets."
   destination_exists: "La destination existe déjà. Choisissez un autre dossier parent ; les données existantes ne seront pas écrasées."
@@ -859,7 +859,7 @@ sync:
     folder: "Dans un dossier"
     folder_about: "Une clé USB, un dossier réseau, ou un dossier que Syncthing, Google Drive ou OneDrive tient à jour."
     server: "Sur un serveur WebDAV"
-    server_about: "Votre Nextcloud, par exemple. Il garde des fichiers chiffrés qu'il ne peut pas lire."
+    server_about: "N'importe quel serveur WebDAV, comme Nextcloud. Il garde des fichiers chiffrés qu'il ne peut pas lire."
   choose_folder: "Choisir le dossier de synchronisation"
   other_user: "Un autre utilisateur de cette base de données utilise déjà la synchronisation. Un seul par base de données peut le faire."
   phrase:
@@ -889,7 +889,7 @@ sync:
   folder: "Dossier"
   dav:
     title: "Serveur WebDAV"
-    intro: "Votre Nextcloud, par exemple. Il garde des fichiers chiffrés : il ne peut pas lire vos fiches, mais il voit quand elles changent et la place qu'elles prennent."
+    intro: "N'importe quel serveur WebDAV, comme Nextcloud. Il garde des fichiers chiffrés : il ne peut pas lire vos fiches, mais il voit quand elles changent et la place qu'elles prennent."
     used: "%{address} (%{user})"
     join: "Rejoindre par un serveur WebDAV…"
     body: "Pour Nextcloud, son adresse suffit. Pour les autres serveurs, saisissez l'adresse du dossier. S'il contient autre chose, NoteChest y crée son propre dossier."
@@ -935,7 +935,7 @@ sync:
     allow: "Le laisser entrer"
     deny: "Non"
     somebody_asks: "Un appareil veut être associé : voir Paramètres → Synchronisation."
-    nobody: "Aucun pour l'instant. Affichez un code ici et saisissez-le sur l'autre appareil, ou l'inverse. Ceux qui partagent votre dossier ou serveur en ont besoin aussi."
+    nobody: "Aucun pour l'instant. Affichez un code ici et saisissez-le sur l'autre appareil, ou l'inverse. Si d'autres appareils partagent un dossier ou un serveur avec celui-ci, ils en ont besoin aussi."
     add: "Ajouter un appareil"
     add_about: "Affichez un code ici et saisissez-le sur l'autre appareil, ou l'inverse."
     off_title: "Vos appareils ne communiquent pas entre eux"
@@ -955,7 +955,7 @@ sync:
     experimental: "Expérimental"
     experimental_body: "La synchronisation par Internet est expérimentale. Elle peut ne pas se connecter sur certains réseaux. Gardez des sauvegardes de vos fiches."
     intro: "Désactivée. Vos appareils associés pourraient aussi se retrouver depuis des réseaux différents, directement et de façon chiffrée."
-    body: "La plupart des réseaux ne laissent entrer personne. Un relais est un petit serveur à vous (iroh-relay) qui permet à vos appareils de se trouver et, quand ils ne peuvent pas se connecter directement, transmet ce qu'ils s'envoient. Il ne peut pas le lire, mais il voit quels appareils se connectent, d'où, quand et combien."
+    body: "La plupart des réseaux ne laissent entrer personne. Un relais est un petit serveur que vous pouvez installer vous-même (iroh-relay) et qui permet à vos appareils de se trouver et, quand ils ne peuvent pas se connecter directement, transmet ce qu'ils s'envoient. Il ne peut pas le lire, mais il voit quels appareils se connectent, d'où, quand et combien."
     relay: "Adresse de votre relais (facultatif)"
     token: "Clé du relais, s'il en demande une"
     no_relay: "Sans relais, seuls les appareils ayant une adresse publique peuvent être appelés ; NoteChest en demande une à votre routeur. NoteChest n'utilise pas de relais d'autres entreprises."
@@ -1051,7 +1051,7 @@ help:
   sync_devices: "Les appareils communiquent entre eux sans intermédiaire, quand ils sont allumés, sur le même réseau et avec NoteChest ouvert.\nSi l'un est éteint, les changements arrivent plus tard. Pour une copie toujours disponible, ajoutez un dossier ou un serveur."
   sync_folder: "NoteChest laisse des fichiers chiffrés dans un dossier que tous vos appareils voient. Un programme comme Syncthing, Google Drive ou OneDrive peut se charger de le transporter.\nQuiconque voit le dossier ne peut pas lire vos fiches. Ne choisissez pas le dossier où NoteChest garde ses données."
   sync_server: "WebDAV est une façon de stocker des fichiers que proposent Nextcloud et bien d'autres serveurs. Il vous faut l'adresse, votre nom d'utilisateur et un mot de passe ; dans Nextcloud, créez un mot de passe d'application pour NoteChest.\nVos fiches sont chiffrées avant de quitter cet appareil."
-  sync_internet: "C'est expérimental : la connexion peut échouer sur certains réseaux, et cela peut changer dans de prochaines versions. Gardez des sauvegardes, et utilisez un dossier ou un serveur s'il vous faut quelque chose de fiable.\nCela permet à vos appareils de se trouver quand ils sont à des endroits différents. Cela marche mieux avec un relais, un petit serveur à vous qui les met en contact.\nSi vos appareils sont dans le même réseau Tailscale, vous n'en avez pas besoin."
+  sync_internet: "C'est expérimental : la connexion peut échouer sur certains réseaux, et cela peut changer dans de prochaines versions. Gardez des sauvegardes, et utilisez un dossier ou un serveur s'il vous faut quelque chose de fiable.\nCela permet à vos appareils de se trouver quand ils sont à des endroits différents. Cela marche mieux avec un relais, un petit serveur à vous qui les met en contact.\nCe n'est pas nécessaire si les appareils communiquent déjà par un réseau privé, comme Tailscale."
   relay: "Un relais est un programme, iroh-relay, que vous installez sur un serveur ayant une adresse publique. Il présente vos appareils les uns aux autres et, quand ils ne peuvent pas se connecter directement, transmet ce qu'ils s'envoient sans pouvoir le lire.\nSi vous n'en avez pas, laissez ce champ vide : cela ne marche alors que si l'un de vos appareils a une adresse publique."
   relay_key: "Le texte que vous avez défini comme « access.shared_token » dans votre relais, pour que personne d'autre ne puisse l'utiliser. Si votre relais n'en a pas, laissez ce champ vide."
   tailscale: "Tailscale est une application qui réunit vos appareils dans un réseau privé. Si vos appareils se joignent grâce à elle et qu'elle est désactivée, ils ne peuvent pas synchroniser.\nNoteChest peut vous demander, la connecter tout seul ou ne rien faire."

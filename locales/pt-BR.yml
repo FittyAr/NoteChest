@@ -306,7 +306,7 @@ welcome:
 
     ## Seus outros dispositivos
 
-    Em *Configurações → Sincronização* você pode sincronizar com seu computador sem entregar suas notas a ninguém.
+    Em *Configurações → Sincronização* você pode sincronizar com outros dispositivos, como um computador, sem entregar suas notas a ninguém.
 
     - [ ] Crie seu primeiro cartão
     - [ ] Experimente uma etiqueta para organizar os cartões
@@ -816,7 +816,7 @@ data_operations:
   restore: "Restaurar backup"
   restore_confirm: "Substituir TODOS os usuários, cartões, anexos e permissões por este backup? O NoteChest criará uma cópia de segurança e reiniciará. Entre com as contas e senhas restauradas. As coleções não serão mescladas."
   portable: "Criar cópia portátil"
-  portable_confirm: "Criar uma cópia de todos os usuários, cartões e anexos em uma nova pasta 'NoteChest portable'? O MCP e os backups automáticos serão desativados na cópia. Em outro computador, insira novamente as chaves de IA guardadas no cofre do sistema. Feche o NoteChest e aguarde a sincronização do OneDrive antes de trocar de computador."
+  portable_confirm: "Criar uma cópia de todos os usuários, cartões e anexos em uma nova pasta 'NoteChest portable'? O MCP e os backups automáticos serão desativados na cópia. Em outro computador, insira novamente as chaves de IA guardadas no cofre do sistema. Feche o NoteChest antes de trocar de computador e, se um serviço como o OneDrive sincroniza a pasta, aguarde até que termine."
   choose_portable: "Escolher a pasta que conterá NoteChest portable"
   portable_unsupported: "Baixe o arquivo portátil em https://github.com/FittyAr/NoteChest/releases para copiar esta instalação de loja ou gerenciador de pacotes."
   destination_exists: "O destino já existe. Escolha outra pasta; os dados existentes não serão sobrescritos."
@@ -859,7 +859,7 @@ sync:
     folder: "Em uma pasta"
     folder_about: "Um pen drive, uma pasta de rede ou uma que Syncthing, Google Drive ou OneDrive mantém em dia."
     server: "Em um servidor WebDAV"
-    server_about: "Seu Nextcloud, por exemplo. Ele guarda arquivos criptografados que não consegue ler."
+    server_about: "Qualquer servidor WebDAV, como o Nextcloud. Ele guarda arquivos criptografados que não consegue ler."
   choose_folder: "Escolha a pasta de sincronização"
   other_user: "Outro usuário deste banco de dados já usa a sincronização. Só um por banco de dados pode usá-la."
   phrase:
@@ -889,7 +889,7 @@ sync:
   folder: "Pasta"
   dav:
     title: "Servidor WebDAV"
-    intro: "Seu Nextcloud, por exemplo. Ele guarda arquivos criptografados: não consegue ler seus cartões, mas vê quando mudam e quanto ocupam."
+    intro: "Qualquer servidor WebDAV, como o Nextcloud. Ele guarda arquivos criptografados: não consegue ler seus cartões, mas vê quando mudam e quanto ocupam."
     used: "%{address} (%{user})"
     join: "Entrar por um servidor WebDAV…"
     body: "Para o Nextcloud, basta o endereço dele. Para outros servidores, digite o endereço da pasta. Se ela tiver outras coisas, o NoteChest cria uma pasta própria dentro dela."
@@ -935,7 +935,7 @@ sync:
     allow: "Deixar entrar"
     deny: "Não"
     somebody_asks: "Um dispositivo quer ser vinculado: veja Configurações → Sincronização."
-    nobody: "Nenhum ainda. Mostre um código aqui e digite-o no outro dispositivo, ou o contrário. Os que compartilham sua pasta ou servidor também precisam dele."
+    nobody: "Nenhum ainda. Mostre um código aqui e digite-o no outro dispositivo, ou o contrário. Se outros dispositivos compartilham uma pasta ou um servidor com este, também precisam dele."
     add: "Adicionar um dispositivo"
     add_about: "Mostre um código aqui e digite-o no outro dispositivo, ou o contrário."
     off_title: "Seus dispositivos não conversam entre si"
@@ -955,7 +955,7 @@ sync:
     experimental: "Experimental"
     experimental_body: "A sincronização pela internet é experimental. Ela pode não conectar em algumas redes. Mantenha backups dos seus cartões."
     intro: "Desativada. Seus dispositivos vinculados também poderiam se encontrar a partir de redes diferentes, diretamente e com criptografia."
-    body: "A maioria das redes não deixa ninguém entrar. Um relay é um pequeno servidor seu (iroh-relay) que permite que seus dispositivos se encontrem e, quando não conseguem se conectar diretamente, repassa o que eles enviam. Ele não consegue ler, mas vê quais dispositivos se conectam, de onde, quando e quanto."
+    body: "A maioria das redes não deixa ninguém entrar. Um relay é um pequeno servidor que você mesmo pode manter (iroh-relay) e que permite que seus dispositivos se encontrem e, quando não conseguem se conectar diretamente, repassa o que eles enviam. Ele não consegue ler, mas vê quais dispositivos se conectam, de onde, quando e quanto."
     relay: "Endereço do seu relay (opcional)"
     token: "Chave do relay, se ele pedir uma"
     no_relay: "Sem um relay, só é possível chamar dispositivos com endereço público; o NoteChest pede um ao seu roteador. O NoteChest não usa relays de outras empresas."
@@ -1051,7 +1051,7 @@ help:
   sync_devices: "Os dispositivos conversam entre si sem ninguém no meio, quando estão ligados, na mesma rede e com o NoteChest aberto.\nSe um está desligado, as mudanças chegam depois. Para uma cópia sempre disponível, adicione uma pasta ou um servidor."
   sync_folder: "O NoteChest deixa arquivos criptografados em uma pasta que todos os seus dispositivos veem. Um programa como Syncthing, Google Drive ou OneDrive pode cuidar de levá-la.\nQuem vê a pasta não consegue ler seus cartões. Não escolha a pasta onde o NoteChest guarda os dados dele."
   sync_server: "WebDAV é uma forma de guardar arquivos que o Nextcloud e muitos outros servidores têm. Você precisa do endereço, do seu usuário e de uma senha; no Nextcloud, crie uma senha de aplicativo para o NoteChest.\nSeus cartões são criptografados antes de sair deste dispositivo."
-  sync_internet: "Isto é experimental: pode não conectar em algumas redes e pode mudar em versões futuras. Mantenha backups e use uma pasta ou um servidor se precisar de algo confiável.\nPermite que seus dispositivos se encontrem quando estão em lugares diferentes. Funciona melhor com um relay, um pequeno servidor seu que os põe em contato.\nSe seus dispositivos estão na mesma rede do Tailscale, você não precisa disto."
+  sync_internet: "Isto é experimental: pode não conectar em algumas redes e pode mudar em versões futuras. Mantenha backups e use uma pasta ou um servidor se precisar de algo confiável.\nPermite que seus dispositivos se encontrem quando estão em lugares diferentes. Funciona melhor com um relay, um pequeno servidor seu que os põe em contato.\nIsto não é necessário se os dispositivos já se alcançam por uma rede privada, como o Tailscale."
   relay: "Um relay é um programa, o iroh-relay, que você instala em um servidor com endereço público. Ele apresenta seus dispositivos uns aos outros e, quando não conseguem se conectar diretamente, repassa o que enviam sem conseguir ler.\nSem um, deixe vazio: só funciona se um dos seus dispositivos tiver endereço público."
   relay_key: "O texto que você definiu como “access.shared_token” no seu relay, para que ninguém mais possa usá-lo. Se o seu relay não tiver, deixe vazio."
   tailscale: "O Tailscale é um aplicativo que une seus dispositivos em uma rede privada. Se seus dispositivos se encontram por ele e ele está desligado, não conseguem sincronizar.\nO NoteChest pode perguntar, conectá-lo sozinho ou não fazer nada."

@@ -306,7 +306,7 @@ welcome:
 
     ## Je andere apparaten
 
-    In *Instellingen → Synchronisatie* kun je met je computer synchroniseren zonder je notities aan iemand te geven.
+    In *Instellingen → Synchronisatie* kun je met andere apparaten, zoals een computer, synchroniseren zonder je notities aan iemand te geven.
 
     - [ ] Maak je eerste kaart
     - [ ] Probeer een tag om kaarten te ordenen
@@ -816,7 +816,7 @@ data_operations:
   restore: "Back-up herstellen"
   restore_confirm: "ALLE gebruikers, kaarten, bijlagen en machtigingen vervangen door deze back-up? NoteChest maakt een veiligheidskopie en start opnieuw. Meld u aan met de herstelde accounts en wachtwoorden. Verzamelingen worden niet samengevoegd."
   portable: "Draagbare kopie maken"
-  portable_confirm: "Alle gebruikers, kaarten en bijlagen naar een nieuwe map 'NoteChest portable' kopiëren? MCP en automatische back-ups worden in de kopie uitgeschakeld. Voer op een andere computer de AI-sleutels uit de systeemkluis opnieuw in. Sluit NoteChest en wacht tot OneDrive klaar is met synchroniseren voordat u van computer wisselt."
+  portable_confirm: "Alle gebruikers, kaarten en bijlagen naar een nieuwe map 'NoteChest portable' kopiëren? MCP en automatische back-ups worden in de kopie uitgeschakeld. Voer op een andere computer de AI-sleutels uit de systeemkluis opnieuw in. Sluit NoteChest voordat je van computer wisselt en wacht, als een dienst zoals OneDrive de map synchroniseert, tot die klaar is."
   choose_portable: "Bovenliggende map voor NoteChest portable kiezen"
   portable_unsupported: "Download het draagbare archief van https://github.com/FittyAr/NoteChest/releases om deze winkel- of pakketinstallatie te kopiëren."
   destination_exists: "De bestemming bestaat al. Kies een andere bovenliggende map; bestaande gegevens worden niet overschreven."
@@ -859,7 +859,7 @@ sync:
     folder: "In een map"
     folder_about: "Een usb-stick, een netwerkmap, of een map die Syncthing, Google Drive of OneDrive bijhoudt."
     server: "Op een WebDAV-server"
-    server_about: "Je Nextcloud, bijvoorbeeld. Die bewaart versleutelde bestanden die hij niet kan lezen."
+    server_about: "Elke WebDAV-server, zoals Nextcloud. Die bewaart versleutelde bestanden die hij niet kan lezen."
   choose_folder: "Kies de synchronisatiemap"
   other_user: "Een andere gebruiker van deze database synchroniseert al. Per database kan dat maar één gebruiker."
   phrase:
@@ -889,7 +889,7 @@ sync:
   folder: "Map"
   dav:
     title: "WebDAV-server"
-    intro: "Je Nextcloud, bijvoorbeeld. Die bewaart versleutelde bestanden: hij kan je kaarten niet lezen, maar ziet wel wanneer ze veranderen en hoeveel ruimte ze innemen."
+    intro: "Elke WebDAV-server, zoals Nextcloud. Die bewaart versleutelde bestanden: hij kan je kaarten niet lezen, maar ziet wel wanneer ze veranderen en hoeveel ruimte ze innemen."
     used: "%{address} (%{user})"
     join: "Aansluiten via een WebDAV-server…"
     body: "Voor Nextcloud is het adres genoeg. Typ voor andere servers het adres van de map. Staan er andere dingen in, dan maakt NoteChest er een eigen map in."
@@ -935,7 +935,7 @@ sync:
     allow: "Toelaten"
     deny: "Nee"
     somebody_asks: "Een apparaat wil gekoppeld worden: zie Instellingen → Synchronisatie."
-    nobody: "Nog geen. Toon hier een code en typ die op het andere apparaat, of andersom. Apparaten die je map of server delen hebben dit ook nodig."
+    nobody: "Nog geen. Toon hier een code en typ die op het andere apparaat, of andersom. Als andere apparaten een map of server met dit apparaat delen, hebben ze dit ook nodig."
     add: "Apparaat toevoegen"
     add_about: "Toon hier een code en typ die op het andere apparaat, of andersom."
     off_title: "Je apparaten praten niet met elkaar"
@@ -955,7 +955,7 @@ sync:
     experimental: "Experimenteel"
     experimental_body: "Synchroniseren via het internet is experimenteel. In sommige netwerken lukt verbinden misschien niet. Houd back-ups van je kaarten."
     intro: "Uit. Je gekoppelde apparaten zouden elkaar ook vanuit verschillende netwerken kunnen vinden, rechtstreeks en versleuteld."
-    body: "De meeste netwerken laten niemand binnen. Een relay is een kleine server van jezelf (iroh-relay) waardoor je apparaten elkaar vinden en die doorgeeft wat ze sturen als ze niet rechtstreeks kunnen verbinden. Hij kan het niet lezen, maar ziet welke apparaten verbinden, waarvandaan, wanneer en hoeveel."
+    body: "De meeste netwerken laten niemand binnen. Een relay is een kleine server die je zelf kunt draaien (iroh-relay), waardoor je apparaten elkaar vinden en die doorgeeft wat ze sturen als ze niet rechtstreeks kunnen verbinden. Hij kan het niet lezen, maar ziet welke apparaten verbinden, waarvandaan, wanneer en hoeveel."
     relay: "Adres van je relay (optioneel)"
     token: "Sleutel van het relay, als het erom vraagt"
     no_relay: "Zonder relay kunnen alleen apparaten met een openbaar adres gebeld worden; NoteChest vraagt je router om een adres. NoteChest gebruikt geen relays van andere bedrijven."
@@ -1051,7 +1051,7 @@ help:
   sync_devices: "De apparaten praten met elkaar zonder iemand ertussen, als ze aan staan, in hetzelfde netwerk en met NoteChest open.\nStaat er een uit, dan komen de wijzigingen later aan. Voeg een map of server toe voor een kopie die altijd beschikbaar is."
   sync_folder: "NoteChest legt versleutelde bestanden in een map die al je apparaten kunnen zien. Een programma zoals Syncthing, Google Drive of OneDrive kan zorgen voor het overbrengen.\nWie de map ziet, kan je kaarten niet lezen. Kies niet de map waar NoteChest zijn gegevens bewaart."
   sync_server: "WebDAV is een manier om bestanden op te slaan die Nextcloud en veel andere servers hebben. Je hebt het adres, je gebruiker en een wachtwoord nodig; maak in Nextcloud een app-wachtwoord voor NoteChest.\nJe kaarten worden versleuteld voordat ze dit apparaat verlaten."
-  sync_internet: "Dit is experimenteel: in sommige netwerken lukt verbinden misschien niet, en het kan in latere versies veranderen. Houd back-ups, en gebruik een map of server als je iets betrouwbaars nodig hebt.\nHiermee vinden je apparaten elkaar als ze op verschillende plekken zijn. Het werkt het best met een relay, een kleine server van jezelf die ze met elkaar in contact brengt.\nZitten je apparaten in hetzelfde Tailscale-netwerk, dan heb je dit niet nodig."
+  sync_internet: "Dit is experimenteel: in sommige netwerken lukt verbinden misschien niet, en het kan in latere versies veranderen. Houd back-ups, en gebruik een map of server als je iets betrouwbaars nodig hebt.\nHiermee vinden je apparaten elkaar als ze op verschillende plekken zijn. Het werkt het best met een relay, een kleine server van jezelf die ze met elkaar in contact brengt.\nDit is niet nodig als de apparaten elkaar al bereiken via een privénetwerk, zoals Tailscale."
   relay: "Een relay is een programma, iroh-relay, dat je installeert op een server met een openbaar adres. Het stelt je apparaten aan elkaar voor en geeft, als ze niet rechtstreeks kunnen verbinden, door wat ze sturen zonder het te kunnen lezen.\nHeb je er geen, laat dit dan leeg: het werkt dan alleen als een van je apparaten een openbaar adres heeft."
   relay_key: "De tekst die je in je relay hebt ingesteld als ‘access.shared_token’, zodat niemand anders het kan gebruiken. Heeft je relay er geen, laat dit dan leeg."
   tailscale: "Tailscale is een app die je apparaten in een privénetwerk samenbrengt. Bereiken je apparaten elkaar daarlangs en staat het uit, dan kunnen ze niet synchroniseren.\nNoteChest kan het je vragen, het vanzelf verbinden, of niets doen."

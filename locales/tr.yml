@@ -306,7 +306,7 @@ welcome:
 
     ## Diğer cihazlarınız
 
-    *Ayarlar → Eşitleme* bölümünde, notlarınızı kimseye vermeden bilgisayarınızla eşitleyebilirsiniz.
+    *Ayarlar → Eşitleme* bölümünde, notlarınızı kimseye vermeden bilgisayar gibi başka cihazlarla eşitleme yapabilirsiniz.
 
     - [ ] İlk kartınızı oluşturun
     - [ ] Kartları düzenlemek için bir etiket deneyin
@@ -816,7 +816,7 @@ data_operations:
   restore: "Yedeği geri yükle"
   restore_confirm: "TÜM kullanıcılar, kartlar, ekler ve izinler bu yedekle değiştirilsin mi? NoteChest bir güvenlik kopyası oluşturup yeniden başlar. Geri yüklenen hesap ve parolalarla giriş yapın. Koleksiyonlar birleştirilmez."
   portable: "Taşınabilir kopya oluştur"
-  portable_confirm: "Tüm kullanıcılar, kartlar ve ekler yeni bir 'NoteChest portable' klasörüne kopyalansın mı? Kopyada MCP ve otomatik yedekleme kapatılır. Başka bir bilgisayarda sistem deposundaki yapay zekâ anahtarlarını yeniden girin. Bilgisayar değiştirmeden önce NoteChest’ı kapatın ve OneDrive eşitlemesinin tamamlanmasını bekleyin."
+  portable_confirm: "Tüm kullanıcılar, kartlar ve ekler yeni bir 'NoteChest portable' klasörüne kopyalansın mı? Kopyada MCP ve otomatik yedekleme kapatılır. Başka bir bilgisayarda sistem deposundaki yapay zekâ anahtarlarını yeniden girin. Bilgisayar değiştirmeden önce NoteChest’ı kapatın ve klasörü OneDrive gibi bir hizmet eşitliyorsa bitmesini bekleyin."
   choose_portable: "NoteChest portable için üst klasörü seç"
   portable_unsupported: "Bu mağaza veya paket yöneticisi kurulumunu kopyalamak için https://github.com/FittyAr/NoteChest/releases adresinden taşınabilir arşivi indirin."
   destination_exists: "Hedef zaten var. Başka bir üst klasör seçin; mevcut verilerin üzerine yazılmaz."
@@ -859,7 +859,7 @@ sync:
     folder: "Bir klasörde"
     folder_about: "USB bellek, ağ klasörü ya da Syncthing, Google Drive veya OneDrive'ın güncel tuttuğu bir klasör."
     server: "Bir WebDAV sunucusunda"
-    server_about: "Örneğin Nextcloud'unuz. Okuyamadığı şifreli dosyaları saklar."
+    server_about: "Nextcloud gibi herhangi bir WebDAV sunucusu. Okuyamadığı şifreli dosyaları saklar."
   choose_folder: "Eşitleme klasörünü seçin"
   other_user: "Bu veritabanının başka bir kullanıcısı zaten eşitleme kullanıyor. Veritabanı başına yalnızca bir kullanıcı kullanabilir."
   phrase:
@@ -889,7 +889,7 @@ sync:
   folder: "Klasör"
   dav:
     title: "WebDAV sunucusu"
-    intro: "Örneğin Nextcloud'unuz. Şifreli dosyalar saklar: kartlarınızı okuyamaz ama ne zaman değiştiklerini ve ne kadar yer kapladıklarını görür."
+    intro: "Nextcloud gibi herhangi bir WebDAV sunucusu. Şifreli dosyalar saklar: kartlarınızı okuyamaz ama ne zaman değiştiklerini ve ne kadar yer kapladıklarını görür."
     used: "%{address} (%{user})"
     join: "WebDAV sunucusu üzerinden katıl…"
     body: "Nextcloud için adresi yeterlidir. Diğer sunucular için klasörün adresini girin. İçinde başka şeyler varsa NoteChest orada kendi klasörünü oluşturur."
@@ -935,7 +935,7 @@ sync:
     allow: "İçeri al"
     deny: "Hayır"
     somebody_asks: "Bir cihaz bağlanmak istiyor: Ayarlar → Eşitleme bölümüne bakın."
-    nobody: "Henüz yok. Burada bir kod gösterip diğer cihaza girin veya tersini yapın. Klasörünüzü veya sunucunuzu paylaşanların da buna ihtiyacı vardır."
+    nobody: "Henüz yok. Burada bir kod gösterip diğer cihaza girin veya tersini yapın. Başka cihazlar bu cihazla bir klasörü veya sunucuyu paylaşıyorsa onların da buna ihtiyacı vardır."
     add: "Cihaz ekle"
     add_about: "Burada bir kod gösterip diğer cihaza girin veya tersini yapın."
     off_title: "Cihazlarınız birbiriyle konuşmuyor"
@@ -955,7 +955,7 @@ sync:
     experimental: "Deneysel"
     experimental_body: "İnternet üzerinden eşitleme deneyseldir. Bazı ağlarda bağlanmayabilir. Kartlarınızın yedeğini alın."
     intro: "Kapalı. Bağlı cihazlarınız birbirlerini farklı ağlardan da doğrudan ve şifreli olarak bulabilir."
-    body: "Çoğu ağ dışarıdan kimseyi almaz. Aktarıcı, cihazlarınızın birbirini bulmasını sağlayan ve doğrudan bağlanamadıklarında gönderdiklerini ileten size ait küçük bir sunucudur (iroh-relay). İçeriği okuyamaz ama hangi cihazların nereden, ne zaman ve ne kadar bağlandığını görür."
+    body: "Çoğu ağ dışarıdan kimseyi almaz. Aktarıcı, cihazlarınızın birbirini bulmasını sağlayan ve doğrudan bağlanamadıklarında gönderdiklerini ileten, kendiniz çalıştırabileceğiniz küçük bir sunucudur (iroh-relay). İçeriği okuyamaz ama hangi cihazların nereden, ne zaman ve ne kadar bağlandığını görür."
     relay: "Aktarıcınızın adresi (isteğe bağlı)"
     token: "İstiyorsa aktarıcının anahtarı"
     no_relay: "Aktarıcı olmadan yalnızca genel adresi olan cihazlar aranabilir; NoteChest yönlendiricinizden bir adres ister. NoteChest başka şirketlerin aktarıcılarını kullanmaz."
@@ -1051,7 +1051,7 @@ help:
   sync_devices: "Cihazlar açıkken, aynı ağdayken ve NoteChest açıkken arada kimse olmadan birbiriyle konuşur.\nBiri kapalıysa değişiklikler sonra ulaşır. Her zaman erişilebilir bir kopya için bir klasör veya sunucu ekleyin."
   sync_folder: "NoteChest, tüm cihazlarınızın görebildiği bir klasöre şifreli dosyalar bırakır. Taşıma işini Syncthing, Google Drive veya OneDrive gibi bir program üstlenebilir.\nKlasörü gören kartlarınızı okuyamaz. NoteChest'in verilerini tuttuğu klasörü seçmeyin."
   sync_server: "WebDAV, Nextcloud'da ve birçok sunucuda bulunan bir dosya saklama yöntemidir. Adres, kullanıcınız ve bir parola gerekir; Nextcloud'da NoteChest için bir uygulama parolası oluşturun.\nKartlarınız bu cihazdan çıkmadan önce şifrelenir."
-  sync_internet: "Bu deneyseldir: bazı ağlarda bağlanmayabilir ve sonraki sürümlerde değişebilir. Yedek alın ve güvenilir bir şeye ihtiyacınız varsa klasör veya sunucu kullanın.\nCihazlarınızın farklı yerlerdeyken birbirini bulmasını sağlar. En iyi, onları buluşturan size ait küçük bir sunucu olan aktarıcıyla çalışır.\nCihazlarınız aynı Tailscale ağındaysa buna ihtiyacınız yoktur."
+  sync_internet: "Bu deneyseldir: bazı ağlarda bağlanmayabilir ve sonraki sürümlerde değişebilir. Yedek alın ve güvenilir bir şeye ihtiyacınız varsa klasör veya sunucu kullanın.\nCihazlarınızın farklı yerlerdeyken birbirini bulmasını sağlar. En iyi, onları buluşturan size ait küçük bir sunucu olan aktarıcıyla çalışır.\nCihazlar Tailscale gibi özel bir ağ üzerinden birbirine zaten ulaşıyorsa buna gerek yoktur."
   relay: "Aktarıcı, genel adresi olan bir sunucuya yüklediğiniz iroh-relay adlı programdır. Cihazlarınızı birbirine tanıtır ve doğrudan bağlanamadıklarında gönderdiklerini okuyamadan iletir.\nYoksa boş bırakın: yalnızca cihazlarınızdan birinin genel adresi varsa çalışır."
   relay_key: "Başkası kullanamasın diye aktarıcınızda “access.shared_token” olarak ayarladığınız metin. Aktarıcınızda yoksa boş bırakın."
   tailscale: "Tailscale, cihazlarınızı özel bir ağda birleştiren bir uygulamadır. Cihazlarınız birbirine onun üzerinden ulaşıyorsa ve kapalıysa eşitlenemezler.\nNoteChest size sorabilir, onu kendiliğinden bağlayabilir veya hiçbir şey yapmayabilir."

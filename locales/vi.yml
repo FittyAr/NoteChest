@@ -306,7 +306,7 @@ welcome:
 
     ## Các thiết bị khác của bạn
 
-    Trong *Cài đặt → Đồng bộ*, bạn có thể đồng bộ với máy tính mà không giao ghi chú cho ai.
+    Trong *Cài đặt → Đồng bộ*, bạn có thể đồng bộ với các thiết bị khác, chẳng hạn máy tính, mà không giao ghi chú cho ai.
 
     - [ ] Tạo thẻ đầu tiên
     - [ ] Thử một nhãn để sắp xếp thẻ
@@ -816,7 +816,7 @@ data_operations:
   restore: "Khôi phục bản sao lưu"
   restore_confirm: "Thay thế TẤT CẢ người dùng, thẻ, tệp đính kèm và quyền bằng bản sao lưu này? NoteChest sẽ tạo bản sao an toàn và khởi động lại. Đăng nhập bằng tài khoản và mật khẩu đã khôi phục. Các bộ sưu tập không được hợp nhất."
   portable: "Tạo bản sao di động"
-  portable_confirm: "Sao chép tất cả người dùng, thẻ và tệp đính kèm vào thư mục mới 'NoteChest portable'? MCP và sao lưu tự động sẽ bị tắt trong bản sao. Trên máy khác, nhập lại khóa AI từ kho lưu trữ của hệ thống. Đóng NoteChest và chờ OneDrive đồng bộ xong trước khi đổi máy."
+  portable_confirm: "Sao chép tất cả người dùng, thẻ và tệp đính kèm vào thư mục mới 'NoteChest portable'? MCP và sao lưu tự động sẽ bị tắt trong bản sao. Trên máy khác, nhập lại khóa AI từ kho lưu trữ của hệ thống. Đóng NoteChest trước khi đổi máy và nếu một dịch vụ như OneDrive đồng bộ thư mục, hãy chờ đến khi xong."
   choose_portable: "Chọn thư mục chứa NoteChest portable"
   portable_unsupported: "Tải gói di động từ https://github.com/FittyAr/NoteChest/releases để sao chép bản cài từ cửa hàng hoặc trình quản lý gói này."
   destination_exists: "Đích đã tồn tại. Hãy chọn thư mục cha khác; dữ liệu hiện có sẽ không bị ghi đè."
@@ -859,7 +859,7 @@ sync:
     folder: "Trong một thư mục"
     folder_about: "USB, thư mục mạng, hoặc thư mục được Syncthing, Google Drive hay OneDrive cập nhật."
     server: "Trên máy chủ WebDAV"
-    server_about: "Ví dụ Nextcloud của bạn. Nó giữ các tệp mã hóa mà nó không đọc được."
+    server_about: "Bất kỳ máy chủ WebDAV nào, chẳng hạn Nextcloud. Nó giữ các tệp mã hóa mà nó không đọc được."
   choose_folder: "Chọn thư mục đồng bộ"
   other_user: "Một người dùng khác của cơ sở dữ liệu này đã dùng đồng bộ. Mỗi cơ sở dữ liệu chỉ một người dùng được."
   phrase:
@@ -889,7 +889,7 @@ sync:
   folder: "Thư mục"
   dav:
     title: "Máy chủ WebDAV"
-    intro: "Ví dụ Nextcloud của bạn. Nó giữ các tệp mã hóa: không đọc được thẻ, nhưng thấy thẻ thay đổi khi nào và chiếm bao nhiêu chỗ."
+    intro: "Bất kỳ máy chủ WebDAV nào, chẳng hạn Nextcloud. Nó giữ các tệp mã hóa: không đọc được thẻ, nhưng thấy thẻ thay đổi khi nào và chiếm bao nhiêu chỗ."
     used: "%{address} (%{user})"
     join: "Tham gia qua máy chủ WebDAV…"
     body: "Với Nextcloud, chỉ cần địa chỉ của nó. Với máy chủ khác, hãy nhập địa chỉ thư mục. Nếu trong đó có thứ khác, NoteChest tạo thư mục riêng bên trong."
@@ -935,7 +935,7 @@ sync:
     allow: "Cho vào"
     deny: "Không"
     somebody_asks: "Một thiết bị muốn liên kết: xem Cài đặt → Đồng bộ."
-    nobody: "Chưa có. Hiện mã ở đây và nhập trên thiết bị kia, hoặc ngược lại. Các thiết bị dùng chung thư mục hoặc máy chủ cũng cần làm vậy."
+    nobody: "Chưa có. Hiện mã ở đây và nhập trên thiết bị kia, hoặc ngược lại. Nếu các thiết bị khác dùng chung thư mục hoặc máy chủ với thiết bị này, chúng cũng cần làm vậy."
     add: "Thêm thiết bị"
     add_about: "Hiện mã ở đây và nhập trên thiết bị kia, hoặc ngược lại."
     off_title: "Các thiết bị không nói chuyện với nhau"
@@ -955,7 +955,7 @@ sync:
     experimental: "Thử nghiệm"
     experimental_body: "Đồng bộ qua internet là tính năng thử nghiệm. Có thể không kết nối được ở một số mạng. Hãy giữ bản sao lưu thẻ của bạn."
     intro: "Đang tắt. Các thiết bị đã liên kết cũng có thể tìm thấy nhau từ các mạng khác nhau, trực tiếp và có mã hóa."
-    body: "Hầu hết các mạng không cho bên ngoài vào. Relay là một máy chủ nhỏ của bạn (iroh-relay) giúp các thiết bị tìm thấy nhau và, khi không kết nối trực tiếp được, chuyển tiếp những gì chúng gửi. Nó không đọc được, nhưng thấy thiết bị nào kết nối, từ đâu, khi nào và bao nhiêu."
+    body: "Hầu hết các mạng không cho bên ngoài vào. Relay là một máy chủ nhỏ mà bạn có thể tự chạy (iroh-relay), giúp các thiết bị tìm thấy nhau và, khi không kết nối trực tiếp được, chuyển tiếp những gì chúng gửi. Nó không đọc được, nhưng thấy thiết bị nào kết nối, từ đâu, khi nào và bao nhiêu."
     relay: "Địa chỉ relay của bạn (không bắt buộc)"
     token: "Khóa của relay, nếu nó yêu cầu"
     no_relay: "Không có relay, chỉ gọi được các thiết bị có địa chỉ công khai; NoteChest xin một địa chỉ từ bộ định tuyến. NoteChest không dùng relay của công ty khác."
@@ -1051,7 +1051,7 @@ help:
   sync_devices: "Các thiết bị nói chuyện trực tiếp với nhau, không qua ai, khi cùng bật, cùng mạng và NoteChest đang mở.\nNếu một thiết bị tắt, thay đổi sẽ đến sau. Để luôn có sẵn một bản sao, hãy thêm thư mục hoặc máy chủ."
   sync_folder: "NoteChest để tệp mã hóa trong một thư mục mà mọi thiết bị của bạn đều thấy. Chương trình như Syncthing, Google Drive hoặc OneDrive có thể lo việc chuyển.\nAi thấy thư mục cũng không đọc được thẻ. Đừng chọn thư mục NoteChest giữ dữ liệu."
   sync_server: "WebDAV là cách lưu tệp có trong Nextcloud và nhiều máy chủ khác. Bạn cần địa chỉ, tên người dùng và mật khẩu; trong Nextcloud, hãy tạo mật khẩu ứng dụng cho NoteChest.\nThẻ được mã hóa trước khi rời thiết bị này."
-  sync_internet: "Đây là tính năng thử nghiệm: có thể không kết nối được ở một số mạng và có thể thay đổi trong các phiên bản sau. Hãy giữ bản sao lưu, và dùng thư mục hoặc máy chủ nếu cần thứ đáng tin cậy.\nNó giúp các thiết bị tìm thấy nhau khi ở những nơi khác nhau. Tốt nhất là có relay, một máy chủ nhỏ của bạn giúp chúng liên lạc.\nNếu các thiết bị ở cùng mạng Tailscale, bạn không cần tính năng này."
+  sync_internet: "Đây là tính năng thử nghiệm: có thể không kết nối được ở một số mạng và có thể thay đổi trong các phiên bản sau. Hãy giữ bản sao lưu, và dùng thư mục hoặc máy chủ nếu cần thứ đáng tin cậy.\nNó giúp các thiết bị tìm thấy nhau khi ở những nơi khác nhau. Tốt nhất là có relay, một máy chủ nhỏ của bạn giúp chúng liên lạc.\nKhông cần tính năng này nếu các thiết bị đã kết nối được với nhau qua mạng riêng, chẳng hạn Tailscale."
   relay: "Relay là một chương trình, iroh-relay, bạn cài trên máy chủ có địa chỉ công khai. Nó giới thiệu các thiết bị với nhau và, khi không kết nối trực tiếp được, chuyển tiếp những gì chúng gửi mà không đọc được.\nNếu không có, hãy để trống: khi đó chỉ hoạt động nếu một thiết bị có địa chỉ công khai."
   relay_key: "Đoạn chữ bạn đặt là “access.shared_token” trong relay, để không ai khác dùng được. Nếu relay của bạn không có, hãy để trống."
   tailscale: "Tailscale là ứng dụng nối các thiết bị của bạn trong một mạng riêng. Nếu các thiết bị kết nối với nhau qua nó mà nó đang tắt thì không đồng bộ được.\nNoteChest có thể hỏi bạn, tự kết nối, hoặc không làm gì."

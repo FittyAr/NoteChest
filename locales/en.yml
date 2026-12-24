@@ -305,7 +305,7 @@ welcome:
 
     ## Your other devices
 
-    In *Settings → Sync* you can sync with your computer without giving your notes to anyone.
+    In *Settings → Sync* you can sync with other devices, such as a computer, without giving your notes to anyone.
 
     - [ ] Create your first card
     - [ ] Try a tag to organize cards
@@ -815,7 +815,7 @@ data_operations:
   restore: Restore backup
   restore_confirm: "Replace ALL users, cards, attachments and permissions with this backup? NoteChest will create a safety backup and restart. Sign in using the restored accounts and passwords. This does not merge collections."
   portable: Create portable copy
-  portable_confirm: "Create a complete copy of all users, cards and attachments in a new 'NoteChest portable' folder? MCP and automatic backups will be disabled in the copy. Re-enter AI keys stored in this computer's credential store on another computer. Close NoteChest and finish OneDrive synchronization before changing computers."
+  portable_confirm: "Create a complete copy of all users, cards and attachments in a new 'NoteChest portable' folder? MCP and automatic backups will be disabled in the copy. Re-enter AI keys stored in this computer's credential store on another computer. Close NoteChest before changing computers and, if a service such as OneDrive syncs the folder, wait until it finishes."
   choose_portable: Choose the parent folder for NoteChest portable
   portable_unsupported: "Download the portable archive from https://github.com/FittyAr/NoteChest/releases to create a portable copy of this store or package-managed installation."
   destination_exists: "The destination already exists. Choose another parent folder; existing data will not be overwritten."
@@ -858,7 +858,7 @@ sync:
     folder: In a folder
     folder_about: "A USB drive, a network folder, or one that Syncthing, Google Drive or OneDrive keeps in step."
     server: On a WebDAV server
-    server_about: "Your Nextcloud, for example. It keeps encrypted files that it cannot read."
+    server_about: "Any WebDAV server, such as Nextcloud. It keeps encrypted files that it cannot read."
   choose_folder: Choose the sync folder
   other_user: Another user of this database already uses sync. Only one user per database can.
   phrase:
@@ -888,7 +888,7 @@ sync:
   folder: Folder
   dav:
     title: WebDAV server
-    intro: "Your Nextcloud, for example. It keeps encrypted files: it cannot read your cards, but it sees when they change and how much they take."
+    intro: "Any WebDAV server, such as Nextcloud. It keeps encrypted files: it cannot read your cards, but it sees when they change and how much they take."
     used: "%{address} (%{user})"
     join: "Join through a WebDAV server…"
     body: "For Nextcloud, its address is enough. For other servers, enter the address of the folder. If it has other things, NoteChest makes a folder of its own inside."
@@ -934,7 +934,7 @@ sync:
     allow: Let it in
     deny: "No"
     somebody_asks: "A device wants to be linked: see Settings → Sync."
-    nobody: "None yet. Show a code here and enter it on the other device, or the other way round. Those that share your folder or server need it too."
+    nobody: "None yet. Show a code here and enter it on the other device, or the other way round. If other devices share a folder or a server with this one, they need it too."
     add: Add a device
     add_about: "Show a code here and enter it on the other device, or the other way round."
     off_title: "Your devices do not talk to each other"
@@ -954,7 +954,7 @@ sync:
     experimental: Experimental
     experimental_body: "Syncing through the internet is experimental. It may not connect in some networks. Keep backups of your cards."
     intro: "Off. Your linked devices could also find each other from different networks, directly and encrypted."
-    body: "Most networks do not let others in. A relay is a small server of yours (iroh-relay) that lets your devices find each other and, when they cannot connect directly, passes on what they send. It cannot read it, but it sees which devices connect, from where, when and how much."
+    body: "Most networks do not let others in. A relay is a small server that you can run yourself (iroh-relay). It lets your devices find each other and, when they cannot connect directly, passes on what they send. It cannot read it, but it sees which devices connect, from where, when and how much."
     relay: Address of your relay (optional)
     token: Key of the relay, if it asks for one
     no_relay: "Without a relay, only devices with a public address can be called; NoteChest asks your router for one. NoteChest does not use relays of other companies."
@@ -1050,7 +1050,7 @@ help:
   sync_devices: "The devices talk to each other without anyone in between, when they are on, in the same network and with NoteChest open.\nIf one is off, the changes arrive later. For a copy that is always available, add a folder or a server."
   sync_folder: "NoteChest leaves encrypted files in a folder that all your devices can see. A program such as Syncthing, Google Drive or OneDrive can take care of carrying it.\nWhoever sees the folder cannot read your cards. Do not choose the folder where NoteChest keeps its data."
   sync_server: "WebDAV is a way of storing files that Nextcloud and many other servers have. You need the address, your user and a password; in Nextcloud, create an app password for NoteChest.\nYour cards are encrypted before they leave this device."
-  sync_internet: "This is experimental: it may not connect in some networks, and it may change in later versions. Keep backups, and use a folder or a server if you need something reliable.\nIt lets your devices find each other when they are in different places. It works best with a relay, a small server of your own that puts them in contact.\nIf your devices are in the same Tailscale network, you do not need it."
+  sync_internet: "This is experimental: it may not connect in some networks, and it may change in later versions. Keep backups, and use a folder or a server if you need something reliable.\nIt lets your devices find each other when they are in different places. It works best with a relay, a small server of your own that puts them in contact.\nIt is not needed if the devices already reach each other through a private network, such as Tailscale."
   relay: "A relay is a program, iroh-relay, that you install on a server with a public address. It introduces your devices to each other and, when they cannot connect directly, passes on what they send without being able to read it.\nWithout one, leave this empty: it only works if one of your devices has a public address."
   relay_key: "The text that you set as “access.shared_token” in your relay, so that nobody else can use it. If your relay has none, leave this empty."
   tailscale: "Tailscale is an app that joins your devices in a private network. If your devices reach each other through it and it is off, they cannot sync.\nNoteChest can ask you, connect it by itself, or do nothing."
