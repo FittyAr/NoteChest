@@ -8,13 +8,15 @@ app:
     body: "De geopende kaart kon niet worden opgeslagen: %{error}. Als je nu afsluit, gaan de wijzigingen sinds de laatste keer opslaan verloren."
     quit: "Afsluiten zonder opslaan"
   name: NoteChest
+  db_error_title: "NoteChest kan zijn database niet openen"
   db_error_body: "De database %{path} kon niet worden geopend: %{error}"
   open_keymap_failed: "Kan het sneltoetsenbestand niet openen: %{error}"
-  db_error_title: "NoteChest kan zijn database niet openen"
 test:
   greeting: "Hallo, %{name}!"
 
 editor:
+  a11y:
+    content: "Kaarttekst"
   placeholder: "Begin met schrijven…"
   link:
     title: Link invoegen
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Kleiner
     larger: Groter
-    fit: Aan breedte aanpassen
+    fit: "Aanpassen aan weergave"
     keep_ratio: "Verhoudingen herstellen"
+    remove: "Afbeelding verwijderen"
   menu:
     cut: Knippen
     copy: Kopiëren
@@ -98,16 +101,16 @@ editor:
     replace_all: Alles vervangen
   media:
     open_external: "Openen in de systeemspeler"
-
+    unsupported: "Dit formaat kan hier niet worden afgespeeld"
+    malformed: "Dit bestand lijkt beschadigd"
     failed: "Het afspelen kon niet worden gestart"
     loading: "Laden…"
-    malformed: "Dit bestand lijkt beschadigd"
-    unsupported: "Dit formaat kan hier niet worden afgespeeld"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: Terug
   next: Volgende
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: De draagbare modus is niet beschikbaar omdat de programmamap niet beschrijfbaar is.
   security:
     none: Geen wachtwoord
-    none_desc: NoteChest opent direct. Het beste voor een persoonlijke computer.
+    none_desc: "NoteChest opent direct. Ideaal als alleen jij dit apparaat gebruikt."
     single: Wachtwoord
     single_desc: Eén account beveiligd met een wachtwoord.
     multi: Meerdere gebruikers
@@ -194,13 +197,13 @@ wizard:
     display_name: Weergavenaam
     password: Wachtwoord
     confirm: Wachtwoord bevestigen
-    lock_password: Vergrendelwachtwoord (optioneel)
+    lock_password: "Wachtwoord van de kaarten (optioneel)"
     lock_password_hint: Wordt gebruikt om privé- en versleutelde kaarten te ontgrendelen. Je kunt het later instellen in Instellingen.
     allow_registration: Nieuwe gebruikers toestaan een account aan te maken via het inlogscherm
   protection:
     intro: Kies welke beveiligingsniveaus voor kaarten gebruikt mogen worden.
     default: Beveiliging voor nieuwe kaarten
-    needs_password: Privé- en versleutelde kaarten hebben een vergrendelwachtwoord nodig. Ga terug om er een in te stellen, of doe het later in Instellingen.
+    needs_password: "Privé- en versleutelde kaarten hebben een wachtwoord nodig. Ga terug om er een te maken, of doe het later in Instellingen."
   appearance:
     intro: Kies een thema. Je kunt het op elk moment wijzigen in Instellingen.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: Het wachtwoord moet minstens 4 tekens bevatten.
     password_mismatch: De wachtwoorden komen niet overeen.
     portable: Kon de draagbare modus niet inschakelen
+
+biometric:
+  name:
+    phone: "vingerafdruk of gezicht"
+    windows: "Windows Hello"
+    linux: "vingerafdruk"
+  unlock: "Ontgrendelen met %{name}"
+  use: "%{name} gebruiken"
+  touch: "Raak de vingerafdruklezer aan…"
+  hint: "In plaats van je wachtwoord te typen, wat ook altijd blijft werken. Het wachtwoord blijft alleen op dit apparaat, verzegeld door de hardware totdat het je herkent."
+  hint_linux: "In plaats van je wachtwoord te typen. NoteChest kan het op Linux niet veilig bewaren: typ het één keer na elke start van NoteChest en gebruik daarna je vinger."
+  hint_cards: "Opent je beveiligde kaarten. NoteChest zelf opent zonder te vragen: zet ‘Om een wachtwoord vragen bij het openen’ aan om dat te veranderen."
+  at_start: "Ook vragen als NoteChest opent"
+  missing: "Niet ingesteld op dit apparaat, of dit apparaat heeft het niet. Stel het in bij de instellingen van het systeem."
+  no_password: "Er is nog niets te ontgrendelen. Zet eerst ‘Om een wachtwoord vragen bij het openen’ aan."
+  turn_on: "Aanzetten"
+  turn_on_body: "Typ je wachtwoord om dit aan te zetten."
+  done: "Klaar. Vanaf nu kun je ook zo ontgrendelen."
+  no_match: "Niet herkend. Probeer het opnieuw of typ je wachtwoord."
+  changed: "Ontgrendelen met %{name} is uitgezet: je wachtwoord of wat dit apparaat herkent is veranderd. Typ je wachtwoord en zet het weer aan in Instellingen → Beveiliging."
+  again: "Ontgrendelen met %{name} is uitgezet omdat je wachtwoord is veranderd. Je kunt het weer aanzetten in Instellingen → Beveiliging."
+  failed: "Nu niet beschikbaar. Typ je wachtwoord."
+  prompt: "NoteChest ontgrendelen"
+  use_password: "Wachtwoord gebruiken"
+
+tailscale:
+  title: "Tailscale is niet verbonden"
+  is_off: "Dit apparaat bereikt ‘%{name}’ via Tailscale, dat nu uit staat. Je kaarten worden pas gesynchroniseerd als het verbonden is."
+  connect: "Tailscale verbinden"
+  always: "Vanaf nu vanzelf verbinden"
+  connecting: "Tailscale wordt verbonden…"
+  failed: "Tailscale is niet verbonden. Open het om te zien wat het nodig heeft: misschien moet je inloggen, of is het niet geïnstalleerd."
+  failed_linux: "Tailscale is niet verbonden. Op Linux luistert het alleen naar zijn operator: voer één keer ‘sudo tailscale set --operator=$USER’ uit in een terminal en probeer het opnieuw."
+  when: "Als Tailscale niet verbonden is"
+  when_hint: "Sommige van je apparaten bereik je hierlangs."
+  ask: "Mij vragen"
+  by_itself: "Verbinden"
+  nothing: "Niets doen"
 
 login:
   title: Inloggen
@@ -249,6 +290,27 @@ welcome:
     - [ ] Maak je eerste kaart
     - [ ] Probeer een label om kaarten te ordenen
 
+  body_phone: |
+    ## Aan de slag
+
+    NoteChest bewaart je notities als **kaarten**. Maak er een met de knop **+**.
+
+    - Maak tekst op met de werkbalk: veeg erover om alles te zien.
+    - Typ `# ` voor een kop, `- ` voor een lijst of `[] ` voor een takenlijst.
+    - Houd een kaart in de lijst ingedrukt om hem vast te zetten, te exporteren of te verplaatsen.
+    - In het menu linksboven staan je tags, de prullenbak en de instellingen.
+
+    ## Beveilig je kaarten
+
+    Met het slotje boven aan een kaart maak je hem *alleen-lezen*, *privé* of *versleuteld*.
+
+    ## Je andere apparaten
+
+    In *Instellingen → Synchronisatie* kun je met je computer synchroniseren zonder je notities aan iemand te geven.
+
+    - [ ] Maak je eerste kaart
+    - [ ] Probeer een tag om kaarten te ordenen
+
 search:
   placeholder: Kaarten zoeken
   focus: Kaarten zoeken
@@ -257,17 +319,22 @@ nav:
   all: Alle kaarten
   favorites: Favorieten
   recycle_bin: Prullenbak
-  tags: LABELS
+  open: "Menu openen"
+  tags: "Tags"
   shared: "Gedeeld met mij"
 
 list:
   count: "%{n} kaarten"
   empty: Hier staan nog geen kaarten.
+  empty_favorites: "Kaarten die je als favoriet markeert verschijnen hier."
+  empty_recycle: "Kaarten die je verwijdert wachten hier tot je de prullenbak leegt."
+  empty_shared: "Kaarten die anderen met je delen verschijnen hier."
   no_results: Geen kaarten komen overeen met je zoekopdracht.
 
 sort:
   title: Sorteren
   manual: Handmatig (sleep om te herschikken)
+  manual_phone: "Je eigen volgorde"
   updated: Laatst gewijzigd
   created: Aanmaakdatum
   title_asc: Titel
@@ -279,6 +346,8 @@ card:
   delete_body: "“%{title}” naar de prullenbak verplaatsen? Je kunt de kaart later herstellen."
   restore: Herstellen
   pin: Bovenaan vastzetten
+  move_up: "Omhoog"
+  move_down: "Omlaag"
   unpin: Losmaken
   favorite: Aan favorieten toevoegen
   unfavorite: Uit favorieten verwijderen
@@ -292,6 +361,10 @@ card:
   invalid_content: "De opgeslagen inhoud van deze kaart kon niet worden gelezen. Ze wordt alleen-lezen getoond zodat ze niet wordt overschreven; herstel een versie uit de geschiedenis om haar te bewerken."
   saving: Opslaan…
   updated: "Opgeslagen %{date}"
+  save_failed: "De kaart kon niet worden opgeslagen: %{error}. Uw wijzigingen blijven behouden en worden bij de volgende bewerking opnieuw opgeslagen."
+  not_unlocked: "De versleutelde kaart is niet ontgrendeld."
+  delete_failed: "De kaart kon niet naar de prullenbak worden verplaatst: %{error}"
+  restore_failed: "De kaart kon niet worden hersteld: %{error}"
   words: "%{n} woorden"
   unlock:
     private: Deze kaart is privé
@@ -300,12 +373,12 @@ card:
     button: Ontgrendelen
     hint: De kaart wordt na een periode van inactiviteit opnieuw vergrendeld.
     wrong: Onjuist wachtwoord.
-    no_password: Er is geen vergrendelwachtwoord ingesteld. Stel er een in via Instellingen → Beveiliging.
+    no_password: "Er is nog geen wachtwoord van de kaarten. Maak er een in Instellingen → Beveiliging."
     no_key: "Deze kaart is niet met je sleutel gedeeld. Vraag de eigenaar om hem opnieuw te delen."
   protect:
     tooltip: Kaartbeveiliging
     unlock_first: Ontgrendel eerst de kaart.
-    needs_password: Stel eerst een vergrendelwachtwoord in via Instellingen → Beveiliging.
+    needs_password: "Maak eerst het wachtwoord van de kaarten, in Instellingen → Beveiliging."
     encrypt_title: Kaart versleutelen
     encrypt_body: Voer je wachtwoord in om deze kaart te versleutelen. Zonder wachtwoord kan de kaart niet worden geopend.
     failed: "Kon de beveiliging niet wijzigen: %{error}"
@@ -317,10 +390,6 @@ card:
     failed: "De kaart kon niet worden verwijderd: %{error}"
   updated_by: "Bewerkt %{date} door %{name}"
 
-  delete_failed: "De kaart kon niet naar de prullenbak worden verplaatst: %{error}"
-  not_unlocked: "De versleutelde kaart is niet ontgrendeld."
-  restore_failed: "De kaart kon niet worden hersteld: %{error}"
-  save_failed: "De kaart kon niet worden opgeslagen: %{error}. Uw wijzigingen blijven behouden en worden bij de volgende bewerking opnieuw opgeslagen."
 tags:
   new: Nieuw label…
   edit: Label bewerken
@@ -339,8 +408,8 @@ recycle:
   empty: Prullenbak legen
   empty_title: Prullenbak legen
   empty_body: Alle kaarten in de prullenbak worden voorgoed verwijderd.
-
   empty_failed: "De prullenbak kon niet worden geleegd: %{error}"
+
 export:
   markdown: Exporteren als Markdown
   html: Exporteren als HTML
@@ -353,6 +422,7 @@ export:
 
 backup:
   done: "Back-up opgeslagen in %{path}"
+  done_phone: "Back-up opgeslagen"
 
 menu:
   settings: Instellingen
@@ -409,37 +479,47 @@ settings:
   never: Nooit
   "off": "Uit"
   seconds: "%{n} seconden"
+  minute: "1 minuut"
   minutes: "%{n} minuten"
   tab:
     general: Algemeen
     editor: Editor
     security: Beveiliging
     users: Gebruikers
-    data: Gegevens
     ai_services: "AI-diensten"
     ai_assistant: "Assistent"
     mcp: "AI-apps (MCP)"
     diagnostics: "Diagnostiek"
+    sync: "Synchronisatie"
+    backups: "Back-ups en bestanden"
   general:
+    looks: "Uiterlijk"
+    cards: "Kaarten"
+    updates: "Updates"
+    keyboard: "Toetsenbord"
     theme: Thema
     language: Taal
+    language_system: "Taal van het systeem (%{name})"
     font_size: Tekstgrootte in de editor
     confirm_delete: Vragen voordat kaarten worden verwijderd
     check_updates: Bij het opstarten op updates controleren
     check_updates_hint: Controleert alleen op GitHub of er een nieuwere versie is. Er worden geen gegevens verzonden.
-    keymap: Sneltoetsen
-    keymap_hint: Bewerk keymap.json om een sneltoets te wijzigen. Herstart om toe te passen.
-    dictionary: "Spellingwoordenboek"
-    dictionary_failed: "Het woordenboek kon niet worden geïnstalleerd: %{error}"
-    dictionary_installed: "Spellingwoordenboek geïnstalleerd."
-    dictionary_missing: "Het woordenboek voor %{language} is niet geïnstalleerd. Het wordt gedownload van github.com/wooorm/dictionaries."
-    install_dictionary: "Installeren"
-    installing_dictionary: "Installeren…"
     update_channel: "Updatekanaal"
     update_channel_hint: "Kies aanbevolen versies of neem testversies op die nog fouten kunnen bevatten. Van kanaal wisselen installeert nooit een oudere versie."
     update_latest: "Aanbevolen (Latest)"
     update_prerelease: "Testversies (Prerelease)"
+    keymap: Sneltoetsen
+    keymap_hint: Bewerk keymap.json om een sneltoets te wijzigen. Herstart om toe te passen.
+    dictionary: "Spellingwoordenboek"
+    dictionary_missing: "Het woordenboek voor %{language} is niet geïnstalleerd. Het wordt gedownload van github.com/wooorm/dictionaries."
+    install_dictionary: "Installeren"
+    installing_dictionary: "Installeren…"
+    dictionary_installed: "Spellingwoordenboek geïnstalleerd."
+    dictionary_failed: "Het woordenboek kon niet worden geïnstalleerd: %{error}"
   editor:
+    text: "Tekst"
+    spelling: "Spelling"
+    cards: "Kaarten"
     markdown_shortcuts: Markdown-sneltoetsen
     markdown_shortcuts_hint: "Het typen van # , - , [] , **vet** en dergelijke maakt de tekst automatisch op."
     spellcheck: Spelling controleren
@@ -455,31 +535,57 @@ settings:
     history: Bewaarde versies per kaart
     history_hint: Tijdens het bewerken wordt hooguit elke 5 minuten een versie opgeslagen.
   security:
+    now_asks: "NoteChest vraagt om je wachtwoord bij het openen."
+    now_open: "NoteChest opent zonder te vragen. Iedereen die dit apparaat gebruikt kan de kaarten lezen die je niet hebt beveiligd."
+    opening: "NoteChest openen"
+    opening_about: "Wat er nodig is om binnen te komen, op dit apparaat."
+    ask: "Om een wachtwoord vragen bij het openen"
+    ask_about: "Wie het niet kent, ziet geen enkele kaart."
+    ask_several: "Altijd aan zolang meerdere mensen deze NoteChest gebruiken."
+    password: "Wachtwoord"
     auto_lock: Vergrendelen na inactiviteit
     auto_lock_hint: Vraagt na deze tijd zonder activiteit opnieuw om je wachtwoord.
-    relock: Ontgrendelde privékaarten verbergen na
-    relock_hint: Privé- en versleutelde kaarten worden na deze tijd zonder bewerken opnieuw vergrendeld.
-    mask: Zichtbare tekens van privétitels
-    mask_hint: De rest van de titel wordt in de lijst verhuld.
-    lock_modes: Beschikbare beveiligingsniveaus
-    auth_mode: Inlogmodus
-    auth_mode_hint: Hoe mensen NoteChest op deze computer openen.
-    auth_one_user: Verwijder de andere gebruikersaccounts voordat je overschakelt naar een modus met één account.
-    auth_needs_password: Stel eerst hieronder een wachtwoord in.
-    auth_changed: Inlogmodus gewijzigd. Dit geldt de volgende keer dat NoteChest start.
+    several: "Meerdere mensen gebruiken het"
+    stop_asking: "Niet meer om een wachtwoord vragen"
+    stop_asking_body: "Iedereen die dit apparaat gebruikt kan dan NoteChest openen en de kaarten lezen die je niet hebt beveiligd. Beveiligde kaarten blijven om het wachtwoord vragen."
+    stop_asking_ok: "Niet meer vragen"
+    cards: "Beveiligde kaarten"
+    cards_about: "Kaarten die je als privé of versleuteld markeert, met het slotje boven aan elke kaart. Ze blijven dicht, ook als NoteChest open is."
+    cards_password: "Wachtwoord van de kaarten"
+    cards_password_none: "Nog niet gemaakt. Je hebt het nodig om een kaart te beveiligen."
+    cards_password_set: "Opent je beveiligde kaarten."
+    cards_password_same: "Hetzelfde als dat waarmee NoteChest opent."
+    cards_password_own: "Anders dan dat waarmee NoteChest opent."
+    close_again: "Weer sluiten na"
+    close_again_about: "Geteld vanaf de laatste keer dat je in de kaart typte."
+    letters: "Zichtbare letters van een privétitel"
+    letters_about: "De rest is verborgen in de kaartenlijst."
+    kinds: "Soorten beveiliging"
+    kinds_about: "De soorten die je voor een kaart kunt kiezen. Er een uitzetten verandert niets aan kaarten die hem al hebben."
+    kind:
+      read_only: "Vraagt eerst voordat je kunt bewerken, zodat niets per ongeluk verandert. Geen wachtwoord nodig."
+      private: "Verbergt de titel en de inhoud tot je het wachtwoord typt."
+      encrypted: "Bewaart de inhoud ook versleuteld. Vergeet je het wachtwoord, dan kan niemand hem terughalen."
+    create: "Maken…"
+    change: "Wijzigen…"
+    use_another: "Een ander gebruiken…"
+    create_password: "Een wachtwoord maken"
+    create_body_opening: "Het opent NoteChest en je beveiligde kaarten. Schrijf het op een veilige plek op: niemand kan het voor je terughalen."
+    create_body_cards: "Het opent je beveiligde kaarten. Schrijf het op een veilige plek op: niemand kan het voor je terughalen."
     change_password: Wachtwoord wijzigen
-    lock_password: Vergrendelwachtwoord
-    password_hint: Dit wachtwoord ontgrendelt privé- en versleutelde kaarten. Versleutelde kaarten worden opnieuw versleuteld als je het wijzigt.
+    change_body_both: "Het opent NoteChest en je beveiligde kaarten."
+    change_body_opening: "Het opent NoteChest. Je beveiligde kaarten hebben een ander wachtwoord."
+    change_cards_password: "Wachtwoord van de kaarten"
+    change_body_cards: "Het opent je beveiligde kaarten."
+    change_body_own: "Het opent je beveiligde kaarten. Wil je één wachtwoord voor alles, typ dan als nieuw wachtwoord dat waarmee NoteChest opent."
+    change_body_same: "Vanaf nu hebben je beveiligde kaarten een eigen wachtwoord en opent NoteChest met het wachtwoord dat het nu heeft. Het huidige wachtwoord is dat waarmee NoteChest opent."
     current_password: Huidig wachtwoord
     new_password: Nieuw wachtwoord
     save_password: Wachtwoord opslaan
-    password_saved: Wachtwoord gewijzigd.
-    current_lock_password: "Huidig vergrendelwachtwoord"
-    new_lock_password: "Nieuw vergrendelwachtwoord"
-    save_lock_password: "Vergrendelwachtwoord opslaan"
-    lock_hint_same: "Privé- en versleutelde kaarten worden ontgrendeld met je inlogwachtwoord. Stel hier een ander wachtwoord in om een apart vergrendelwachtwoord te gebruiken; typ je inlogwachtwoord opnieuw om terug te gaan naar één wachtwoord."
-    lock_hint_separate: "Je gebruikt een apart vergrendelwachtwoord voor privé- en versleutelde kaarten. Voer je inlogwachtwoord in als nieuw vergrendelwachtwoord om voor beide één wachtwoord te gebruiken."
-    lock_hint_nopw: "Dit wachtwoord beschermt je privé- en versleutelde kaarten. Elke gebruiker heeft een eigen wachtwoord."
+    password_saved: "Wachtwoord opgeslagen."
+    auth_one_user: Verwijder de andere gebruikersaccounts voordat je overschakelt naar een modus met één account.
+    auth_needs_password: Stel eerst hieronder een wachtwoord in.
+    auth_changed: "Opgeslagen. Het geldt vanaf de volgende keer dat NoteChest opent."
   users:
     admin: beheerder
     add: Gebruiker toevoegen
@@ -490,17 +596,34 @@ settings:
   data:
     moved: "Eigen map, verplaatst vanaf de standaardlocatie."
     command_line: "Map ingesteld met --data-dir bij het starten van NoteChest."
-    location: Gegevensmap
     portable: De draagbare modus is actief.
     standard: Standaardmodus.
-    files: "Je kaarten en instellingen staan in notechest.db en je sneltoetsen in keymap.json, allebei in deze map. Kopieer of synchroniseer de hele map om alles te bewaren."
+    phone: "Je notities staan in de privéopslag van de app, waar geen andere app ze kan lezen. Ze verdwijnen als je de app verwijdert: bewaar een kopie of gebruik synchronisatie om ze te houden."
+    files: "Je kaarten en instellingen staan in notechest.db en je sneltoetsen in keymap.json, allebei in deze map. Wil je alles verplaatsen, kopieer dan de hele map terwijl NoteChest gesloten is."
     export: Exporteren
+    backups: "Back-ups"
+    backups_about: "Een back-up is een kopie van alles: kaarten, bijlagen en gebruikers. Versleutelde kaarten blijven daarin versleuteld; de rest kan iedereen lezen die het bestand heeft."
+    daily_about: "Elke 24 uur, zolang NoteChest open is."
+    backup_now: "Nu een back-up maken"
+    backup_make: "Back-up maken"
+    restore: "Terug naar een back-up"
+    restore_about: "Vervangt alles wat je nu hebt. NoteChest bewaart eerst een kopie."
+    restore_choose: "Kiezen…"
+    backup_folder: "Map van de back-ups"
+    backup_folder_usual: "In de map van je kaarten. Een andere schijf is veiliger."
+    change_folder: "Wijzigen…"
+    where: "Waar je kaarten staan"
+    portable_copy: "Meenemen op een usb-stick"
+    portable_copy_about: "Maakt een map met NoteChest en al je kaarten, die op elke computer werkt zonder te installeren."
+    portable_copy_make: "Maken…"
+    empty: "Legen"
+    empty_about: "Verwijdert de kaarten erin voorgoed."
     export_hint: Exporteert alle kaarten die niet privé of versleuteld zijn.
   group:
     app: "App"
     privacy: "Privacy en beveiliging"
     ai: "AI"
-    data: "Gegevens"
+    cards: "Je kaarten"
 
 telemetry:
   ask_title: "NoteChest helpen verbeteren?"
@@ -574,7 +697,6 @@ ai:
     active: "In gebruik"
     use: "Gebruiken"
   chat:
-    title: "Assistent"
     allow_private: "De assistent privékaarten laten lezen en bewerken"
     encrypted_note: "Versleutelde kaarten zijn nooit beschikbaar voor een AI."
   mcp:
@@ -606,6 +728,7 @@ ai:
     empty: "De AI heeft nog niets gewijzigd."
   services:
     yours: "Je AI-diensten"
+    none_phone: "Nog geen AI-dienst. Kies er hieronder een: je hebt een API-sleutel van de aanbieder nodig."
     none: "Nog geen AI-dienst. Kies er hieronder een: clouddiensten hebben een API-sleutel van de aanbieder nodig; lokale diensten draaien gratis op deze computer."
     ready: "Klaar"
     ready_local: "Klaar (op deze computer)"
@@ -636,6 +759,21 @@ chat:
   close: "Assistent verbergen"
   thinking: "Bezig…"
   no_provider: "Stel eerst een AI-dienst in via Instellingen → AI."
+  step_limit: "De assistent is na te veel stappen gestopt zonder het werk af te maken. Vraag zo nodig om verder te gaan."
+  error:
+    start: "De assistent kon niet starten."
+    generic: "De assistent kon niet antwoorden."
+    network: "De AI-dienst is niet bereikbaar. Controleer je internetverbinding."
+    timeout: "De AI-dienst deed er te lang over om te antwoorden. Probeer het opnieuw."
+    auth: "De AI-dienst heeft de API-sleutel geweigerd. Controleer hem in Instellingen → AI."
+    insecure_url: "Deze AI-dienst gebruikt http:// op een andere computer, waardoor je sleutel en kaarten onversleuteld worden verstuurd. Gebruik https:// (http:// is alleen toegestaan voor localhost)."
+  approval:
+    title: "Mag de assistent dit doen?"
+    approve: "Toestaan"
+    approve_all: "Alles toestaan in dit gesprek"
+    reject: "Weigeren"
+    declined: "Niet toegestaan"
+    more: "en nog %{count}"
   empty: "Vraag alles over je kaarten. Bijvoorbeeld:"
   example1: "“Zoek mijn notities over de reis en geef ze het label Reizen.”"
   example2: "“Maak van de kaart met vergadernotities een nette checklist.”"
@@ -656,50 +794,265 @@ chat:
     delete_card: "Naar de prullenbak verplaatst"
     restore_card: "Kaart hersteld"
 
-  step_limit: "De assistent is na te veel stappen gestopt zonder het werk af te maken. Vraag zo nodig om verder te gaan."
-  error:
-    start: "De assistent kon niet starten."
-    generic: "De assistent kon niet antwoorden."
-    network: "De AI-dienst is niet bereikbaar. Controleer je internetverbinding."
-    timeout: "De AI-dienst deed er te lang over om te antwoorden. Probeer het opnieuw."
-    auth: "De AI-dienst heeft de API-sleutel geweigerd. Controleer hem in Instellingen → AI."
-    insecure_url: "Deze AI-dienst gebruikt http:// op een andere computer, waardoor je sleutel en kaarten onversleuteld worden verstuurd. Gebruik https:// (http:// is alleen toegestaan voor localhost)."
-  approval:
-    title: "Mag de assistent dit doen?"
-    approve: "Toestaan"
-    approve_all: "Alles toestaan in dit gesprek"
-    reject: "Weigeren"
-    declined: "Niet toegestaan"
-    more: "en nog %{count}"
 attachment:
-  no_app: "Geen enkele app op deze computer kan “%{name}” openen. Installeer een programma voor dit bestandstype (voor video's een mediaspeler zoals VLC) en probeer het opnieuw."
   not_found: "De bijlage is niet gevonden."
+  no_app: "Geen enkele app op dit apparaat kan ‘%{name}’ openen. Installeer een programma voor dit bestandstype (voor video's een speler zoals VLC) en probeer het opnieuw."
+
 data_operations:
   move_button: "Verplaatsen…"
+  save_copy: "Een kopie opslaan…"
+  from_file: "Uit een bestand…"
   move_tooltip: "De database, back-ups en instellingen naar een andere map kopiëren en die voortaan gebruiken"
   move: "Gegevensmap verplaatsen"
   choose_move: "Kies waar de gegevensmap naartoe moet"
   move_confirm: "NoteChest kopieert de database, de back-ups en je instellingen naar %{path} en start daarna opnieuw met die map. De huidige map blijft ongewijzigd: verwijder hem zelf zodra je hebt gecontroleerd dat alles in de nieuwe staat."
   move_unavailable: "De gegevensmap van een draagbare kopie, of een map gekozen met --data-dir, kan hier niet worden verplaatst."
   admin_required: "Alleen een beheerder kan een back-up van de hele verzameling maken."
-  backups: "Databaseback-ups"
-  busy: "Uw verzameling wordt voorbereid. Even geduld…"
   choose_backup: "Back-upmap kiezen"
-  choose_portable: "Bovenliggende map voor NoteChest portable kiezen"
-  choose_restore: "Een databaseback-up van NoteChest kiezen"
-  contents: "Back-ups bevatten alle gebruikers, bijlagen en versleutelde kaarten. Bestaande versleuteling blijft behouden; niet-versleutelde inhoud wordt niet versleuteld. AI-sleutels uit de systeemkluis worden niet opgenomen."
-  daily: "Automatische dagelijkse back-up"
-  daily_hint: "Als NoteChest open is, wordt elke 24 uur een kopie gemaakt. Gemiste kopieën starten na aanmelden; onbeschikbare bestemmingen worden elk uur opnieuw geprobeerd."
   default_backup: "Standaardmap gebruiken"
-  destination_exists: "De bestemming bestaat al. Kies een andere bovenliggende map; bestaande gegevens worden niet overschreven."
-  failed: "De bewerking is mislukt: %{error}"
-  invalid_destination: "De bestemming is geen geldige map."
-  nested_destination: "Kies een bestemming buiten de actieve gegevensmap en de woordenboeken van het programma."
-  open_backup: "Back-upmap openen"
-  portable: "Draagbare kopie maken"
-  portable_confirm: "Alle gebruikers, kaarten en bijlagen naar een nieuwe map 'NoteChest portable' kopiëren? MCP en automatische back-ups worden in de kopie uitgeschakeld. Voer op een andere computer de AI-sleutels uit de systeemkluis opnieuw in. Sluit NoteChest en wacht tot OneDrive klaar is met synchroniseren voordat u van computer wisselt."
-  portable_unsupported: "Download het draagbare archief van https://github.com/FittyAr/NoteChest/releases om deze winkel- of pakketinstallatie te kopiëren."
-  protection_busy: "Wacht tot de wijziging van de kaartbeveiliging is voltooid en probeer het opnieuw."
+  daily: "Automatische dagelijkse back-up"
+  retention: "Te bewaren automatische kopieën"
+  choose_restore: "Een databaseback-up van NoteChest kiezen"
   restore: "Back-up herstellen"
   restore_confirm: "ALLE gebruikers, kaarten, bijlagen en machtigingen vervangen door deze back-up? NoteChest maakt een veiligheidskopie en start opnieuw. Meld u aan met de herstelde accounts en wachtwoorden. Verzamelingen worden niet samengevoegd."
-  retention: "Te bewaren automatische kopieën"
+  portable: "Draagbare kopie maken"
+  portable_confirm: "Alle gebruikers, kaarten en bijlagen naar een nieuwe map 'NoteChest portable' kopiëren? MCP en automatische back-ups worden in de kopie uitgeschakeld. Voer op een andere computer de AI-sleutels uit de systeemkluis opnieuw in. Sluit NoteChest en wacht tot OneDrive klaar is met synchroniseren voordat u van computer wisselt."
+  choose_portable: "Bovenliggende map voor NoteChest portable kiezen"
+  portable_unsupported: "Download het draagbare archief van https://github.com/FittyAr/NoteChest/releases om deze winkel- of pakketinstallatie te kopiëren."
+  destination_exists: "De bestemming bestaat al. Kies een andere bovenliggende map; bestaande gegevens worden niet overschreven."
+  invalid_destination: "De bestemming is geen geldige map."
+  nested_destination: "Kies een bestemming buiten de actieve gegevensmap en de woordenboeken van het programma."
+  protection_busy: "Wacht tot de wijziging van de kaartbeveiliging is voltooid en probeer het opnieuw."
+  busy: "Uw verzameling wordt voorbereid. Even geduld…"
+  failed: "De bewerking is mislukt: %{error}"
+
+sync:
+  intro: "Je apparaten praten met elkaar, of laten versleutelde bestanden voor elkaar achter op een plek die jij kiest. NoteChest heeft geen server, en niemand anders krijgt je kaarten."
+  intro_phone: "Je apparaten praten met elkaar, of laten versleutelde bestanden voor elkaar achter op een server die jij kiest. NoteChest heeft geen server, en niemand anders krijgt je kaarten."
+  scope: "Kaarten, tags, bijlagen en het wachtwoord van de kaarten worden gesynchroniseerd. Instellingen, geschiedenis, AI-sleutels en het wachtwoord waarmee NoteChest opent blijven op elk apparaat."
+  now_off: "Uit. De kaarten van dit apparaat staan alleen hier."
+  start: "Beginnen met synchroniseren"
+  first: "Dit is het eerste apparaat"
+  first_about: "Het begint met de kaarten die je hier hebt. De andere sluiten later aan."
+  set_up: "Instellen…"
+  another: "Een ander apparaat van mij synchroniseert al"
+  another_about: "Kies op dat apparaat ‘Apparaat koppelen…’ en typ hier de code die het toont. Dit apparaat mag geen kaarten hebben."
+  with_phrase: "Ik heb de 24 woorden"
+  with_phrase_about: "Om aan te sluiten via een map of server, of om je kaarten terug te krijgen als je de andere apparaten kwijt bent."
+  enter_phrase: "Invoeren…"
+  what: "Wat er wordt gesynchroniseerd"
+  devices: "Je apparaten"
+  ways: "Andere manieren om te synchroniseren"
+  ways_about: "Optioneel. Met een map of server hoeven je apparaten niet tegelijk aan te staan, en is er nog een versleutelde kopie van je kaarten."
+  use: "Gebruiken…"
+  change: "Wijzigen…"
+  stop_using: "Niet meer gebruiken"
+  start_here: "Beginnen"
+  folder_about: "Een usb-stick, een netwerkmap, of een map die Syncthing, Google Drive of OneDrive bijhoudt."
+  leave_title: "Dit apparaat eruit halen"
+  leave_about: "Je kaarten blijven hier en op de andere, maar wijzigingen worden niet meer doorgegeven."
+  place:
+    title: "Waar je apparaten elkaar treffen"
+    about: "Kies er een om te beginnen. De andere kun je later toevoegen."
+    lan: "Rechtstreeks, via het lokale netwerk"
+    lan_about: "De eenvoudigste. Ze synchroniseren als er twee aan staan, en er is nergens anders een kopie: raak je ze allemaal kwijt, dan zijn de kaarten weg."
+    folder: "In een map"
+    folder_about: "Een usb-stick, een netwerkmap, of een map die Syncthing, Google Drive of OneDrive bijhoudt."
+    server: "Op een WebDAV-server"
+    server_about: "Je Nextcloud, bijvoorbeeld. Die bewaart versleutelde bestanden die hij niet kan lezen."
+  choose_folder: "Kies de synchronisatiemap"
+  other_user: "Een andere gebruiker van deze database synchroniseert al. Per database kan dat maar één gebruiker."
+  phrase:
+    title: "Je herstelzin"
+    body: "Schrijf deze 24 woorden in volgorde op papier of in een wachtwoordbeheerder. Je hebt ze nodig om via een map of server aan te sluiten, en ze zijn de enige weg terug als je al je apparaten kwijtraakt. NoteChest bewaart ze niet en toont ze niet nog eens."
+    copy: "Kopiëren"
+    written: "Ik heb ze opgeschreven"
+    check: "Voor de zekerheid: typ deze woorden van je zin:"
+    word: "Woord %{n}"
+    wrong_word: "Een van de woorden klopt niet. Controleer wat je hebt opgeschreven."
+    enter: "De 24 woorden, met spaties ertussen"
+    invalid: "Dat is geen geldige herstelzin. Controleer de spelling en de volgorde."
+  join_body: "Stel op het eerste apparaat synchronisatie in. Typ dan hier de herstelzin ervan en kies dezelfde map of server. Deze verzameling moet leeg zijn; ze neemt de identiteit en het wachtwoord van de kaarten van het eerste apparaat over."
+  join_button: "Map kiezen en aansluiten…"
+  need_key: "Dit apparaat heeft de sleutel van je synchronisatiekluis niet. Typ de herstelzin om verder te synchroniseren."
+  unlock: "Doorgaan"
+  need_place: "Synchronisatie is ingesteld, maar dit apparaat heeft geen map, server of andere apparaten om mee te synchroniseren. Kies er een, of koppel het met een code."
+  key_not_kept: "De opslag voor inloggegevens van dit apparaat is niet beschikbaar, dus de herstelzin is weer nodig als NoteChest de volgende keer start."
+  needs_attention: "Synchronisatie wacht op je: zie Instellingen → Synchronisatie."
+  restored:
+    body: "Er is een back-up teruggezet, dus synchronisatie staat stil. Welke kaarten tellen?"
+    newest: "Het nieuwste van mijn apparaten halen"
+    newest_hint: "Kaarten die na de back-up zijn gewijzigd komen terug zoals ze op je andere apparaten zijn."
+    backup: "Deze back-up overal gebruiken"
+    backup_hint: "Al je apparaten gaan terug naar deze back-up. Later gemaakte kaarten gaan naar de prullenbak."
+    backup_confirm: "De kaarten op al je apparaten vervangen door deze back-up? Latere wijzigingen gaan op elk apparaat verloren, en later gemaakte kaarten gaan naar de prullenbak."
+  folder: "Map"
+  dav:
+    title: "WebDAV-server"
+    intro: "Je Nextcloud, bijvoorbeeld. Die bewaart versleutelde bestanden: hij kan je kaarten niet lezen, maar ziet wel wanneer ze veranderen en hoeveel ruimte ze innemen."
+    used: "%{address} (%{user})"
+    join: "Aansluiten via een WebDAV-server…"
+    body: "Voor Nextcloud is het adres genoeg. Typ voor andere servers het adres van de map. Staan er andere dingen in, dan maakt NoteChest er een eigen map in."
+    address: "Adres"
+    user: "Gebruikersnaam"
+    password: "Wachtwoord"
+    password_hint: "Heeft de server app-wachtwoorden, maak er dan een voor NoteChest (in Nextcloud: Instellingen → Beveiliging): je kunt het intrekken zonder het jouwe te wijzigen. Het blijft versleuteld op dit apparaat."
+    connect: "Verbinden"
+    paused: "NoteChest probeert het niet vanzelf opnieuw, zodat de server je account niet blokkeert: wijzig het wachtwoord of kies ‘Nu synchroniseren’."
+    incomplete: "Vul het adres, de gebruikersnaam en het wachtwoord in."
+    unencrypted: "Verbinding zonder versleuteling"
+    unencrypted_confirm: "Dit adres begint met http://, dus iedereen op je lokale netwerk zou het wachtwoord van de server onderweg kunnen lezen. De kaarten zijn hoe dan ook versleuteld. Gebruik het alleen als je dat netwerk vertrouwt."
+    unencrypted_ok: "Toch gebruiken"
+    error:
+      bad_address: "Dat is geen webadres. Het lijkt op https://cloud.example."
+      unencrypted: "Het adres moet met https:// beginnen. Met http:// zou het wachtwoord onderweg gelezen kunnen worden; dat kan alleen binnen je lokale netwerk."
+      login: "De server accepteert de gebruikersnaam of het wachtwoord niet."
+      forbidden: "De server laat deze gebruiker daar niet schrijven."
+      missing: "Die map staat niet op de server. Controleer het adres."
+      not_dav: "Er is geen WebDAV-map op dat adres, of de server staat niet toe de inhoud te bekijken."
+      moved: "De server verwijst naar een ander adres. Is het van jou, gebruik dan dit: %{address}"
+      full: "De server heeft geen ruimte meer. Maak wat vrij en synchroniseren gaat vanzelf verder."
+      too_large: "De server neemt zo'n groot bestand niet aan, waarschijnlijk een bijlage. Verhoog de uploadlimiet."
+      certificate: "Het certificaat van de server is niet geldig, dus de verbinding is misschien niet veilig. Is de server van jou, gebruik dan een certificaat van Let's Encrypt of voeg je eigen autoriteit toe aan dit apparaat; een zelfondertekend certificaat is mogelijk niet genoeg."
+      unreachable: "De server is niet bereikbaar. Synchroniseren gaat vanzelf verder zodra het kan."
+      status: "De server antwoordde met fout %{status}. Later wordt het opnieuw geprobeerd."
+  lan:
+    intro: "Ze synchroniseren rechtstreeks en versleuteld als er twee aan staan in hetzelfde netwerk met NoteChest open."
+    turn_off: "Lokaal netwerk niet meer gebruiken"
+    show_code: "Apparaat koppelen…"
+    enter_code: "Code invoeren…"
+    code: "Code of uitnodiging"
+    address: "Adres van het andere apparaat (alleen als het niet vanzelf wordt gevonden)"
+    link_body: "Open op het andere apparaat Instellingen → Synchronisatie en kies ‘Apparaat koppelen…’. Typ dan de code die het toont of plak, als het in een ander netwerk zit, de uitnodiging: dit apparaat gebruikt dan ook het internet, wat experimenteel is, en het relay van het andere. Een verzameling die aansluit moet leeg zijn; ze neemt de identiteit en het wachtwoord van de kaarten van de andere over."
+    link_button: "Koppelen"
+    linking: "Het andere apparaat wordt gezocht. Vraagt het of dit apparaat erbij mag, zeg daar dan ja."
+    bad_code: "De code heeft 16 letters en cijfers. Controleer hem."
+    bad_address: "Dat is geen adres. Het lijkt op 192.168.1.20."
+    code_body: "Open op het andere apparaat Instellingen → Synchronisatie, kies ‘Code invoeren…’ en typ deze. Hij geldt 10 minuten en voor één apparaat."
+    code_address: "Wordt het niet gevonden, typ dan ook dit adres: %{address}"
+    asks: "‘%{name}’ kent de code en wil je kaarten synchroniseren. Is het van jou?"
+    asks_hint: "Het krijgt al je kaarten. Beveiligde blijven versleuteld tot hun wachtwoord wordt getypt."
+    allow: "Toelaten"
+    deny: "Nee"
+    somebody_asks: "Een apparaat wil gekoppeld worden: zie Instellingen → Synchronisatie."
+    nobody: "Nog geen. Toon hier een code en typ die op het andere apparaat, of andersom. Apparaten die je map of server delen hebben dit ook nodig."
+    add: "Apparaat toevoegen"
+    add_about: "Toon hier een code en typ die op het andere apparaat, of andersom."
+    off_title: "Je apparaten praten niet met elkaar"
+    off_about: "Ze treffen elkaar alleen in je map of server. Rechtstreeks komen wijzigingen meteen aan."
+    turn_on_here: "Aanzetten"
+    away: "Niet gevonden: het staat misschien uit, NoteChest is dicht, of het zit in een ander netwerk."
+    refused: "Het accepteert dit apparaat niet: het weet er nog niet van, of het is daar verwijderd. Verandert dit niet binnen een paar minuten, koppel ze dan opnieuw."
+    remove: "Verwijderen"
+    remove_confirm: "Stoppen met synchroniseren met ‘%{name}’? Je andere apparaten stoppen ook zodra ze het horen. Het houdt de kaarten die het al heeft en als het ook de map of server gebruikt, kan het die nog lezen."
+    error:
+      not_found: "Geen apparaat gevonden. Controleer of beide in hetzelfde netwerk zitten, met de code op het scherm van het andere. Misschien blokkeert een firewall NoteChest (poort 51927); het adres typen kan helpen."
+      not_accepted: "Er zijn apparaten, maar geen ervan accepteert die code. Controleer hem of toon een nieuwe."
+      not_local: "Dat is geen adres van een lokaal netwerk."
+      denied: "Het andere apparaat heeft dit niet toegelaten."
+  internet:
+    title: "Via het internet"
+    experimental: "Experimenteel"
+    experimental_body: "Synchroniseren via het internet is experimenteel. In sommige netwerken lukt verbinden misschien niet. Houd back-ups van je kaarten."
+    intro: "Uit. Je gekoppelde apparaten zouden elkaar ook vanuit verschillende netwerken kunnen vinden, rechtstreeks en versleuteld."
+    body: "De meeste netwerken laten niemand binnen. Een relay is een kleine server van jezelf (iroh-relay) waardoor je apparaten elkaar vinden en die doorgeeft wat ze sturen als ze niet rechtstreeks kunnen verbinden. Hij kan het niet lezen, maar ziet welke apparaten verbinden, waarvandaan, wanneer en hoeveel."
+    relay: "Adres van je relay (optioneel)"
+    token: "Sleutel van het relay, als het erom vraagt"
+    no_relay: "Zonder relay kunnen alleen apparaten met een openbaar adres gebeld worden; NoteChest vraagt je router om een adres. NoteChest gebruikt geen relays van andere bedrijven."
+    connect: "Verbinden"
+    relay_on: "Verbonden met je relay: %{relay}"
+    relay_away: "Het relay antwoordt nu niet: %{relay}. Het wordt vanzelf opnieuw geprobeerd."
+    relay_refused: "Het relay laat dit apparaat niet toe: %{relay}. Controleer de sleutel."
+    direct: "Zonder relay. Dit apparaat heeft een openbaar adres, dus je andere apparaten kunnen het bellen."
+    direct_hidden: "Zonder relay. Dit netwerk geeft geen openbaar adres: je andere apparaten kunnen dit niet bellen, maar het kan wel apparaten bellen die er een hebben. Met een eigen relay zou het vanuit elk netwerk werken."
+    invite: "Zit het andere apparaat in een ander netwerk, kopieer dan een uitnodiging en plak die daar in plaats van de code. Stuur haar alleen op een manier die je vertrouwt: ze bevat de code en, als je relay om een sleutel vraagt, ook die sleutel."
+    copy_invitation: "Uitnodiging kopiëren"
+    error:
+      bad_relay: "Dat is geen adres van een relay. Het lijkt op https://relay.example; http:// kan alleen binnen je lokale netwerk."
+      not_found: "Het andere apparaat is niet bereikt. Controleer of het aan staat, de code toont en of zijn relay werkt."
+      turn_on_first: "Die uitnodiging komt uit een ander netwerk. Zet hier eerst ‘Via het internet’ aan."
+  now: "Nu synchroniseren"
+  leave: "Stoppen met synchroniseren"
+  leave_confirm: "Stoppen met synchroniseren op dit apparaat? Je kaarten blijven hier, in de map of op de server als je die gebruikt, en op je andere apparaten, maar wijzigingen worden niet meer doorgegeven. Om dit apparaat weer te synchroniseren zou de verzameling leeg moeten zijn."
+  working: "Synchroniseren…"
+  never: "Nog niet gesynchroniseerd"
+  last: "Laatst gesynchroniseerd: %{time}"
+  unreadable: "Bestanden die nog niet leesbaar zijn, misschien nog onderweg: %{n}"
+  missing: "Bestanden van een ander apparaat die niet in de map of op de server staan: %{n}"
+  missing_attachments: "Bijlagen die nog niet zijn aangekomen: %{n}"
+  leave_conflicts: "Bij sommige kaarten heb je geen versie gekozen (%{n}). De andere versie van elk wordt een aparte kaart. Bij beveiligde kaarten blijft die niet op dit apparaat: wil je hem hebben, kies dan eerst."
+  conflicts: "Kaarten met twee versies om uit te kiezen: %{n}. Ze hebben een waarschuwingsteken in de lijst."
+  new_conflicts: "Een kaart is op twee apparaten gewijzigd. Open hem om een versie te kiezen; er is niets verloren gegaan."
+  conflict:
+    banner: "Deze kaart is ook op een ander apparaat gewijzigd."
+    compare: "Vergelijken…"
+    title: "Twee versies van deze kaart"
+    shown: "Nu getoond"
+    other: "Andere versie, %{date}"
+    keep: "De getoonde houden"
+    use: "De andere gebruiken"
+    both: "Beide houden"
+    unlock_body: "Typ het wachtwoord van de kaarten om de versies te vergelijken."
+    unreadable: "Deze versie kan niet worden getoond."
+  error:
+    no_folder: "De synchronisatiemap is niet beschikbaar. Staat hij op een schijf, sluit die dan aan; synchroniseren gaat vanzelf verder."
+    no_vault: "Daar is geen synchronisatiekluis. Brengt een ander programma de bestanden, wacht dan tot ze er zijn."
+    vault_exists: "Daar is al een synchronisatiekluis. Kies een andere plek, of sluit je erbij aan met de herstelzin."
+    other_vault: "Die plek hoort bij een andere synchronisatiekluis."
+    wrong_phrase: "De herstelzin past niet bij de kluis daar."
+    not_empty: "Deze verzameling heeft al kaarten of tags (kijk ook in de prullenbak). Alleen een lege kan aansluiten, zodat er niets door elkaar raakt."
+    newer_format: "Een ander apparaat gebruikt een nieuwere versie van NoteChest. Werk dit bij om verder te synchroniseren."
+    no_such_version: "Die versie is er niet meer: op een ander apparaat is al gekozen."
+    locked: "Ontgrendel eerst de kaart."
+    data_folder: "Kies een map buiten de gegevensmap van NoteChest."
+    other: "Synchroniseren mislukt: %{error}"
+
+help:
+  about: "Wat ‘%{name}’ doet"
+  close: "Begrepen"
+  language: "De taal van de menu's en meldingen. Je kaarten worden niet vertaald.\nMet ‘Taal van het systeem’ volgt NoteChest de taal van dit apparaat, en gebruikt het Engels als er geen vertaling is. Kies je er een, dan blijft die ook als de taal van het apparaat verandert."
+  dictionary: "De woordenlijst die de spellingcontrole gebruikt. Elke taal heeft een eigen lijst nodig.\nHij wordt één keer gedownload en werkt daarna zonder internet. Je tekst wordt nooit ergens heen gestuurd."
+  confirm_delete: "Vraagt het je voordat een kaart naar de prullenbak gaat.\nZet je dit uit, dan gaat de kaart er meteen heen. Je kunt hem nog terughalen tot je de prullenbak leegt."
+  updates: "Bij het openen vraagt NoteChest aan GitHub of er een nieuwere versie is en laat het je weten. Die wordt alleen geïnstalleerd als jij dat zegt.\nZet je dit uit, dan kun je nog steeds via het menu zoeken."
+  update_channel: "Aanbevolen: afgewerkte versies, voor dagelijks gebruik.\nPreview: nieuwe dingen vóór iedereen, die nog fouten kunnen hebben. Maak back-ups als je die kiest."
+  keymap: "Opent een tekstbestand met alle sneltoetsen. Wijzig de toetsen, sla het bestand op en start NoteChest opnieuw.\nVerwijder het bestand om terug te gaan naar de oorspronkelijke sneltoetsen."
+  markdown: "Maakt op terwijl je typt. Zo maakt ‘# ’ aan het begin van een regel een kop, begint ‘- ’ een lijst en maken **twee sterretjes** tekst vet.\nZet het uit als die tekens moeten blijven zoals je ze typt."
+  spellcheck: "Onderstreept woorden die niet in het woordenboek staan. Open het menu van een onderstreept woord voor suggesties of om het aan je woordenboek toe te voegen.\nHet werkt op dit apparaat; je tekst wordt nergens heen gestuurd."
+  default_lock: "De beveiliging waarmee elke nieuwe kaart begint. Je kunt die in elke kaart wijzigen met het slotje bovenaan.\nPrivékaarten hebben het wachtwoord van de kaarten nodig. Maak dat eerst bij Beveiliging."
+  history: "NoteChest bewaart eerdere versies van elke kaart terwijl je bewerkt, zodat je naar een ervan terug kunt.\nMeer versies kosten meer ruimte. Met 0 wordt er geen bewaard en kun je wijzigingen niet meer ongedaan maken nadat je de kaart hebt gesloten."
+  search_scope: "Waar het zoekvak zoekt. Alleen in titels vindt minder kaarten, maar wel preciezer.\nDe inhoud van privé- en versleutelde kaarten wordt nooit doorzocht."
+  ask: "Uit: NoteChest opent meteen, en wie dit apparaat in handen heeft kan je kaarten lezen. De beveiligde blijven dicht.\nAan: er is niets te zien tot je je wachtwoord typt. Heb je er nog geen, dan maak je het nu.\nVergeet je het wachtwoord, dan kan niemand het voor je terughalen."
+  biometric: "Je vinger of gezicht bespaart je het typen van het wachtwoord. Het vervangt het wachtwoord zelf niet: dat heb je nodig als dit apparaat je niet herkent, en om dit weer aan te zetten.\nNoteChest ziet je vinger of gezicht nooit: het systeem zegt alleen of jij het bent.\nHet gaat uit als je je wachtwoord wijzigt of, op een telefoon, als iemand een andere vinger of gezicht toevoegt."
+  auto_lock: "Gebruikt niemand NoteChest zo lang, dan sluit het je kaarten en vraagt het weer om het wachtwoord of de vingerafdruk. Op een telefoon telt ook de tijd in andere apps.\nMet ‘Nooit’ vraagt het alleen als je NoteChest sluit en weer opent."
+  several: "Iedereen heeft een naam, een wachtwoord en eigen kaarten, die de anderen niet zien. Kaarten kun je één voor één delen.\nWil je terug naar één persoon, verwijder dan eerst de andere accounts."
+  registration: "Voegt een knop toe aan het inlogscherm waarmee iedereen een eigen account kan maken. Ze zien jouw kaarten niet.\nStaat dit uit, dan kun alleen jij mensen toevoegen, bij Gebruikers."
+  protected: "Er zijn twee verschillende sloten. Dat van NoteChest sluit de hele app. Dat van een kaart sluit alleen die kaart, ook als NoteChest open is.\nOm een kaart te beveiligen open je hem en tik je op het slotje bovenaan."
+  cards_password: "Het opent je privé- en versleutelde kaarten. Meestal is het hetzelfde als dat waarmee NoteChest opent, maar je kunt een ander gebruiken, bijvoorbeeld als iemand anders het eerste kent.\nVersleutelde kaarten zijn zonder dit wachtwoord niet leesbaar. Vergeet je het, dan is de inhoud verloren."
+  close_again: "Een geopende beveiligde kaart sluit vanzelf als je er zo lang niets in typt. Je moet het wachtwoord dan opnieuw typen."
+  letters: "Hoeveel letters van de titel van een privékaart in de lijst te zien zijn, zodat je hem herkent. Met 3 wordt ‘Bank rekening’ bijvoorbeeld getoond als ‘Ban• ••••••••’.\nMet 0 is de hele titel verborgen."
+  kinds: "Alleen-lezen: voorkomt wijzigingen per ongeluk. Verbergt niets.\nPrivé: verbergt de kaart binnen NoteChest, maar wie het databasebestand kopieert zou hem kunnen lezen.\nVersleuteld: de inhoud is zonder het wachtwoord nergens te lezen, ook niet uit het bestand. De juiste keuze voor wachtwoorden en andere geheimen."
+  daily: "Maakt één keer per dag vanzelf een kopie van alles, zolang NoteChest open is. Was het die dag dicht, dan gebeurt het de volgende keer dat je het opent.\nHet is de weg terug als er iets wordt verwijderd of beschadigd."
+  retention: "Hoeveel dagelijkse kopieën worden bewaard. Zijn het er meer, dan wordt de oudste verwijderd.\nKopieën die je zelf maakt worden nooit verwijderd."
+  backup_now: "Maakt nu een kopie van alles, bijvoorbeeld voor een belangrijke wijziging. Hij wacht niet op de dagelijkse."
+  restore: "Alles wordt weer zoals het was toen de kopie werd gemaakt: kaarten, bijlagen, gebruikers en wachtwoorden. Wat je daarna deed wordt vervangen, niet samengevoegd.\nNoteChest bewaart eerst een kopie van wat je nu hebt, zodat je van gedachten kunt veranderen, en start dan opnieuw."
+  backup_folder: "Waar de kopieën worden bewaard. Staan ze op dezelfde schijf als je kaarten en gaat die kapot, dan ben je beide kwijt. Een usb-stick of een andere computer is veiliger.\nIs de map niet beschikbaar, dan laat NoteChest het je weten en probeert het later opnieuw."
+  export: "Maakt bestanden die andere programma's kunnen openen. Markdown en HTML zijn om te lezen of te publiceren, PDF om af te drukken en JSON voor programma's.\nHet is geen back-up: privé- en versleutelde kaarten zitten er niet bij."
+  where: "De map met alles van NoteChest: kaarten, bijlagen, instellingen en kopieën. Je hoeft er niet aan te komen.\nVerplaats je hem, dan kopieert NoteChest alles naar de nieuwe map en gebruikt die. De oude blijft tot je hem verwijdert."
+  portable_copy: "Maakt een map met het programma en al je kaarten, om op een andere computer te gebruiken zonder iets te installeren.\nHet is een losse kopie: wat je daarin schrijft komt niet vanzelf hier terug."
+  empty_bin: "De kaarten in de prullenbak en hun bijlagen worden voorgoed verwijderd, op dit apparaat en op die welke ermee synchroniseren. Ze komen alleen terug uit een back-up."
+  ai_services: "De assistent heeft een dienst nodig die het denkwerk doet. Die in de cloud vragen een sleutel van hun website en kosten meestal geld per gebruik. Die op je computer zijn gratis en privé, maar vragen een krachtige computer.\nBij een clouddienst wordt wat de assistent uit je kaarten leest naar dat bedrijf gestuurd."
+  ai_private: "Staat dit aan, dan kan de assistent je privékaarten lezen en wijzigen als je hem iets vraagt, en wordt de inhoud naar je AI-dienst gestuurd.\nVersleutelde kaarten krijgt hij in geen geval te zien."
+  mcp: "Laat andere programma's met AI, zoals Claude of een editor, je kaarten doorzoeken en wijzigen zolang NoteChest open is. Ze hebben een sleutel nodig, die je hieronder maakt.\nHet werkt alleen binnen deze computer. Laat het uit als je niet weet waar het voor is."
+  mcp_port: "Het nummer waarmee andere programma's NoteChest op deze computer vinden. Wijzig het alleen als een ander programma het al gebruikt, en wijzig het dan ook in die programma's."
+  ai_keys: "Elk programma heeft een sleutel nodig. Maak voor elk een eigen, dan kun je hem bij één intrekken zonder de andere aan te raken.\n‘Alleen-lezen’ laat het niets wijzigen. De sleutel wordt maar één keer getoond."
+  sync_first: "Kies dit als nog geen van je apparaten synchroniseert. NoteChest geeft je 24 woorden, de hoofdsleutel van je kaarten: schrijf ze op papier.\nDaarna kies je waar je apparaten elkaar treffen en voeg je de andere toe."
+  sync_another: "Kies dit om dit apparaat toe te voegen aan de apparaten die je al hebt. Open op een daarvan Instellingen → Synchronisatie en kies ‘Apparaat koppelen…’. Het toont een code: typ die hier.\nHeeft dit apparaat al kaarten, maak dan een back-up: het kan alleen aansluiten als het leeg is."
+  sync_phrase: "De 24 woorden kreeg je van NoteChest toen je het eerste apparaat instelde. Je hebt ze nodig als je apparaten elkaar in een map of op een server treffen, of als je ze allemaal kwijt bent.\nHeb je nog een apparaat dat via het netwerk met andere synchroniseert, dan is een code daarvan makkelijker."
+  sync_devices: "De apparaten praten met elkaar zonder iemand ertussen, als ze aan staan, in hetzelfde netwerk en met NoteChest open.\nStaat er een uit, dan komen de wijzigingen later aan. Voeg een map of server toe voor een kopie die altijd beschikbaar is."
+  sync_folder: "NoteChest legt versleutelde bestanden in een map die al je apparaten kunnen zien. Een programma zoals Syncthing, Google Drive of OneDrive kan zorgen voor het overbrengen.\nWie de map ziet, kan je kaarten niet lezen. Kies niet de map waar NoteChest zijn gegevens bewaart."
+  sync_server: "WebDAV is een manier om bestanden op te slaan die Nextcloud en veel andere servers hebben. Je hebt het adres, je gebruiker en een wachtwoord nodig; maak in Nextcloud een app-wachtwoord voor NoteChest.\nJe kaarten worden versleuteld voordat ze dit apparaat verlaten."
+  sync_internet: "Dit is experimenteel: in sommige netwerken lukt verbinden misschien niet, en het kan in latere versies veranderen. Houd back-ups, en gebruik een map of server als je iets betrouwbaars nodig hebt.\nHiermee vinden je apparaten elkaar als ze op verschillende plekken zijn. Het werkt het best met een relay, een kleine server van jezelf die ze met elkaar in contact brengt.\nZitten je apparaten in hetzelfde Tailscale-netwerk, dan heb je dit niet nodig."
+  relay: "Een relay is een programma, iroh-relay, dat je installeert op een server met een openbaar adres. Het stelt je apparaten aan elkaar voor en geeft, als ze niet rechtstreeks kunnen verbinden, door wat ze sturen zonder het te kunnen lezen.\nHeb je er geen, laat dit dan leeg: het werkt dan alleen als een van je apparaten een openbaar adres heeft."
+  relay_key: "De tekst die je in je relay hebt ingesteld als ‘access.shared_token’, zodat niemand anders het kan gebruiken. Heeft je relay er geen, laat dit dan leeg."
+  tailscale: "Tailscale is een app die je apparaten in een privénetwerk samenbrengt. Bereiken je apparaten elkaar daarlangs en staat het uit, dan kunnen ze niet synchroniseren.\nNoteChest kan het je vragen, het vanzelf verbinden, of niets doen."
+  sync_leave: "Dit apparaat ontvangt en verstuurt geen wijzigingen meer en vergeet de sleutel. De kaarten hier blijven, en die op je andere apparaten ook.\nOm terug te komen zou het opnieuw zonder kaarten moeten aansluiten."

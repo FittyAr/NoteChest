@@ -8,13 +8,15 @@ app:
     body: "Kartu yang terbuka tidak dapat disimpan: %{error}. Jika Anda keluar sekarang, perubahan sejak penyimpanan terakhir akan hilang."
     quit: "Keluar tanpa menyimpan"
   name: NoteChest
+  db_error_title: "NoteChest tidak dapat membuka basis datanya"
   db_error_body: "Basis data %{path} tidak dapat dibuka: %{error}"
   open_keymap_failed: "Tidak dapat membuka berkas pintasan: %{error}"
-  db_error_title: "NoteChest tidak dapat membuka basis datanya"
 test:
   greeting: "Halo, %{name}!"
 
 editor:
+  a11y:
+    content: "Teks kartu"
   placeholder: "Mulai menulis…"
   link:
     title: Sisipkan tautan
@@ -72,8 +74,9 @@ editor:
   image:
     smaller: Lebih kecil
     larger: Lebih besar
-    fit: Sesuaikan lebar
+    fit: "Sesuaikan dengan tampilan"
     keep_ratio: "Pulihkan proporsi"
+    remove: "Hapus gambar"
   menu:
     cut: Potong
     copy: Salin
@@ -98,16 +101,16 @@ editor:
     replace_all: Ganti semua
   media:
     open_external: "Buka di pemutar sistem"
-
+    unsupported: "Format ini tidak dapat diputar di sini"
+    malformed: "File ini tampaknya rusak"
     failed: "Pemutaran tidak dapat dimulai"
     loading: "Memuat…"
-    malformed: "File ini tampaknya rusak"
-    unsupported: "Format ini tidak dapat diputar di sini"
   size_units:
     bytes: "%{n} B"
     kb: "%{n} KB"
     mb: "%{n} MB"
     gb: "%{n} GB"
+
 common:
   back: Kembali
   next: Berikutnya
@@ -185,7 +188,7 @@ wizard:
     portable_unavailable: Mode portabel tidak tersedia karena folder program tidak dapat ditulisi.
   security:
     none: Tanpa kata sandi
-    none_desc: NoteChest langsung terbuka. Paling cocok untuk komputer pribadi.
+    none_desc: "NoteChest langsung terbuka. Paling cocok jika hanya Anda yang memakai perangkat ini."
     single: Kata sandi
     single_desc: Satu akun yang dilindungi kata sandi.
     multi: Banyak pengguna
@@ -194,13 +197,13 @@ wizard:
     display_name: Nama tampilan
     password: Kata sandi
     confirm: Konfirmasi kata sandi
-    lock_password: Kata sandi kunci (opsional)
+    lock_password: "Kata sandi kartu (opsional)"
     lock_password_hint: Dipakai untuk membuka kunci kartu pribadi dan terenkripsi. Anda dapat mengaturnya nanti di Pengaturan.
     allow_registration: Izinkan pengguna baru membuat akun dari layar masuk
   protection:
     intro: Pilih tingkat perlindungan yang dapat digunakan untuk kartu.
     default: Perlindungan untuk kartu baru
-    needs_password: Kartu pribadi dan terenkripsi memerlukan kata sandi kunci. Kembali untuk mengaturnya, atau atur nanti di Pengaturan.
+    needs_password: "Kartu pribadi dan terenkripsi memerlukan kata sandi. Kembali untuk membuatnya, atau lakukan nanti di Pengaturan."
   appearance:
     intro: Pilih tema. Anda dapat mengubahnya kapan saja di Pengaturan.
   finish:
@@ -212,6 +215,44 @@ wizard:
     password_short: Kata sandi harus memiliki setidaknya 4 karakter.
     password_mismatch: Kata sandi tidak cocok.
     portable: Tidak dapat mengaktifkan mode portabel
+
+biometric:
+  name:
+    phone: "sidik jari atau wajah"
+    windows: "Windows Hello"
+    linux: "sidik jari"
+  unlock: "Buka kunci dengan %{name}"
+  use: "Gunakan %{name}"
+  touch: "Sentuh pembaca sidik jari…"
+  hint: "Sebagai ganti mengetik kata sandi, yang juga selalu bisa dipakai. Kata sandi hanya disimpan di perangkat ini, disegel oleh perangkat kerasnya sampai Anda dikenali."
+  hint_linux: "Sebagai ganti mengetik kata sandi. NoteChest tidak dapat menyimpannya dengan aman di Linux, jadi ketik sekali setiap kali NoteChest dimulai, lalu gunakan jari Anda setelahnya."
+  hint_cards: "Ini membuka kartu Anda yang dilindungi. NoteChest sendiri terbuka tanpa bertanya: untuk mengubahnya, aktifkan “Minta kata sandi saat dibuka”."
+  at_start: "Minta juga saat NoteChest dibuka"
+  missing: "Belum disiapkan di perangkat ini, atau perangkat ini tidak memilikinya. Siapkan di pengaturan sistem."
+  no_password: "Belum ada yang perlu dibuka kuncinya. Aktifkan dulu “Minta kata sandi saat dibuka”."
+  turn_on: "Aktifkan"
+  turn_on_body: "Masukkan kata sandi Anda untuk mengaktifkannya."
+  done: "Selesai. Mulai sekarang Anda juga bisa membuka kunci dengan cara ini."
+  no_match: "Tidak dikenali. Coba lagi, atau masukkan kata sandi Anda."
+  changed: "Buka kunci dengan %{name} dinonaktifkan: kata sandi Anda atau yang dikenali perangkat ini berubah. Masukkan kata sandi, lalu aktifkan lagi di Pengaturan → Keamanan."
+  again: "Buka kunci dengan %{name} dinonaktifkan karena kata sandi Anda berubah. Anda bisa mengaktifkannya lagi di Pengaturan → Keamanan."
+  failed: "Saat ini tidak tersedia. Masukkan kata sandi Anda."
+  prompt: "Buka kunci NoteChest"
+  use_password: "Gunakan kata sandi"
+
+tailscale:
+  title: "Tailscale tidak terhubung"
+  is_off: "Perangkat ini menjangkau “%{name}” lewat Tailscale, yang sekarang mati. Kartu Anda tidak akan disinkronkan sampai terhubung."
+  connect: "Hubungkan Tailscale"
+  always: "Hubungkan otomatis mulai sekarang"
+  connecting: "Menghubungkan Tailscale…"
+  failed: "Tailscale tidak terhubung. Buka untuk melihat apa yang diperlukan: mungkin Anda diminta masuk, atau mungkin belum terpasang."
+  failed_linux: "Tailscale tidak terhubung. Di Linux, ia hanya mematuhi operatornya: jalankan “sudo tailscale set --operator=$USER” sekali di terminal, lalu coba lagi."
+  when: "Saat Tailscale tidak terhubung"
+  when_hint: "Anda menjangkau beberapa perangkat melaluinya."
+  ask: "Tanya saya"
+  by_itself: "Hubungkan"
+  nothing: "Jangan lakukan apa pun"
 
 login:
   title: Masuk
@@ -249,6 +290,27 @@ welcome:
     - [ ] Buat kartu pertama Anda
     - [ ] Coba label untuk mengatur kartu
 
+  body_phone: |
+    ## Memulai
+
+    NoteChest menyimpan catatan Anda sebagai **kartu**. Buat satu dengan tombol **+**.
+
+    - Format teks dengan bilah alat: geser untuk melihat semuanya.
+    - Ketik `# ` untuk judul, `- ` untuk daftar, atau `[] ` untuk daftar tugas.
+    - Tahan sebuah kartu di daftar untuk menyematkan, mengekspor, atau memindahkannya.
+    - Menu di kiri atas berisi tag, tempat sampah, dan pengaturan.
+
+    ## Lindungi kartu Anda
+
+    Gunakan gembok di bagian atas kartu untuk menjadikannya *hanya-baca*, *pribadi*, atau *terenkripsi*.
+
+    ## Perangkat Anda yang lain
+
+    Di *Pengaturan → Sinkronisasi* Anda bisa menyinkronkan dengan komputer tanpa memberikan catatan kepada siapa pun.
+
+    - [ ] Buat kartu pertama Anda
+    - [ ] Coba tag untuk menata kartu
+
 search:
   placeholder: Cari kartu
   focus: Cari kartu
@@ -257,17 +319,22 @@ nav:
   all: Semua kartu
   favorites: Favorit
   recycle_bin: Tempat sampah
-  tags: LABEL
+  open: "Buka menu"
+  tags: "Tag"
   shared: "Dibagikan dengan saya"
 
 list:
   count: "%{n} kartu"
   empty: Belum ada kartu di sini.
+  empty_favorites: "Kartu yang Anda tandai sebagai favorit muncul di sini."
+  empty_recycle: "Kartu yang Anda hapus menunggu di sini sampai tempat sampah dikosongkan."
+  empty_shared: "Kartu yang dibagikan orang lain kepada Anda muncul di sini."
   no_results: Tidak ada kartu yang cocok dengan pencarian Anda.
 
 sort:
   title: Urutkan
   manual: Manual (seret untuk mengurutkan ulang)
+  manual_phone: "Urutan Anda sendiri"
   updated: Terakhir diubah
   created: Tanggal dibuat
   title_asc: Judul
@@ -279,6 +346,8 @@ card:
   delete_body: "Pindahkan “%{title}” ke tempat sampah? Anda dapat memulihkannya nanti."
   restore: Pulihkan
   pin: Sematkan di atas
+  move_up: "Pindah ke atas"
+  move_down: "Pindah ke bawah"
   unpin: Lepas sematan
   favorite: Tambahkan ke favorit
   unfavorite: Hapus dari favorit
@@ -292,6 +361,10 @@ card:
   invalid_content: "Konten tersimpan kartu ini tidak dapat dibaca. Kartu ditampilkan hanya-baca agar tidak tertimpa; pulihkan versi dari riwayat untuk mengeditnya."
   saving: Menyimpan…
   updated: "Disimpan %{date}"
+  save_failed: "Kartu tidak dapat disimpan: %{error}. Perubahan tetap disimpan di editor dan akan dicoba lagi saat pengeditan berikutnya."
+  not_unlocked: "Kartu terenkripsi belum dibuka kuncinya."
+  delete_failed: "Kartu tidak dapat dipindahkan ke tempat sampah: %{error}"
+  restore_failed: "Kartu tidak dapat dipulihkan: %{error}"
   words: "%{n} kata"
   unlock:
     private: Kartu ini pribadi
@@ -300,12 +373,12 @@ card:
     button: Buka kunci
     hint: Kartu terkunci kembali setelah beberapa waktu tidak aktif.
     wrong: Kata sandi salah.
-    no_password: Kata sandi kunci belum diatur. Atur di Pengaturan → Keamanan.
+    no_password: "Belum ada kata sandi kartu. Buat di Pengaturan → Keamanan."
     no_key: "Kartu ini tidak dibagikan dengan kunci Anda. Minta pemiliknya membagikannya lagi."
   protect:
     tooltip: Perlindungan kartu
     unlock_first: Buka kunci kartu terlebih dahulu.
-    needs_password: Atur kata sandi kunci di Pengaturan → Keamanan terlebih dahulu.
+    needs_password: "Buat dulu kata sandi kartu, di Pengaturan → Keamanan."
     encrypt_title: Enkripsi kartu
     encrypt_body: Masukkan kata sandi Anda untuk mengenkripsi kartu ini. Tanpanya, kartu tidak dapat dibuka.
     failed: "Tidak dapat mengubah perlindungan: %{error}"
@@ -317,10 +390,6 @@ card:
     failed: "Kartu tidak dapat dihapus: %{error}"
   updated_by: "Diedit %{date} oleh %{name}"
 
-  delete_failed: "Kartu tidak dapat dipindahkan ke tempat sampah: %{error}"
-  not_unlocked: "Kartu terenkripsi belum dibuka kuncinya."
-  restore_failed: "Kartu tidak dapat dipulihkan: %{error}"
-  save_failed: "Kartu tidak dapat disimpan: %{error}. Perubahan tetap disimpan di editor dan akan dicoba lagi saat pengeditan berikutnya."
 tags:
   new: Label baru…
   edit: Edit label
@@ -339,8 +408,8 @@ recycle:
   empty: Kosongkan tempat sampah
   empty_title: Kosongkan tempat sampah
   empty_body: Semua kartu di tempat sampah akan dihapus selamanya.
-
   empty_failed: "Tempat sampah tidak dapat dikosongkan: %{error}"
+
 export:
   markdown: Ekspor sebagai Markdown
   html: Ekspor sebagai HTML
@@ -353,6 +422,7 @@ export:
 
 backup:
   done: "Cadangan disimpan di %{path}"
+  done_phone: "Cadangan disimpan"
 
 menu:
   settings: Pengaturan
@@ -409,37 +479,47 @@ settings:
   never: Tidak pernah
   "off": "Mati"
   seconds: "%{n} detik"
+  minute: "1 menit"
   minutes: "%{n} menit"
   tab:
     general: Umum
     editor: Editor
     security: Keamanan
     users: Pengguna
-    data: Data
     ai_services: "Layanan AI"
     ai_assistant: "Asisten"
     mcp: "Aplikasi AI (MCP)"
     diagnostics: "Diagnostik"
+    sync: "Sinkronisasi"
+    backups: "Cadangan dan file"
   general:
+    looks: "Tampilan"
+    cards: "Kartu"
+    updates: "Pembaruan"
+    keyboard: "Papan ketik"
     theme: Tema
     language: Bahasa
+    language_system: "Bahasa sistem (%{name})"
     font_size: Ukuran teks editor
     confirm_delete: Tanya sebelum menghapus kartu
     check_updates: Periksa pembaruan saat memulai
     check_updates_hint: Hanya memeriksa GitHub untuk versi yang lebih baru. Tidak ada data yang dikirim.
-    keymap: Pintasan keyboard
-    keymap_hint: Edit keymap.json untuk mengubah pintasan apa pun. Mulai ulang untuk menerapkan.
-    dictionary: "Kamus ejaan"
-    dictionary_failed: "Kamus tidak dapat dipasang: %{error}"
-    dictionary_installed: "Kamus ejaan dipasang."
-    dictionary_missing: "Kamus untuk %{language} belum dipasang. Kamus diunduh dari github.com/wooorm/dictionaries."
-    install_dictionary: "Pasang"
-    installing_dictionary: "Memasang…"
     update_channel: "Saluran pembaruan"
     update_channel_hint: "Pilih rilis yang direkomendasikan atau sertakan versi uji yang mungkin masih bermasalah. Mengganti saluran tidak pernah memasang versi yang lebih lama."
     update_latest: "Direkomendasikan (Latest)"
     update_prerelease: "Versi uji (Prerelease)"
+    keymap: Pintasan keyboard
+    keymap_hint: Edit keymap.json untuk mengubah pintasan apa pun. Mulai ulang untuk menerapkan.
+    dictionary: "Kamus ejaan"
+    dictionary_missing: "Kamus untuk %{language} belum dipasang. Kamus diunduh dari github.com/wooorm/dictionaries."
+    install_dictionary: "Pasang"
+    installing_dictionary: "Memasang…"
+    dictionary_installed: "Kamus ejaan dipasang."
+    dictionary_failed: "Kamus tidak dapat dipasang: %{error}"
   editor:
+    text: "Teks"
+    spelling: "Ejaan"
+    cards: "Kartu"
     markdown_shortcuts: Pintasan Markdown
     markdown_shortcuts_hint: "Mengetik # , - , [] , **tebal** dan sejenisnya akan memformat teks secara otomatis."
     spellcheck: Periksa ejaan
@@ -455,31 +535,57 @@ settings:
     history: Versi yang disimpan per kartu
     history_hint: Satu versi disimpan paling sering setiap 5 menit saat mengedit.
   security:
+    now_asks: "NoteChest meminta kata sandi Anda saat dibuka."
+    now_open: "NoteChest terbuka tanpa bertanya. Siapa pun yang memakai perangkat ini bisa membaca kartu yang tidak Anda lindungi."
+    opening: "Membuka NoteChest"
+    opening_about: "Yang diperlukan untuk masuk, di perangkat ini."
+    ask: "Minta kata sandi saat dibuka"
+    ask_about: "Siapa pun yang tidak mengetahuinya tidak dapat melihat satu kartu pun."
+    ask_several: "Selalu aktif selama beberapa orang memakai NoteChest ini."
+    password: "Kata sandi"
     auto_lock: Kunci setelah tidak aktif
     auto_lock_hint: Meminta kata sandi lagi setelah selang waktu tanpa aktivitas ini.
-    relock: Sembunyikan kartu pribadi yang terbuka setelah
-    relock_hint: Kartu pribadi dan terenkripsi terkunci kembali setelah selang waktu tanpa pengeditan ini.
-    mask: Karakter judul pribadi yang terlihat
-    mask_hint: Sisa judul disamarkan dalam daftar.
-    lock_modes: Tingkat perlindungan yang tersedia
-    auth_mode: Mode masuk
-    auth_mode_hint: Cara orang membuka NoteChest di komputer ini.
-    auth_one_user: Hapus akun pengguna lain sebelum beralih ke mode satu akun.
-    auth_needs_password: Atur kata sandi di bawah terlebih dahulu.
-    auth_changed: Mode masuk diubah. Berlaku saat NoteChest dimulai berikutnya.
+    several: "Dipakai beberapa orang"
+    stop_asking: "Berhenti meminta kata sandi"
+    stop_asking_body: "Siapa pun yang memakai perangkat ini akan bisa membuka NoteChest dan membaca kartu yang tidak Anda lindungi. Kartu yang dilindungi tetap meminta kata sandi."
+    stop_asking_ok: "Berhenti meminta"
+    cards: "Kartu yang dilindungi"
+    cards_about: "Kartu yang Anda tandai pribadi atau terenkripsi, dengan gembok di bagian atasnya. Tetap tertutup meskipun NoteChest terbuka."
+    cards_password: "Kata sandi kartu"
+    cards_password_none: "Belum dibuat. Diperlukan untuk melindungi kartu."
+    cards_password_set: "Membuka kartu Anda yang dilindungi."
+    cards_password_same: "Sama dengan yang membuka NoteChest."
+    cards_password_own: "Berbeda dari yang membuka NoteChest."
+    close_again: "Tutup lagi setelah"
+    close_again_about: "Dihitung dari terakhir kali Anda mengetik di kartu."
+    letters: "Huruf judul pribadi yang terlihat"
+    letters_about: "Sisanya disembunyikan di daftar kartu."
+    kinds: "Jenis perlindungan"
+    kinds_about: "Yang bisa Anda pilih untuk kartu. Menonaktifkan salah satu tidak mengubah kartu yang sudah memakainya."
+    kind:
+      read_only: "Bertanya sebelum mengizinkan pengeditan, agar tidak ada yang berubah tanpa sengaja. Tidak perlu kata sandi."
+      private: "Menyembunyikan judul dan isi sampai Anda memasukkan kata sandi."
+      encrypted: "Juga menyimpan isi dalam bentuk terenkripsi. Jika Anda lupa kata sandi, tidak ada yang bisa memulihkannya."
+    create: "Buat…"
+    change: "Ubah…"
+    use_another: "Gunakan yang lain…"
+    create_password: "Buat kata sandi"
+    create_body_opening: "Ini akan membuka NoteChest dan kartu Anda yang dilindungi. Catat di tempat aman: tidak ada yang bisa memulihkannya untuk Anda."
+    create_body_cards: "Ini akan membuka kartu Anda yang dilindungi. Catat di tempat aman: tidak ada yang bisa memulihkannya untuk Anda."
     change_password: Ubah kata sandi
-    lock_password: Kata sandi kunci
-    password_hint: Kata sandi ini membuka kunci kartu pribadi dan terenkripsi. Kartu terenkripsi dienkripsi ulang saat Anda mengubahnya.
+    change_body_both: "Ini membuka NoteChest dan kartu Anda yang dilindungi."
+    change_body_opening: "Ini membuka NoteChest. Kartu yang dilindungi memakai kata sandi lain."
+    change_cards_password: "Kata sandi kartu"
+    change_body_cards: "Ini membuka kartu Anda yang dilindungi."
+    change_body_own: "Ini membuka kartu Anda yang dilindungi. Untuk memakai satu kata sandi bagi semuanya, masukkan yang membuka NoteChest sebagai kata sandi baru."
+    change_body_same: "Mulai sekarang kartu yang dilindungi punya kata sandi sendiri, dan NoteChest terbuka dengan yang dipakainya sekarang. Kata sandi saat ini adalah yang membuka NoteChest."
     current_password: Kata sandi saat ini
     new_password: Kata sandi baru
     save_password: Simpan kata sandi
-    password_saved: Kata sandi diubah.
-    current_lock_password: "Kata sandi kunci saat ini"
-    new_lock_password: "Kata sandi kunci baru"
-    save_lock_password: "Simpan kata sandi kunci"
-    lock_hint_same: "Kartu pribadi dan terenkripsi dibuka dengan kata sandi masuk Anda. Atur kata sandi lain di sini untuk memakai kata sandi kunci terpisah; mengetik ulang kata sandi masuk akan kembali ke satu kata sandi."
-    lock_hint_separate: "Anda memakai kata sandi kunci terpisah untuk kartu pribadi dan terenkripsi. Masukkan kata sandi masuk Anda sebagai kata sandi kunci baru untuk memakai satu kata sandi untuk keduanya."
-    lock_hint_nopw: "Kata sandi ini melindungi kartu pribadi dan terenkripsi Anda. Setiap pengguna punya kata sandinya sendiri."
+    password_saved: "Kata sandi disimpan."
+    auth_one_user: Hapus akun pengguna lain sebelum beralih ke mode satu akun.
+    auth_needs_password: Atur kata sandi di bawah terlebih dahulu.
+    auth_changed: "Disimpan. Berlaku saat NoteChest dibuka berikutnya."
   users:
     admin: administrator
     add: Tambah pengguna
@@ -490,17 +596,34 @@ settings:
   data:
     moved: "Folder khusus, dipindahkan dari lokasi bawaan."
     command_line: "Folder yang ditetapkan dengan --data-dir saat NoteChest dijalankan."
-    location: Folder data
     portable: Mode portabel aktif.
     standard: Mode standar.
-    files: "Kartu dan pengaturan Anda ada di notechest.db dan pintasan Anda di keymap.json, keduanya di folder ini. Salin atau sinkronkan seluruh folder untuk menyimpan semuanya."
+    phone: "Catatan Anda ada di penyimpanan pribadi aplikasi, yang tidak bisa dibaca aplikasi lain. Catatan dihapus jika aplikasi dicopot: simpan salinan atau gunakan sinkronisasi agar tidak hilang."
+    files: "Kartu dan pengaturan Anda ada di notechest.db dan pintasan di keymap.json, keduanya di folder ini. Untuk memindahkan semuanya, salin seluruh folder saat NoteChest ditutup."
     export: Ekspor
+    backups: "Cadangan"
+    backups_about: "Cadangan adalah salinan semuanya: kartu, lampiran, dan pengguna. Kartu terenkripsi tetap terenkripsi di dalamnya; sisanya bisa dibaca siapa pun yang memiliki filenya."
+    daily_about: "Dibuat setiap 24 jam selama NoteChest terbuka."
+    backup_now: "Cadangkan sekarang"
+    backup_make: "Cadangkan"
+    restore: "Kembali ke cadangan"
+    restore_about: "Mengganti semua yang Anda miliki sekarang. NoteChest menyimpan salinan lebih dulu."
+    restore_choose: "Pilih…"
+    backup_folder: "Folder cadangan"
+    backup_folder_usual: "Di dalam folder kartu Anda. Disk lain lebih aman."
+    change_folder: "Ubah…"
+    where: "Lokasi kartu Anda"
+    portable_copy: "Bawa di flash disk"
+    portable_copy_about: "Membuat folder berisi NoteChest dan semua kartu Anda, yang berjalan di komputer mana pun tanpa pemasangan."
+    portable_copy_make: "Buat…"
+    empty: "Kosongkan"
+    empty_about: "Menghapus kartu di dalamnya secara permanen."
     export_hint: Mengekspor semua kartu yang tidak pribadi atau terenkripsi.
   group:
     app: "Aplikasi"
     privacy: "Privasi dan keamanan"
     ai: "AI"
-    data: "Data"
+    cards: "Kartu Anda"
 
 telemetry:
   ask_title: "Bantu tingkatkan NoteChest?"
@@ -574,7 +697,6 @@ ai:
     active: "Sedang dipakai"
     use: "Pakai"
   chat:
-    title: "Asisten"
     allow_private: "Izinkan asisten membaca dan mengedit kartu pribadi"
     encrypted_note: "Kartu terenkripsi tidak pernah tersedia untuk AI mana pun."
   mcp:
@@ -606,6 +728,7 @@ ai:
     empty: "AI belum mengubah apa pun."
   services:
     yours: "Layanan AI Anda"
+    none_phone: "Belum ada layanan AI. Pilih salah satu di bawah: Anda perlu kunci API dari penyedianya."
     none: "Belum ada layanan AI. Pilih salah satu di bawah: layanan cloud memerlukan kunci API dari penyedia; layanan lokal berjalan gratis di komputer ini."
     ready: "Siap"
     ready_local: "Siap (di komputer ini)"
@@ -636,6 +759,21 @@ chat:
   close: "Sembunyikan asisten"
   thinking: "Sedang bekerja…"
   no_provider: "Konfigurasikan layanan AI di Pengaturan → AI terlebih dahulu."
+  step_limit: "Asisten berhenti setelah terlalu banyak langkah tanpa selesai. Minta untuk melanjutkan jika perlu."
+  error:
+    start: "Asisten tidak dapat dimulai."
+    generic: "Asisten tidak dapat menjawab."
+    network: "Layanan AI tidak dapat dijangkau. Periksa koneksi internet Anda."
+    timeout: "Layanan AI terlalu lama menjawab. Coba lagi."
+    auth: "Layanan AI menolak kunci API. Periksa di Pengaturan → AI."
+    insecure_url: "Layanan AI ini memakai http:// di komputer lain, sehingga kunci dan kartu Anda dikirim tanpa enkripsi. Gunakan https:// (http:// hanya diizinkan untuk localhost)."
+  approval:
+    title: "Izinkan asisten melakukan ini?"
+    approve: "Izinkan"
+    approve_all: "Izinkan semua di percakapan ini"
+    reject: "Tolak"
+    declined: "Tidak diizinkan"
+    more: "dan %{count} lainnya"
   empty: "Tanyakan apa saja tentang kartu Anda. Misalnya:"
   example1: "“Cari catatanku tentang perjalanan dan beri label Liburan.”"
   example2: "“Ubah kartu catatan rapat menjadi daftar periksa yang rapi.”"
@@ -656,50 +794,265 @@ chat:
     delete_card: "Memindahkan ke tempat sampah"
     restore_card: "Memulihkan kartu"
 
-  step_limit: "Asisten berhenti setelah terlalu banyak langkah tanpa selesai. Minta untuk melanjutkan jika perlu."
-  error:
-    start: "Asisten tidak dapat dimulai."
-    generic: "Asisten tidak dapat menjawab."
-    network: "Layanan AI tidak dapat dijangkau. Periksa koneksi internet Anda."
-    timeout: "Layanan AI terlalu lama menjawab. Coba lagi."
-    auth: "Layanan AI menolak kunci API. Periksa di Pengaturan → AI."
-    insecure_url: "Layanan AI ini memakai http:// di komputer lain, sehingga kunci dan kartu Anda dikirim tanpa enkripsi. Gunakan https:// (http:// hanya diizinkan untuk localhost)."
-  approval:
-    title: "Izinkan asisten melakukan ini?"
-    approve: "Izinkan"
-    approve_all: "Izinkan semua di percakapan ini"
-    reject: "Tolak"
-    declined: "Tidak diizinkan"
-    more: "dan %{count} lainnya"
 attachment:
-  no_app: "Tidak ada aplikasi di komputer ini yang dapat membuka “%{name}”. Instal program untuk jenis file ini (untuk video, pemutar media seperti VLC) lalu coba lagi."
   not_found: "Lampiran tidak ditemukan."
+  no_app: "Tidak ada aplikasi di perangkat ini yang bisa membuka “%{name}”. Pasang program untuk jenis file ini (untuk video, pemutar seperti VLC) lalu coba lagi."
+
 data_operations:
   move_button: "Pindahkan…"
+  save_copy: "Simpan salinan…"
+  from_file: "Dari file…"
   move_tooltip: "Salin basis data, cadangan, dan pengaturan ke folder lain lalu gunakan folder itu mulai sekarang"
   move: "Pindahkan folder data"
   choose_move: "Pilih tempat untuk memindahkan folder data"
   move_confirm: "NoteChest akan menyalin basis data, cadangannya, dan pengaturan Anda ke %{path}, lalu memulai ulang dengan folder tersebut. Folder saat ini tidak diubah: hapus sendiri setelah Anda memastikan semuanya ada di folder baru."
   move_unavailable: "Folder data salinan portabel, atau folder yang dipilih dengan --data-dir, tidak dapat dipindahkan dari sini."
   admin_required: "Hanya administrator yang dapat mencadangkan seluruh koleksi."
-  backups: "Cadangan basis data"
-  busy: "Menyiapkan koleksi Anda. Harap tunggu…"
   choose_backup: "Pilih folder cadangan"
-  choose_portable: "Pilih folder induk untuk NoteChest portable"
-  choose_restore: "Pilih cadangan basis data NoteChest"
-  contents: "Cadangan mencakup semua pengguna, lampiran, dan kartu terenkripsi. Enkripsi yang ada tetap dipertahankan, tetapi konten tanpa enkripsi tidak dienkripsi. Kunci AI dalam penyimpanan kredensial sistem tidak disertakan."
-  daily: "Cadangan harian otomatis"
-  daily_hint: "Saat NoteChest terbuka, cadangan dibuat setiap 24 jam. Cadangan yang terlewat dibuat setelah masuk; tujuan yang tidak tersedia dicoba lagi setiap jam."
   default_backup: "Gunakan folder bawaan"
-  destination_exists: "Tujuan sudah ada. Pilih folder induk lain; data yang ada tidak akan ditimpa."
-  failed: "Operasi gagal: %{error}"
-  invalid_destination: "Tujuan bukan folder yang valid."
-  nested_destination: "Pilih tujuan di luar folder data aktif dan kamus program."
-  open_backup: "Buka folder cadangan"
-  portable: "Buat salinan portabel"
-  portable_confirm: "Salin semua pengguna, kartu, dan lampiran ke folder baru 'NoteChest portable'? MCP dan pencadangan otomatis akan dinonaktifkan pada salinan. Di komputer lain, masukkan kembali kunci AI dari penyimpanan sistem. Tutup NoteChest dan tunggu sinkronisasi OneDrive selesai sebelum berganti komputer."
-  portable_unsupported: "Unduh arsip portabel dari https://github.com/FittyAr/NoteChest/releases untuk menyalin instalasi dari toko atau pengelola paket ini."
-  protection_busy: "Tunggu perubahan perlindungan kartu selesai, lalu coba lagi."
+  daily: "Cadangan harian otomatis"
+  retention: "Jumlah salinan otomatis yang disimpan"
+  choose_restore: "Pilih cadangan basis data NoteChest"
   restore: "Pulihkan cadangan"
   restore_confirm: "Ganti SEMUA pengguna, kartu, lampiran, dan izin dengan cadangan ini? NoteChest akan membuat salinan pengaman dan dimulai ulang. Masuk dengan akun dan kata sandi yang dipulihkan. Koleksi tidak digabungkan."
-  retention: "Jumlah salinan otomatis yang disimpan"
+  portable: "Buat salinan portabel"
+  portable_confirm: "Salin semua pengguna, kartu, dan lampiran ke folder baru 'NoteChest portable'? MCP dan pencadangan otomatis akan dinonaktifkan pada salinan. Di komputer lain, masukkan kembali kunci AI dari penyimpanan sistem. Tutup NoteChest dan tunggu sinkronisasi OneDrive selesai sebelum berganti komputer."
+  choose_portable: "Pilih folder induk untuk NoteChest portable"
+  portable_unsupported: "Unduh arsip portabel dari https://github.com/FittyAr/NoteChest/releases untuk menyalin instalasi dari toko atau pengelola paket ini."
+  destination_exists: "Tujuan sudah ada. Pilih folder induk lain; data yang ada tidak akan ditimpa."
+  invalid_destination: "Tujuan bukan folder yang valid."
+  nested_destination: "Pilih tujuan di luar folder data aktif dan kamus program."
+  protection_busy: "Tunggu perubahan perlindungan kartu selesai, lalu coba lagi."
+  busy: "Menyiapkan koleksi Anda. Harap tunggu…"
+  failed: "Operasi gagal: %{error}"
+
+sync:
+  intro: "Perangkat Anda saling berbicara, atau saling meninggalkan file terenkripsi di tempat yang Anda pilih. NoteChest tidak punya server, dan tidak ada orang lain yang menerima kartu Anda."
+  intro_phone: "Perangkat Anda saling berbicara, atau saling meninggalkan file terenkripsi di server yang Anda pilih. NoteChest tidak punya server, dan tidak ada orang lain yang menerima kartu Anda."
+  scope: "Yang disinkronkan: kartu, tag, lampiran, dan kata sandi kartu. Pengaturan, riwayat, kunci AI, dan kata sandi yang membuka NoteChest tetap di setiap perangkat."
+  now_off: "Nonaktif. Kartu di perangkat ini hanya ada di sini."
+  start: "Mulai sinkronisasi"
+  first: "Ini perangkat pertama"
+  first_about: "Dimulai dengan kartu yang ada di sini. Yang lain bergabung kemudian."
+  set_up: "Siapkan…"
+  another: "Perangkat saya yang lain sudah disinkronkan"
+  another_about: "Di perangkat itu pilih “Tautkan perangkat…”, lalu masukkan di sini kode yang ditampilkan. Perangkat ini tidak boleh berisi kartu."
+  with_phrase: "Saya punya 24 kata"
+  with_phrase_about: "Untuk bergabung lewat folder atau server, atau memulihkan kartu jika perangkat lain hilang."
+  enter_phrase: "Masukkan…"
+  what: "Yang disinkronkan"
+  devices: "Perangkat Anda"
+  ways: "Cara lain untuk sinkronisasi"
+  ways_about: "Opsional. Dengan folder atau server, perangkat Anda tidak harus menyala bersamaan, dan ada satu salinan kartu lagi, terenkripsi."
+  use: "Gunakan…"
+  change: "Ubah…"
+  stop_using: "Berhenti memakainya"
+  start_here: "Mulai"
+  folder_about: "Flash disk, folder jaringan, atau folder yang diperbarui oleh Syncthing, Google Drive, atau OneDrive."
+  leave_title: "Keluarkan perangkat ini"
+  leave_about: "Kartu Anda tetap di sini dan di perangkat lain, tetapi perubahan tidak lagi dikirim."
+  place:
+    title: "Tempat perangkat Anda bertemu"
+    about: "Pilih satu untuk memulai. Yang lain bisa ditambahkan nanti."
+    lan: "Langsung, lewat jaringan lokal"
+    lan_about: "Paling sederhana. Perangkat disinkronkan saat dua di antaranya menyala, dan tidak ada salinan di tempat lain: jika semuanya hilang, kartu ikut hilang."
+    folder: "Di folder"
+    folder_about: "Flash disk, folder jaringan, atau folder yang diperbarui oleh Syncthing, Google Drive, atau OneDrive."
+    server: "Di server WebDAV"
+    server_about: "Nextcloud Anda, misalnya. Ia menyimpan file terenkripsi yang tidak bisa dibacanya."
+  choose_folder: "Pilih folder sinkronisasi"
+  other_user: "Pengguna lain di basis data ini sudah memakai sinkronisasi. Hanya satu pengguna per basis data yang bisa."
+  phrase:
+    title: "Frasa pemulihan Anda"
+    body: "Tulis 24 kata ini secara berurutan di kertas atau di pengelola kata sandi. Kata-kata ini diperlukan untuk bergabung lewat folder atau server, dan satu-satunya jalan kembali jika semua perangkat hilang. NoteChest tidak menyimpannya dan tidak akan menampilkannya lagi."
+    copy: "Salin"
+    written: "Sudah saya tulis"
+    check: "Untuk memastikan, masukkan kata-kata ini dari frasa Anda:"
+    word: "Kata %{n}"
+    wrong_word: "Ada kata yang tidak cocok. Periksa catatan Anda."
+    enter: "24 kata, dipisahkan spasi"
+    invalid: "Itu bukan frasa pemulihan yang valid. Periksa ejaan dan urutannya."
+  join_body: "Di perangkat pertama, siapkan sinkronisasi. Lalu masukkan frasa pemulihannya di sini dan pilih folder atau server yang sama. Koleksi ini harus kosong; ia mengambil identitas dan kata sandi kartu dari perangkat pertama."
+  join_button: "Pilih folder dan bergabung…"
+  need_key: "Perangkat ini tidak punya kunci brankas sinkronisasi Anda. Masukkan frasa pemulihan untuk melanjutkan sinkronisasi."
+  unlock: "Lanjutkan"
+  need_place: "Sinkronisasi sudah disiapkan, tetapi perangkat ini tidak punya folder, server, atau perangkat lain untuk disinkronkan. Pilih salah satu, atau tautkan dengan kode."
+  key_not_kept: "Penyimpanan kredensial perangkat ini tidak tersedia, jadi frasa pemulihan akan diperlukan saat NoteChest dimulai lagi."
+  needs_attention: "Sinkronisasi menunggu Anda: lihat Pengaturan → Sinkronisasi."
+  restored:
+    body: "Cadangan telah dipulihkan, jadi sinkronisasi dijeda. Kartu mana yang berlaku?"
+    newest: "Ambil yang terbaru dari perangkat saya"
+    newest_hint: "Kartu yang diubah setelah cadangan kembali seperti di perangkat Anda yang lain."
+    backup: "Gunakan cadangan ini di mana saja"
+    backup_hint: "Semua perangkat kembali ke cadangan ini. Kartu yang dibuat setelahnya masuk ke tempat sampah."
+    backup_confirm: "Ganti kartu di semua perangkat Anda dengan cadangan ini? Perubahan setelahnya hilang di setiap perangkat, dan kartu yang dibuat setelahnya masuk ke tempat sampah."
+  folder: "Folder"
+  dav:
+    title: "Server WebDAV"
+    intro: "Nextcloud Anda, misalnya. Ia menyimpan file terenkripsi: tidak bisa membaca kartu, tetapi melihat kapan berubah dan berapa ukurannya."
+    used: "%{address} (%{user})"
+    join: "Bergabung lewat server WebDAV…"
+    body: "Untuk Nextcloud, alamatnya saja cukup. Untuk server lain, masukkan alamat foldernya. Jika berisi hal lain, NoteChest membuat folder sendiri di dalamnya."
+    address: "Alamat"
+    user: "Nama pengguna"
+    password: "Kata sandi"
+    password_hint: "Jika server punya kata sandi aplikasi, buat satu untuk NoteChest (di Nextcloud: Pengaturan → Keamanan): Anda bisa membatalkannya tanpa mengubah milik Anda. Disimpan di perangkat ini, terenkripsi."
+    connect: "Hubungkan"
+    paused: "NoteChest tidak mencoba lagi sendiri agar server tidak mengunci akun Anda: ubah kata sandi, atau pilih “Sinkronkan sekarang”."
+    incomplete: "Isi alamat, nama pengguna, dan kata sandi."
+    unencrypted: "Koneksi tanpa enkripsi"
+    unencrypted_confirm: "Alamat ini diawali http://, jadi siapa pun di jaringan lokal Anda bisa membaca kata sandi server di perjalanan. Kartunya tetap terenkripsi. Gunakan hanya jika Anda memercayai jaringan itu."
+    unencrypted_ok: "Tetap gunakan"
+    error:
+      bad_address: "Itu bukan alamat web. Bentuknya seperti https://cloud.example."
+      unencrypted: "Alamat harus diawali https://. Dengan http://, kata sandi bisa terbaca di perjalanan; itu hanya mungkin di dalam jaringan lokal Anda."
+      login: "Server tidak menerima nama pengguna atau kata sandinya."
+      forbidden: "Server tidak mengizinkan pengguna ini menulis di sana."
+      missing: "Folder itu tidak ada di server. Periksa alamatnya."
+      not_dav: "Tidak ada folder WebDAV di alamat itu, atau server tidak mengizinkan isinya ditampilkan."
+      moved: "Server mengarahkan ke alamat lain. Jika itu milik Anda, gunakan ini: %{address}"
+      full: "Ruang server habis. Kosongkan sebagian dan sinkronisasi berlanjut sendiri."
+      too_large: "Server tidak menerima file sebesar ini, mungkin sebuah lampiran. Naikkan batas unggahnya."
+      certificate: "Sertifikat server tidak valid, jadi koneksinya mungkin tidak aman. Jika server itu milik Anda, gunakan sertifikat dari Let's Encrypt, atau tambahkan otoritas Anda sendiri ke perangkat ini; sertifikat yang ditandatangani sendiri mungkin tidak cukup."
+      unreachable: "Server tidak dapat dijangkau. Sinkronisasi berlanjut sendiri jika sudah bisa."
+      status: "Server menjawab dengan kesalahan %{status}. Akan dicoba lagi nanti."
+  lan:
+    intro: "Disinkronkan langsung dan terenkripsi, saat dua di antaranya menyala di jaringan yang sama dengan NoteChest terbuka."
+    turn_off: "Berhenti memakai jaringan lokal"
+    show_code: "Tautkan perangkat…"
+    enter_code: "Masukkan kode…"
+    code: "Kode atau undangan"
+    address: "Alamat perangkat lain (hanya jika tidak ditemukan sendiri)"
+    link_body: "Di perangkat lain, buka Pengaturan → Sinkronisasi dan pilih “Tautkan perangkat…”. Lalu masukkan kode yang ditampilkan atau, jika berada di jaringan lain, tempel undangannya: perangkat ini lalu akan memakai internet, yang masih eksperimental, dan juga relay milik perangkat itu. Koleksi yang bergabung harus kosong; ia mengambil identitas dan kata sandi kartu dari yang lain."
+    link_button: "Tautkan"
+    linking: "Mencari perangkat lain. Saat ditanya apakah perangkat ini boleh masuk, jawab ya di sana."
+    bad_code: "Kode terdiri dari 16 huruf dan angka. Periksa lagi."
+    bad_address: "Itu bukan alamat. Bentuknya seperti 192.168.1.20."
+    code_body: "Di perangkat lain, buka Pengaturan → Sinkronisasi, pilih “Masukkan kode…” dan ketik ini. Berlaku 10 menit untuk satu perangkat."
+    code_address: "Jika tidak ditemukan, masukkan juga alamat ini: %{address}"
+    asks: "“%{name}” mengetahui kodenya dan ingin menyinkronkan kartu Anda. Apakah itu milik Anda?"
+    asks_hint: "Ia akan menerima semua kartu Anda. Yang dilindungi tetap terenkripsi sampai kata sandinya dimasukkan."
+    allow: "Izinkan masuk"
+    deny: "Tidak"
+    somebody_asks: "Sebuah perangkat ingin ditautkan: lihat Pengaturan → Sinkronisasi."
+    nobody: "Belum ada. Tampilkan kode di sini dan masukkan di perangkat lain, atau sebaliknya. Perangkat yang berbagi folder atau server Anda juga memerlukannya."
+    add: "Tambahkan perangkat"
+    add_about: "Tampilkan kode di sini dan masukkan di perangkat lain, atau sebaliknya."
+    off_title: "Perangkat Anda tidak saling berbicara"
+    off_about: "Mereka hanya bertemu di folder atau server Anda. Secara langsung, perubahan tiba seketika."
+    turn_on_here: "Aktifkan"
+    away: "Tidak ditemukan: mungkin mati, NoteChest tertutup, atau berada di jaringan lain."
+    refused: "Ia tidak menerima perangkat ini: belum mengetahuinya, atau sudah dihapus di sana. Jika tidak berubah dalam beberapa menit, tautkan lagi."
+    remove: "Hapus"
+    remove_confirm: "Berhenti menyinkronkan dengan “%{name}”? Perangkat Anda yang lain juga akan berhenti begitu mengetahuinya. Ia tetap menyimpan kartu yang sudah dimilikinya, dan jika juga memakai folder atau server, isinya masih bisa dibaca."
+    error:
+      not_found: "Tidak ada perangkat yang ditemukan. Pastikan keduanya di jaringan yang sama, dengan kode di layar perangkat lain. Firewall mungkin memblokir NoteChest (port 51927); memasukkan alamat mungkin membantu."
+      not_accepted: "Ada perangkat, tetapi tidak ada yang menerima kode itu. Periksa, atau tampilkan yang baru."
+      not_local: "Alamat itu bukan alamat jaringan lokal."
+      denied: "Perangkat lain tidak mengizinkan perangkat ini masuk."
+  internet:
+    title: "Lewat internet"
+    experimental: "Eksperimental"
+    experimental_body: "Sinkronisasi lewat internet masih eksperimental. Mungkin tidak terhubung di beberapa jaringan. Simpan cadangan kartu Anda."
+    intro: "Nonaktif. Perangkat yang ditautkan juga bisa saling menemukan dari jaringan berbeda, langsung dan terenkripsi."
+    body: "Kebanyakan jaringan tidak mengizinkan pihak luar masuk. Relay adalah server kecil milik Anda (iroh-relay) yang membuat perangkat saling menemukan dan, saat tidak bisa terhubung langsung, meneruskan kirimannya. Ia tidak bisa membacanya, tetapi melihat perangkat mana yang terhubung, dari mana, kapan, dan berapa banyak."
+    relay: "Alamat relay Anda (opsional)"
+    token: "Kunci relay, jika diminta"
+    no_relay: "Tanpa relay, hanya perangkat dengan alamat publik yang bisa dipanggil; NoteChest memintanya ke router Anda. NoteChest tidak memakai relay perusahaan lain."
+    connect: "Hubungkan"
+    relay_on: "Terhubung ke relay Anda: %{relay}"
+    relay_away: "Relay belum menjawab: %{relay}. Mencoba lagi sendiri."
+    relay_refused: "Relay tidak mengizinkan perangkat ini masuk: %{relay}. Periksa kuncinya."
+    direct: "Tanpa relay. Perangkat ini punya alamat publik, jadi perangkat Anda yang lain bisa memanggilnya."
+    direct_hidden: "Tanpa relay. Jaringan ini tidak memberi alamat publik: perangkat lain tidak bisa memanggil perangkat ini, tetapi perangkat ini bisa memanggil yang memilikinya. Dengan relay milik Anda, ini akan berfungsi dari jaringan mana pun."
+    invite: "Jika perangkat lain ada di jaringan lain, salin undangan dan tempel di sana sebagai ganti kode. Kirim hanya lewat cara yang Anda percaya: isinya kode dan, jika relay meminta kunci, kunci itu juga."
+    copy_invitation: "Salin undangan"
+    error:
+      bad_relay: "Itu bukan alamat relay. Bentuknya seperti https://relay.example; http:// hanya mungkin di dalam jaringan lokal Anda."
+      not_found: "Perangkat lain tidak terjangkau. Pastikan menyala, dengan kode di layarnya, dan relaynya berfungsi."
+      turn_on_first: "Undangan itu dari jaringan lain. Aktifkan dulu “Lewat internet” di sini."
+  now: "Sinkronkan sekarang"
+  leave: "Hentikan sinkronisasi"
+  leave_confirm: "Hentikan sinkronisasi di perangkat ini? Kartu Anda tetap di sini, di folder atau server jika Anda memakainya, dan di perangkat lain, tetapi perubahan tidak lagi dikirim. Untuk menyinkronkan perangkat ini lagi, koleksinya harus kosong."
+  working: "Menyinkronkan…"
+  never: "Belum disinkronkan"
+  last: "Terakhir disinkronkan: %{time}"
+  unreadable: "File yang belum bisa dibaca, mungkin masih dalam perjalanan: %{n}"
+  missing: "File perangkat lain yang tidak ada di folder atau server: %{n}"
+  missing_attachments: "Lampiran yang belum tiba: %{n}"
+  leave_conflicts: "Anda belum memilih versi pada beberapa kartu (%{n}). Versi lain dari masing-masing akan menjadi kartu terpisah. Pada kartu yang dilindungi, versi itu tidak disimpan di perangkat ini: jika menginginkannya, pilih dulu."
+  conflicts: "Kartu dengan dua versi untuk dipilih: %{n}. Ada tanda peringatan di daftar."
+  new_conflicts: "Sebuah kartu diubah di dua perangkat. Buka untuk memilih versi; tidak ada yang hilang."
+  conflict:
+    banner: "Kartu ini juga diubah di perangkat lain."
+    compare: "Bandingkan…"
+    title: "Dua versi kartu ini"
+    shown: "Yang ditampilkan sekarang"
+    other: "Versi lain, %{date}"
+    keep: "Pertahankan yang ditampilkan"
+    use: "Gunakan yang lain"
+    both: "Pertahankan keduanya"
+    unlock_body: "Masukkan kata sandi kartu untuk membandingkan versi."
+    unreadable: "Versi ini tidak dapat ditampilkan."
+  error:
+    no_folder: "Folder sinkronisasi tidak tersedia. Jika ada di sebuah drive, sambungkan; sinkronisasi berlanjut sendiri."
+    no_vault: "Tidak ada brankas sinkronisasi di sana. Jika alat lain yang membawa filenya, tunggu sampai tiba."
+    vault_exists: "Sudah ada brankas sinkronisasi di sana. Pilih tempat lain, atau bergabung dengan frasa pemulihannya."
+    other_vault: "Tempat itu milik brankas sinkronisasi lain."
+    wrong_phrase: "Frasa pemulihan tidak cocok dengan brankas di sana."
+    not_empty: "Koleksi ini sudah berisi kartu atau tag (lihat juga di tempat sampah). Hanya yang kosong yang bisa bergabung, agar tidak ada yang tercampur."
+    newer_format: "Perangkat lain memakai versi NoteChest yang lebih baru. Perbarui yang ini untuk melanjutkan sinkronisasi."
+    no_such_version: "Versi itu sudah tidak ada: sudah diputuskan di perangkat lain."
+    locked: "Buka kunci kartunya dulu."
+    data_folder: "Pilih folder di luar folder data NoteChest."
+    other: "Sinkronisasi gagal: %{error}"
+
+help:
+  about: "Kegunaan “%{name}”"
+  close: "Mengerti"
+  language: "Bahasa menu dan pesan. Tidak menerjemahkan kartu Anda.\nDengan “Bahasa sistem”, NoteChest mengikuti bahasa perangkat ini, dan memakai bahasa Inggris jika tidak ada terjemahannya. Jika Anda memilih satu, pilihan itu tetap meski bahasa perangkat berubah."
+  dictionary: "Daftar kata yang dipakai pemeriksa ejaan. Setiap bahasa perlu daftarnya sendiri.\nDiunduh sekali, lalu berfungsi tanpa internet. Teks Anda tidak pernah dikirim ke mana pun."
+  confirm_delete: "Bertanya sebelum kartu masuk ke tempat sampah.\nJika dinonaktifkan, kartu langsung masuk ke sana. Anda masih bisa mengambilnya kembali sampai tempat sampah dikosongkan."
+  updates: "Saat dibuka, NoteChest bertanya ke GitHub apakah ada versi baru dan memberi tahu Anda. Hanya dipasang jika Anda menyetujuinya.\nJika dinonaktifkan, Anda tetap bisa memeriksa dari menu."
+  update_channel: "Direkomendasikan: versi yang sudah matang, untuk pemakaian sehari-hari.\nPratinjau: hal baru sebelum orang lain, yang mungkin masih bermasalah. Buat cadangan jika Anda memilihnya."
+  keymap: "Membuka file teks berisi semua pintasan papan ketik. Ubah tombolnya, simpan file, dan mulai ulang NoteChest.\nUntuk kembali ke pintasan awal, hapus file itu."
+  markdown: "Memformat saat Anda mengetik. Misalnya, “# ” di awal baris membuat judul, “- ” memulai daftar, dan **dua tanda bintang** menebalkan teks.\nNonaktifkan jika ingin karakter itu tetap seperti yang diketik."
+  spellcheck: "Menggarisbawahi kata yang tidak ada di kamus. Buka menu kata bergaris bawah untuk melihat saran atau menambahkannya ke kamus Anda.\nBerjalan di perangkat ini; teks Anda tidak dikirim ke mana pun."
+  default_lock: "Perlindungan awal setiap kartu baru. Anda bisa mengubahnya di kartu mana pun dengan gembok di bagian atas.\nKartu pribadi memerlukan kata sandi kartu. Buat dulu di Keamanan."
+  history: "NoteChest menyimpan versi sebelumnya dari setiap kartu saat Anda mengedit, sehingga Anda bisa kembali.\nMakin banyak versi, makin banyak ruang. Dengan 0, tidak ada versi yang disimpan dan perubahan tidak bisa diurungkan setelah kartu ditutup."
+  search_scope: "Tempat kotak pencarian mencari. Hanya judul menemukan lebih sedikit kartu, tetapi lebih tepat.\nIsi kartu pribadi dan terenkripsi tidak pernah dicari."
+  ask: "Nonaktif: NoteChest langsung terbuka, dan siapa pun yang memegang perangkat ini bisa membaca kartu Anda. Yang dilindungi tetap tertutup.\nAktif: tidak ada yang terlihat sampai Anda memasukkan kata sandi. Jika belum punya, Anda membuatnya sekarang.\nJika Anda lupa kata sandi, tidak ada yang bisa memulihkannya untuk Anda."
+  biometric: "Jari atau wajah menggantikan pengetikan kata sandi. Kata sandinya sendiri tidak tergantikan: diperlukan saat perangkat ini tidak mengenali Anda, dan untuk mengaktifkan ini lagi.\nNoteChest tidak pernah melihat jari atau wajah Anda: sistem hanya memberi tahu apakah itu Anda.\nFitur ini mati jika Anda mengubah kata sandi atau, di ponsel, jika seseorang menambahkan jari atau wajah lain."
+  auto_lock: "Jika tidak ada yang memakai NoteChest selama ini, ia menutup kartu Anda dan meminta kata sandi atau sidik jari lagi. Di ponsel, waktu yang Anda habiskan di aplikasi lain juga dihitung.\nDengan “Tidak pernah”, ia hanya bertanya saat Anda menutup NoteChest dan membukanya lagi."
+  several: "Setiap orang punya nama, kata sandi, dan kartunya sendiri, yang tidak dilihat orang lain. Kartu bisa dibagikan satu per satu.\nUntuk kembali ke satu orang, hapus dulu akun lainnya."
+  registration: "Menambahkan tombol di layar masuk agar siapa pun bisa membuat akunnya sendiri. Mereka tidak akan melihat kartu Anda.\nJika nonaktif, hanya Anda yang bisa menambahkan orang, di Pengguna."
+  protected: "Ada dua kunci berbeda. Kunci NoteChest menutup seluruh aplikasi. Kunci kartu hanya menutup kartu itu, meskipun NoteChest terbuka.\nUntuk melindungi kartu, buka kartunya dan ketuk gembok di bagian atas."
+  cards_password: "Membuka kartu pribadi dan terenkripsi. Biasanya sama dengan yang membuka NoteChest, tetapi Anda bisa memakai yang lain, misalnya jika orang lain mengetahui yang pertama.\nKartu terenkripsi tidak bisa dibaca tanpanya. Jika Anda lupa, isinya hilang."
+  close_again: "Setelah Anda membuka kartu yang dilindungi, kartu menutup sendiri jika waktu ini berlalu tanpa pengetikan. Anda harus memasukkan kata sandi lagi."
+  letters: "Berapa huruf judul kartu pribadi yang terlihat di daftar, agar Anda mengenalinya. Misalnya dengan 3, “Akun bank” ditampilkan sebagai “Aku• ••••”.\nDengan 0, seluruh judul disembunyikan."
+  kinds: "Hanya-baca: mencegah perubahan tak sengaja. Tidak menyembunyikan apa pun.\nPribadi: menyembunyikan kartu di dalam NoteChest, tetapi siapa pun yang menyalin file basis data bisa membacanya.\nTerenkripsi: isinya tidak bisa dibaca di mana pun tanpa kata sandi, bahkan dari filenya. Inilah pilihan untuk kata sandi dan rahasia lain."
+  daily: "Membuat salinan semuanya sekali sehari, otomatis, selama NoteChest terbuka. Jika tertutup hari itu, salinan dibuat saat Anda membukanya lagi.\nInilah jalan kembali jika ada yang terhapus atau rusak."
+  retention: "Berapa salinan harian yang disimpan. Jika lebih, yang tertua dihapus.\nSalinan yang Anda buat sendiri tidak pernah dihapus."
+  backup_now: "Membuat salinan semuanya saat ini juga, misalnya sebelum perubahan penting. Tidak menunggu yang harian."
+  restore: "Semuanya kembali seperti saat salinan dibuat: kartu, lampiran, pengguna, dan kata sandi. Yang Anda lakukan setelahnya diganti, bukan digabung.\nNoteChest menyimpan dulu salinan keadaan sekarang, kalau-kalau Anda berubah pikiran, lalu dimulai ulang."
+  backup_folder: "Tempat salinan disimpan. Jika di disk yang sama dengan kartu dan disk itu rusak, keduanya hilang. Flash disk atau komputer lain lebih aman.\nJika folder tidak tersedia, NoteChest memberi tahu Anda dan mencoba lagi nanti."
+  export: "Membuat file yang bisa dibuka program lain. Markdown dan HTML untuk dibaca atau diterbitkan, PDF untuk dicetak, dan JSON untuk program.\nIni bukan cadangan: kartu pribadi dan terenkripsi tidak disertakan."
+  where: "Folder berisi semua milik NoteChest: kartu, lampiran, pengaturan, dan salinan. Anda tidak perlu menyentuhnya.\nJika dipindahkan, NoteChest menyalin semuanya ke folder baru dan memakainya. Folder lama tetap ada sampai Anda menghapusnya."
+  portable_copy: "Membuat folder berisi program dan semua kartu Anda, untuk dipakai di komputer lain tanpa memasang apa pun.\nIni salinan terpisah: yang Anda tulis di dalamnya tidak kembali ke sini sendiri."
+  empty_bin: "Kartu di tempat sampah dan lampirannya dihapus permanen, di perangkat ini dan yang disinkronkan dengannya. Hanya bisa kembali dari cadangan."
+  ai_services: "Asisten memerlukan layanan yang melakukan pemikiran. Layanan awan meminta kunci dari situsnya dan biasanya berbayar sesuai pemakaian. Yang di komputer Anda gratis dan pribadi, tetapi perlu komputer yang kuat.\nDengan layanan awan, yang dibaca asisten dari kartu Anda dikirim ke perusahaan itu."
+  ai_private: "Jika aktif, asisten bisa membaca dan mengubah kartu pribadi saat Anda memintanya sesuatu, dan isinya dikirim ke layanan AI yang Anda pakai.\nKartu terenkripsi tidak pernah ditunjukkan kepadanya, dalam keadaan apa pun."
+  mcp: "Mengizinkan program lain dengan AI, seperti Claude atau editor, mencari dan mengubah kartu Anda selama NoteChest terbuka. Mereka perlu kunci, yang Anda buat di bawah.\nHanya berfungsi di dalam komputer ini. Biarkan nonaktif jika Anda tidak tahu kegunaannya."
+  mcp_port: "Nomor yang dipakai program lain untuk menemukan NoteChest di komputer ini. Ubah hanya jika sudah dipakai program lain, lalu ubah juga di program-program itu."
+  ai_keys: "Setiap program perlu kunci untuk masuk. Buat satu untuk masing-masing, sehingga Anda bisa mencabutnya dari satu tanpa mengganggu yang lain.\n“Hanya-baca” tidak mengizinkannya mengubah apa pun. Kunci hanya ditampilkan sekali."
+  sync_first: "Pilih ini jika belum ada perangkat Anda yang disinkronkan. NoteChest memberi 24 kata, yaitu kunci utama kartu Anda: tulis di kertas.\nLalu Anda memilih tempat perangkat bertemu, dan menambahkan yang lain."
+  sync_another: "Pilih ini untuk menambahkan perangkat ini ke yang sudah Anda punya. Di salah satunya, buka Pengaturan → Sinkronisasi dan pilih “Tautkan perangkat…”. Kode akan tampil: masukkan di sini.\nJika perangkat ini sudah berisi kartu, buat cadangan: ia hanya bisa bergabung saat kosong."
+  sync_phrase: "24 kata itu diberikan NoteChest saat Anda menyiapkan perangkat pertama. Diperlukan jika perangkat bertemu di folder atau server, atau jika semuanya hilang.\nJika Anda masih punya perangkat yang disinkronkan dengan yang lain lewat jaringan, kode darinya lebih mudah."
+  sync_devices: "Perangkat saling berbicara tanpa perantara, saat menyala, di jaringan yang sama, dan NoteChest terbuka.\nJika salah satu mati, perubahan tiba belakangan. Untuk salinan yang selalu tersedia, tambahkan folder atau server."
+  sync_folder: "NoteChest menaruh file terenkripsi di folder yang bisa dilihat semua perangkat Anda. Program seperti Syncthing, Google Drive, atau OneDrive bisa mengurus pengirimannya.\nSiapa pun yang melihat folder itu tidak bisa membaca kartu Anda. Jangan pilih folder tempat NoteChest menyimpan datanya."
+  sync_server: "WebDAV adalah cara menyimpan file yang dimiliki Nextcloud dan banyak server lain. Anda perlu alamat, nama pengguna, dan kata sandi; di Nextcloud, buat kata sandi aplikasi untuk NoteChest.\nKartu Anda dienkripsi sebelum meninggalkan perangkat ini."
+  sync_internet: "Ini eksperimental: mungkin tidak terhubung di beberapa jaringan, dan bisa berubah di versi berikutnya. Simpan cadangan, dan gunakan folder atau server jika perlu yang andal.\nIni membuat perangkat Anda saling menemukan saat berada di tempat berbeda. Paling baik dengan relay, server kecil milik Anda yang mempertemukan mereka.\nJika perangkat Anda di jaringan Tailscale yang sama, Anda tidak memerlukannya."
+  relay: "Relay adalah program, iroh-relay, yang Anda pasang di server dengan alamat publik. Ia memperkenalkan perangkat satu sama lain dan, saat tidak bisa terhubung langsung, meneruskan kirimannya tanpa bisa membacanya.\nTanpa relay, biarkan kosong: hanya berfungsi jika salah satu perangkat punya alamat publik."
+  relay_key: "Teks yang Anda atur sebagai “access.shared_token” di relay, agar tidak ada orang lain yang bisa memakainya. Jika relay Anda tidak punya, biarkan kosong."
+  tailscale: "Tailscale adalah aplikasi yang menyatukan perangkat Anda dalam jaringan pribadi. Jika perangkat saling menjangkau lewat Tailscale dan aplikasi itu mati, sinkronisasi tidak bisa berjalan.\nNoteChest bisa bertanya kepada Anda, menghubungkannya sendiri, atau tidak melakukan apa pun."
+  sync_leave: "Perangkat ini berhenti menerima dan mengirim perubahan, dan melupakan kuncinya. Kartu di sini tetap ada, begitu juga di perangkat Anda yang lain.\nUntuk kembali, ia harus bergabung lagi tanpa kartu."
