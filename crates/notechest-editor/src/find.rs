@@ -4,8 +4,9 @@ use std::ops::Range;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, Selectable as _, Sizable as _, h_flex};
+use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, Focusable as _, InteractiveElement as _,
     IntoElement, ParentElement as _, Styled as _, Subscription, Window, div, px,
@@ -14,6 +15,7 @@ use notechest_i18n::{t, t_args};
 
 use crate::editor::RichEditor;
 use crate::pos::{Pos, Selection, Slot};
+use crate::touch::{self, Fit as _};
 
 pub(crate) struct FindBar {
     query: Entity<InputState>,
@@ -26,6 +28,13 @@ pub(crate) struct FindBar {
 }
 
 impl RichEditor {
+    /// Put the find bar away without moving the focus.
+    pub fn drop_find(&mut self, cx: &mut Context<Self>) {
+        if self.find.take().is_some() {
+            cx.notify();
+        }
+    }
+
     /// Open the find bar (or focus it), prefilled with the selected text.
     pub(crate) fn open_find(&mut self, replace: bool, window: &mut Window, cx: &mut Context<Self>) {
         if self.find.is_none() {
@@ -213,19 +222,31 @@ impl RichEditor {
         let show_replace = bar.show_replace;
         let case = bar.case_sensitive;
         let read_only = self.is_read_only();
+        let narrow = touch::compact();
+        let field = |state: &Entity<InputState>| {
+            let input = touch::input(state);
+            if touch::touch() {
+                div().w_full().child(input)
+            } else {
+                div().w(px(220.)).child(input.small())
+            }
+        };
         let mut row = h_flex()
+            .flex_1()
+            .min_w_0()
+            .when(narrow, |d| d.flex_wrap())
             .gap(px(4.))
-            .child(div().w(px(220.)).child(Input::new(&bar.query).small()))
+            .child(field(&bar.query))
             .child(
                 div()
                     .min_w(px(70.))
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.muted_foreground)
                     .child(count),
             )
             .child(
                 Button::new("find-case")
-                    .xsmall()
+                    .fit_tiny()
                     .ghost()
                     .icon(IconName::CaseSensitive)
                     .selected(case)
@@ -239,7 +260,7 @@ impl RichEditor {
             )
             .child(
                 Button::new("find-prev")
-                    .xsmall()
+                    .fit_tiny()
                     .ghost()
                     .icon(IconName::ChevronUp)
                     .tooltip(t("editor.find.previous"))
@@ -247,7 +268,7 @@ impl RichEditor {
             )
             .child(
                 Button::new("find-next")
-                    .xsmall()
+                    .fit_tiny()
                     .ghost()
                     .icon(IconName::ChevronDown)
                     .tooltip(t("editor.find.next"))
@@ -256,7 +277,7 @@ impl RichEditor {
         if !read_only {
             row = row.child(
                 Button::new("find-toggle-replace")
-                    .xsmall()
+                    .fit_tiny()
                     .ghost()
                     .icon(IconName::Replace)
                     .selected(show_replace)
@@ -286,33 +307,34 @@ impl RichEditor {
                 }),
             )
             .child(
-                h_flex().justify_between().child(row).child(
-                    Button::new("find-close")
-                        .xsmall()
-                        .ghost()
-                        .icon(IconName::Close)
-                        .on_click(cx.listener(|this, _, w, cx| this.close_find(w, cx))),
-                ),
+                h_flex()
+                    .justify_between()
+                    .when(narrow, |d| d.items_end())
+                    .child(row)
+                    .child(
+                        Button::new("find-close")
+                            .fit_tiny()
+                            .ghost()
+                            .icon(IconName::Close)
+                            .on_click(cx.listener(|this, _, w, cx| this.close_find(w, cx))),
+                    ),
             );
         if show_replace && !read_only {
             col = col.child(
                 h_flex()
+                    .when(narrow, |d| d.flex_wrap())
                     .gap(px(4.))
-                    .child(
-                        div()
-                            .w(px(220.))
-                            .child(Input::new(&bar.replacement).small()),
-                    )
+                    .child(field(&bar.replacement))
                     .child(
                         Button::new("replace-one")
-                            .xsmall()
+                            .fit_tiny()
                             .outline()
                             .label(t("editor.find.replace_one"))
                             .on_click(cx.listener(|this, _, w, cx| this.replace_current(w, cx))),
                     )
                     .child(
                         Button::new("replace-all")
-                            .xsmall()
+                            .fit_tiny()
                             .outline()
                             .label(t("editor.find.replace_all"))
                             .on_click(cx.listener(|this, _, _, cx| this.replace_all_matches(cx))),

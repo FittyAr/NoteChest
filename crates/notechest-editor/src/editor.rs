@@ -1812,11 +1812,7 @@ impl RichEditor {
         self.goal_x = None;
         self.marked = None;
         if ev.button == MouseButton::Right {
-            // Keep a selection the user right-clicked into; otherwise move the caret.
-            let sel = self.model.sel;
-            if sel.is_empty() || pos < sel.start() || pos > sel.end() {
-                self.move_caret(pos, false, cx);
-            }
+            self.caret_for_menu(pos, cx);
             return;
         }
         if ev.modifiers.control
@@ -1853,6 +1849,30 @@ impl RichEditor {
                 self.move_caret(pos, ev.modifiers.shift, cx);
             }
         }
+    }
+
+    /// Keep a selection the menu was opened on; otherwise move the caret there.
+    fn caret_for_menu(&mut self, pos: Pos, cx: &mut Context<Self>) {
+        let sel = self.model.sel;
+        if sel.is_empty() || pos < sel.start() || pos > sel.end() {
+            self.move_caret(pos, false, cx);
+        }
+    }
+
+    /// The menu is about to open for what is at `point`.
+    pub(crate) fn point_menu_at(
+        &mut self,
+        point: gpui_kit::Point<Pixels>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
+        let Some(pos) = self.pos_for_point(point) else {
+            return;
+        };
+        self.focus_handle.focus(window, cx);
+        self.goal_x = None;
+        self.marked = None;
+        self.caret_for_menu(pos, cx);
     }
 
     pub(crate) fn on_mouse_move(

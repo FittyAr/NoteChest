@@ -492,7 +492,7 @@ impl SpawnExt for Context<'_, NoteChestApp> {
 impl Render for NoteChestApp {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let width = window.viewport_size().width;
-        touch::set_window_width(width);
+        touch::set_window_size(window.viewport_size());
         // Notices as wide as a narrow window lets them, and no wider.
         let notice = px(382.).min(width - px(32.));
         if cx.theme().notification.width != notice {

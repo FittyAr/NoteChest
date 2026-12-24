@@ -2,7 +2,6 @@
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::popover::Popover;
 use gpui_kit::component::{ActiveTheme as _, Disableable as _, Selectable as _, h_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -15,7 +14,7 @@ use notechest_doc::{Align, BlockKind, Mark};
 use notechest_i18n::t;
 
 use crate::editor::*;
-use crate::touch::{self, Fit as _, FitMenu as _};
+use crate::touch::{self, Fit as _, FitMenu as _, ListMenu as _};
 
 /// Text colors offered by the toolbar (`None` = theme default).
 pub const TEXT_COLORS: &[(&str, Option<&str>)] = &[
@@ -269,7 +268,7 @@ impl EditorToolbar {
             .w(px(if touch::touch() { 160. } else { 130. }))
             .dropdown_caret(true)
             .tooltip(t("editor.toolbar.block_type"))
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("block-style", move |menu, _, _| {
                 menu.action_context(focus.clone())
                     .entry(t("editor.toolbar.paragraph"), Box::new(Paragraph))
                     .entry(t("editor.toolbar.heading1"), Box::new(Heading1))
@@ -301,7 +300,7 @@ impl EditorToolbar {
             .dropdown_caret(true)
             .accessibility_label(t("editor.toolbar.align"))
             .tooltip(t("editor.toolbar.align"))
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("align", move |menu, _, _| {
                 menu.action_context(focus.clone())
                     .entry(t("editor.toolbar.align_left"), Box::new(AlignLeft))
                     .entry(t("editor.toolbar.align_center"), Box::new(AlignCenter))
@@ -317,7 +316,7 @@ impl EditorToolbar {
             .ghost()
             .fit()
             .dropdown_caret(true)
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("insert", move |menu, _, _| {
                 menu.action_context(focus.clone())
                     .entry(t("editor.toolbar.image"), Box::new(InsertImage))
                     .entry(t("editor.toolbar.attachment"), Box::new(InsertAttachment))

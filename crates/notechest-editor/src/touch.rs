@@ -9,30 +9,39 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use gpui_kit::component::button::Button;
 use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::{
+    ContextMenu, ContextMenuExt, DropdownMenu as _, PopupMenu, PopupMenuItem,
+};
 use gpui_kit::component::{Sizable as _, Size};
 use gpui_kit::{
     Action, Anchor, App, Context, ElementId, Entity, IntoElement, ParentElement as _, Pixels,
-    RenderOnce, SharedString, Styled as _, Window, div, px,
+    RenderOnce, SharedString, Size as Area, Styled as _, Window, div, px,
 };
 
 /// Below this width there is no room for the list beside the card.
 const COMPACT_BELOW: f32 = 700.;
+/// Below this height the bars of three columns leave no room for the text, however wide the
+/// window is: a phone on its side.
+const COMPACT_UNDER: f32 = 480.;
 /// The least height of what a finger has to hit.
 pub const TOUCH: f32 = 44.;
 /// Whether this is a phone or a tablet, whose windows have no frame and no mouse.
 pub const PHONE: bool = cfg!(any(target_os = "android", target_os = "ios"));
 
-/// The app has a single main window, so its width can be remembered here and asked for
+/// The app has a single main window, so its size can be remembered here and asked for
 /// where there is no window at hand (a button deep in a view).
 static COMPACT: AtomicBool = AtomicBool::new(PHONE);
 
-/// Remember how wide the window is. The root view calls it before drawing anything.
-pub fn set_window_width(width: Pixels) {
-    COMPACT.store(width < px(COMPACT_BELOW), Ordering::Relaxed);
+/// Remember how large the window is. The root view calls it before drawing anything.
+pub fn set_window_size(size: Area<Pixels>) {
+    COMPACT.store(is_compact(size), Ordering::Relaxed);
 }
 
-/// Whether the window is narrow, like a phone.
+fn is_compact(size: Area<Pixels>) -> bool {
+    size.width < px(COMPACT_BELOW) || size.height < px(COMPACT_UNDER)
+}
+
+/// Whether the window is as small as a phone, upright or on its side.
 pub fn compact() -> bool {
     COMPACT.load(Ordering::Relaxed)
 }
@@ -203,6 +212,48 @@ impl RenderOnce for ListButton {
     }
 }
 
+/// How high a menu opened by a press at `y` may be, and how much of it, at the end, goes under
+/// the bars at the bottom of the window: there the menu is moved up only to the window's edge.
+fn beside(y: Pixels, top: Pixels, bottom: Pixels, bar: Pixels) -> (Pixels, Pixels) {
+    let (above, height) = place(y, top, bottom);
+    if above || bottom - y < height {
+        (height + bar, bar)
+    } else {
+        (height, px(0.))
+    }
+}
+
+/// Menus that a right click or a long press opens.
+pub trait TouchMenu: ContextMenuExt + Sized {
+    /// Like `context_menu`. Where fingers point the menu scrolls and stays clear of the bars
+    /// of a phone, see [`ListMenu::list_menu`].
+    fn touch_menu(
+        self,
+        build: impl Fn(PopupMenu, &mut Window, &mut Context<PopupMenu>) -> PopupMenu + 'static,
+    ) -> ContextMenu<Self> {
+        self.context_menu(move |menu, window, cx| {
+            if !touch() {
+                return build(menu, window, cx);
+            }
+            let bars = window.insets().effective();
+            let (height, under_bars) = beside(
+                window.mouse_position().y,
+                bars.top,
+                window.viewport_size().height - bars.bottom,
+                bars.bottom,
+            );
+            let menu = build(menu.max_h(height).scrollable(true), window, cx);
+            if under_bars > px(0.) {
+                menu.item(PopupMenuItem::element(move |_, _| div().h(under_bars)).disabled(true))
+            } else {
+                menu
+            }
+        })
+    }
+}
+
+impl<E: ContextMenuExt> TouchMenu for E {}
+
 /// Menus whose items fit fingers.
 pub trait FitMenu: Sized {
     /// Like [`PopupMenu::menu`].
@@ -218,6 +269,29 @@ impl FitMenu for PopupMenu {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_phone_is_compact_upright_and_on_its_side() {
+        let size = |w, h| gpui_kit::size(px(w), px(h));
+        assert!(is_compact(size(411., 891.)));
+        assert!(is_compact(size(891., 411.)));
+        assert!(!is_compact(size(1280., 800.)));
+        // A tablet on its side.
+        assert!(!is_compact(size(1024., 600.)));
+    }
+
+    #[test]
+    fn the_end_of_a_menu_can_be_reached_over_the_bars() {
+        let (top, bottom, bar) = (px(32.), px(800.), px(48.));
+        // There is room under the finger.
+        assert_eq!(beside(px(100.), top, bottom, bar).1, px(0.));
+        // The menu goes down to the edge of the window: its last bit is only filling.
+        for y in [500., 600., 780.] {
+            let (height, filling) = beside(px(y), top, bottom, bar);
+            assert_eq!(filling, bar, "{y}");
+            assert!(height < bottom + bar - top, "{y}");
+        }
+    }
 
     #[test]
     fn a_list_stays_between_the_bars_and_beside_its_button() {

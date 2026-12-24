@@ -1,14 +1,14 @@
 //! Rendering of the document blocks.
 
-use gpui_kit::component::menu::{ContextMenuExt as _, PopupMenu};
+use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AccessibleAction, AnyElement, App, AppContext as _, Context, CursorStyle, Entity,
-    ExternalPaths, Hsla, ImageSource, InteractiveElement, IntoElement, MouseButton, ObjectFit,
-    ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement, Styled,
-    StyledImage, TextAlign, TouchDragEvent, TouchPhase, Window, canvas, div, img, px,
+    ExternalPaths, Hsla, ImageSource, InteractiveElement, IntoElement, LongPressEvent, MouseButton,
+    ObjectFit, ParentElement, Pixels, Render, Role, SharedString, StatefulInteractiveElement,
+    Styled, StyledImage, TextAlign, TouchDragEvent, TouchPhase, Window, canvas, div, img, px,
 };
 use notechest_doc::{Align, Attachment, Block, BlockKind, Image, RichText, Table};
 use notechest_i18n::t;
@@ -18,7 +18,7 @@ use crate::editor::*;
 use crate::element::{Access, SlotElement, SlotStyle};
 use crate::media::MediaColors;
 use crate::pos::{Slot, Slots as _};
-use crate::touch::{self, FitMenu as _};
+use crate::touch::{self, FitMenu as _, TouchMenu as _};
 
 /// Theme colors and fonts resolved once per frame.
 #[derive(Clone)]
@@ -641,6 +641,30 @@ impl RichEditor {
         .collect()
     }
 
+    /// A long press opens the menu without a click before it: what the menu is about has to be
+    /// what the finger is on. The menu is built after every listener ran.
+    fn long_press(entity: &Entity<Self>) -> impl IntoElement + use<> {
+        let entity = entity.clone();
+        canvas(
+            |_, _, _| {},
+            move |bounds, _, window, _| {
+                window.on_mouse_event(move |ev: &LongPressEvent, phase, window, cx| {
+                    if phase.bubble()
+                        && ev.phase == TouchPhase::Started
+                        && !window.default_prevented()
+                        && bounds.contains(&ev.start_position)
+                    {
+                        entity.update(cx, |e, cx| e.point_menu_at(ev.start_position, window, cx));
+                    }
+                });
+            },
+        )
+        .absolute()
+        .top_0()
+        .left_0()
+        .size_full()
+    }
+
     /// Wrap a block so images and attachments can be dropped before it.
     fn drop_zone(ix: usize, el: AnyElement, color: Hsla, cx: &mut Context<Self>) -> AnyElement {
         div()
@@ -658,7 +682,9 @@ impl RichEditor {
     fn context_menu(editor: &Entity<RichEditor>, menu: PopupMenu, cx: &App) -> PopupMenu {
         let e = editor.read(cx);
         let mut menu = menu.action_context(e.focus_handle.clone());
-        if let Some((_, suggestions)) = e.spelling_suggestions() {
+        if !e.is_read_only()
+            && let Some((_, suggestions)) = e.spelling_suggestions()
+        {
             if suggestions.is_empty() {
                 menu = menu.label(t("editor.menu.no_suggestions"));
             }
@@ -672,7 +698,7 @@ impl RichEditor {
                 )
                 .separator();
         }
-        if e.selected_image() {
+        if !e.is_read_only() && e.selected_image() {
             menu = menu
                 .entry(t("editor.image.smaller"), Box::new(ImageSmaller))
                 .entry(t("editor.image.larger"), Box::new(ImageLarger))
@@ -681,20 +707,26 @@ impl RichEditor {
                 .entry(t("editor.image.remove"), Box::new(Backspace))
                 .separator();
         }
+        // What cannot be changed offers no changes.
+        let edits = !e.is_read_only();
         menu = menu
-            .entry(t("editor.menu.cut"), Box::new(Cut))
+            .when(edits, |m| m.entry(t("editor.menu.cut"), Box::new(Cut)))
             .entry(t("editor.menu.copy"), Box::new(Copy))
-            .entry(t("editor.menu.paste"), Box::new(Paste))
-            .entry(t("editor.menu.paste_plain"), Box::new(PastePlain))
+            .when(edits, |m| {
+                m.entry(t("editor.menu.paste"), Box::new(Paste))
+                    .entry(t("editor.menu.paste_plain"), Box::new(PastePlain))
+            })
             .separator()
             .entry(t("editor.menu.select_all"), Box::new(SelectAll));
         if e.link_at_caret().is_some() {
             menu = menu
                 .separator()
                 .entry(t("editor.menu.open_link"), Box::new(OpenLinkAtCaret))
-                .entry(t("editor.toolbar.remove_link"), Box::new(RemoveLink));
+                .when(edits, |m| {
+                    m.entry(t("editor.toolbar.remove_link"), Box::new(RemoveLink))
+                });
         }
-        if e.in_table() {
+        if edits && e.in_table() {
             menu = menu
                 .separator()
                 .entry(t("editor.table.row_above"), Box::new(TableInsertRowAbove))
@@ -830,6 +862,7 @@ impl Render for RichEditor {
                 this.insert_files(paths.paths().to_vec(), cx);
             }))
             .child(scroll)
+            .child(Self::long_press(&entity))
             .when(!self.single_line, |root| {
                 root.vertical_scrollbar(&self.scroll)
             })
@@ -837,7 +870,7 @@ impl Render for RichEditor {
         let root = root.children(self.render_slash(cx));
         let editor = entity.clone();
         let root = Self::bind_actions(root, cx)
-            .context_menu(move |menu, _window, cx| Self::context_menu(&editor, menu, cx));
+            .touch_menu(move |menu, _window, cx| Self::context_menu(&editor, menu, cx));
         v_flex()
             .size_full()
             .children(self.render_find_bar(cx))
