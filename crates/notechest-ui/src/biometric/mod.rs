@@ -109,6 +109,7 @@ impl Passwords {
         })
     }
 
+    #[cfg(any(target_os = "linux", test))]
     fn get(&self, need: Need) -> Option<&Zeroizing<String>> {
         match need {
             Need::SignIn => self.sign_in.as_ref(),
