@@ -89,12 +89,11 @@ fn start(app: Application, paths: DataPaths) {
         None
     };
     app.with_assets(assets::Assets).run(move |cx| {
-        gpui_kit::init(cx);
+        themes::start(cx);
         // Before signing in: the language of who did last, or the one of the system.
         let locale = notechest_i18n::resolve(&initial_config.language);
         tracing::info!(%locale, "interface language before sign-in");
         notechest_i18n::set_locale(&locale);
-        themes::load_fonts(cx);
         themes::init(&paths, cx);
         themes::apply(themes::DEFAULT_THEME, cx);
         keymap::init(&paths, cx);
@@ -231,12 +230,10 @@ fn start(app: Application, paths: DataPaths) {
             icon: window_icon(),
             ..gpui_kit::component::TitleBar::window_options()
         };
-        if let Err(e) = gpui_kit::open_window(options, cx, |window, cx| {
+        let opening = gpui_kit::open_window(options, cx, |window, cx| {
             cx.new(|cx| app::NoteChestApp::new(window, cx))
-        }) {
-            tracing::error!("open window: {e:#}");
-            cx.quit();
-        }
+        });
+        quit_unless_open(opening, "open window", cx);
         cx.on_window_closed(|cx, _| {
             if cx.windows().is_empty() {
                 cx.quit();
@@ -245,6 +242,21 @@ fn start(app: Application, paths: DataPaths) {
         .detach();
         cx.activate(true);
     });
+}
+
+/// Wait for a window that is being opened. Without it there is nothing to show: log why and quit.
+fn quit_unless_open<T: 'static>(
+    opening: gpui_kit::Task<anyhow::Result<T>>,
+    what: &'static str,
+    cx: &mut App,
+) {
+    cx.spawn(async move |cx| {
+        if let Err(e) = opening.await {
+            tracing::error!("{what}: {e:#}");
+            cx.update(|cx| cx.quit());
+        }
+    })
+    .detach();
 }
 
 /// A window explaining why NoteChest cannot start; quitting closes the app.
@@ -298,12 +310,8 @@ fn show_startup_error(message: String, cx: &mut App) {
         ..Default::default()
     };
     let message = SharedString::from(message);
-    if let Err(e) = gpui_kit::open_window(options, cx, |_, cx| cx.new(|_| StartupError { message }))
-    {
-        tracing::error!("open error window: {e:#}");
-        cx.quit();
-        return;
-    }
+    let opening = gpui_kit::open_window(options, cx, |_, cx| cx.new(|_| StartupError { message }));
+    quit_unless_open(opening, "open error window", cx);
     cx.on_window_closed(|cx, _| {
         if cx.windows().is_empty() {
             cx.quit();

@@ -223,7 +223,7 @@ impl ChatPanel {
             "{}\n\nThe user is {}. Today is {}.",
             notechest_agent::INSTRUCTIONS,
             session.user.display_name,
-            jiff::Zoned::now().strftime("%Y-%m-%d"),
+            jiff::ZonedDateTime::now().strftime("%Y-%m-%d"),
         );
         let mut history = self.history.clone();
         let cancel = Arc::new(AtomicBool::new(false));

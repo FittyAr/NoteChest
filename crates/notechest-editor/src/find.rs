@@ -298,12 +298,10 @@ impl RichEditor {
             .border_b_1()
             .border_color(th.border)
             .bg(th.muted.opacity(0.5))
-            .on_key_down(
-                cx.listener(|this, ev: &gpui_kit::KeyDownEvent, window, cx| {
-                    if ev.keystroke.key == "escape" {
-                        this.close_find(window, cx);
-                        cx.stop_propagation();
-                    }
+            // The field turns the key into its own action, which it passes on when it has no use for it.
+            .on_action(
+                cx.listener(|this, _: &gpui_kit::component::input::Escape, window, cx| {
+                    this.close_find(window, cx);
                 }),
             )
             .child(

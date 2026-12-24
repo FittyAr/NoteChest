@@ -681,8 +681,7 @@ mod tests {
         let me = db.create_user("me", "me", None, true).unwrap().id;
         let paths = DataPaths::on_phone(dir.path().to_owned());
         cx.update(|cx| {
-            gpui_kit::init(cx);
-            crate::themes::load_fonts(cx);
+            crate::themes::start(cx);
             crate::themes::init(&paths, cx);
             crate::themes::apply(crate::themes::DEFAULT_THEME, cx);
             crate::keymap::init(&paths, cx);

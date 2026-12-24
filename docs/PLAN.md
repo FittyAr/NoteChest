@@ -30,7 +30,7 @@ alcance debe reflejarse aquí primero.
 | 18 | UI | **GPUI + gpui-component**. **No** se hace fork de Zed. |
 | 19 | ORM | **Diesel** (SQLite). |
 | 20 | Licencia | **`MIT OR Apache-2.0`**, copyright **FittyAr**. |
-| 21 | Toolchain | Rust stable más reciente (1.99 al 2026-10-14), edición 2024. |
+| 21 | Toolchain | Rust stable más reciente (1.100 al 2026-12-24, el mínimo que pide GPUI 0.3.0), edición 2024. |
 | 22 | Estructura | Workspace de Cargo con varios crates. |
 | 23 | Limpieza | Se elimina todo el código Flet. Se conservan logos, imágenes y assets. El instalador Inno Setup se conserva y se actualiza. |
 | 24 | Versión | `2.0.0-alpha.1`. |
@@ -72,7 +72,8 @@ alcance debe reflejarse aquí primero.
   Markdown/HTML y un input de texto basado en `ropey`.
 
 **Regla**: nunca copiar código de crates GPL/AGPL de Zed. Solo se depende de `gpui`
-(publicado como `gpui-pre`) y crates con licencia permisiva.
+(el oficial, Apache-2.0; hasta gpui-kit 0.9 se usaba su publicación `gpui-pre`) y crates con
+licencia permisiva.
 
 ---
 
@@ -83,7 +84,7 @@ registran en `Cargo.lock`. Valores verificados al 2026-10-14:
 
 | Área | Crate / herramienta | Versión ref. | Licencia |
 |------|---------------------|--------------|----------|
-| UI framework + widgets | `gpui-kit` (agrupa `gpui-pre` 0.3.9 + gpui-component + assets) | 0.7.3 | Apache-2.0 |
+| UI framework + widgets | `gpui-kit` (agrupa `gpui` 0.3.0 + gpui-component + assets) | 1.1.0 (2026-12-24) | Apache-2.0 |
 | Buffer de texto | `ropey` (vía gpui-component) | 2.0.0-beta | MIT |
 | ORM | `diesel` + `diesel_migrations` (feature `sqlite`, SQLite bundled) | 2.3.x | MIT OR Apache-2.0 |
 | Búsqueda | SQLite **FTS5** (tabla virtual vía migraciones SQL) | — | Dominio público |
@@ -595,6 +596,27 @@ Las acciones de CI se fijan a los SHA de sus últimas versiones publicadas; carg
 se actualiza a 0.33.0 (0.34.0 genera rutas inválidas para los jobs personalizados) y regenera su workflow desde dist-workspace.toml.
 
 
+### gpui-kit 1.1.0 y el GPUI oficial (2026-12-24)
+
+gpui-kit 1.x deja `gpui-pre` y usa el **GPUI oficial**, `gpui` 0.3.0. NoteChest lo sigue, en el
+escritorio y en Android; exige Rust 1.100. El motivo fue Linux y Android: el dibujo de GPUI 0.3.11 no
+usaba el desplazamiento de cada glifo, y los signos del bengalí caían fuera de lugar.
+
+- **Bidi del editor.** Los motores de texto entregan ahora las líneas RTL en orden visual, y GPUI las
+  corta como si se leyeran de izquierda a derecha. El editor corta él mismo las filas en el orden del
+  texto, da forma a cada una por separado y solo reordena si la plataforma no lo hizo.
+- **Fuentes.** El kit busca al iniciar una fuente monoespaciada del sistema, y GPUI termina la app si no
+  halla ninguna (Android, Linux con pocas fuentes). Las fuentes incluidas se cargan antes
+  (`themes::start`) y ningún tema las cambia.
+- **Dirección.** El kit refleja sus componentes si el sistema usa un idioma RTL. Nuestras vistas no se
+  reflejan, así que se fija la dirección de izquierda a derecha.
+- **Android.** `gpui-mobile` aún no admite GPUI 0.3.0: `gpui-mobile.patch` incluye la parte de Android
+  del [PR 66](https://github.com/longbridge/gpui-mobile/pull/66), que se quita cuando se integre.
+- **Límite conocido.** Con Noto Sans Bengali en Linux, la conjunción con র (como «প্র») muestra el
+  hasanta suelto. Ya ocurría antes: `harfrust` (0.5.2, fijado por `cosmic-text`, y también 0.12.0)
+  evalúa mal las reglas contextuales de formato 3 (`SequenceContextFormat3::would_apply`). Hay que
+  corregirlo en ese proyecto.
+
 El empaquetado Windows usa Inno Setup 7.1.1, descargado de la release oficial con SHA-256
 fijado y extraído en modo portable dentro de la carpeta de herramientas del build.
 El mismo script compila los instaladores de CI y release; no requiere instalar NoteChest
@@ -958,7 +980,7 @@ aplicación. `gpui-pre-mobile` 0.1.0 (Longbridge, los autores de `gpui-kit`) apo
 Para iOS existe además `gpui-pre-ios`, publicado junto con cada `gpui-pre`. Problemas conocidos:
 
 - Se declara **experimental**: faltan completar composición IME, accesibilidad y ciclo de vida.
-- Fija `gpui-pre` 0.3.5; NoteChest usa 0.3.11. Hay que alinear versiones, contribuyendo el cambio al
+- Fija una versión de `gpui-pre`; NoteChest usa el GPUI oficial 0.3.0 desde el 2026-12-24. Hay que alinear versiones, contribuyendo el cambio al
   proyecto original. `deny.toml` prohíbe dependencias git, y una bifurcación publicada es el último
   recurso.
 - Licencia `GPL-3.0 OR AGPL-3.0 OR Apache-2.0`: se usa bajo **Apache-2.0**. Antes de adoptarlo se
@@ -1019,7 +1041,7 @@ SwiftKey). El mantenedor probó la escritura con los dedos y funciona bien; falt
 
 - El editor de escritorio compila para Android arm64 **sin cambios en NoteChest**. La rama principal de
   `gpui-mobile` usa `gpui-pre` 0.3.10; pasarla a 0.3.11 requirió ajustar una llamada y quitar una
-  versión fija de `libc` que solo necesita iOS.
+  versión fija de `libc` que solo necesita iOS. (Desde el 2026-12-24 el parche la pasa a `gpui` 0.3.0.)
 - Teclado: el puente Android vacía su texto tras cada palabra confirmada, y Gboard pierde el contexto
   ([informe 67](https://github.com/longbridge/gpui-mobile/issues/67)). Habrá que exponerle el texto y la
   selección que rodean al cursor.

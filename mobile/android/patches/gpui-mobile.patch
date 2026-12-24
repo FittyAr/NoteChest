@@ -1,25 +1,27 @@
 diff --git a/Cargo.toml b/Cargo.toml
-index 29d68a2..81d7f1f 100644
+index 29d68a2..b52aafe 100644
 --- a/Cargo.toml
 +++ b/Cargo.toml
-@@ -50,7 +50,6 @@ microphone = []
+@@ -48,9 +48,6 @@ calendar = []
+ deeplink = []
+ microphone = []
  media_session = []
- # Render GPUI windows into images (`gpui_mobile::offscreen`). Needs the vendored
- # `gpui-pre-wgpu` (see `[patch.crates-io]`), which exposes its headless renderer.
+-# Render GPUI windows into images (`gpui_mobile::offscreen`). Needs the vendored
+-# `gpui-pre-wgpu` (see `[patch.crates-io]`), which exposes its headless renderer.
 -offscreen = ["gpui_wgpu/offscreen", "dep:image"]
  
  [lib]
  name = "gpui_mobile"
-@@ -68,7 +67,7 @@ raw-window-handle = "0.6"
+@@ -68,7 +65,7 @@ raw-window-handle = "0.6"
  image        = { version = "0.25", default-features = false, optional = true }
  
  # ── GPUI core crate (provides Platform trait, event types, geometry, etc.) ───
 -gpui = { package = "gpui-pre", version = "=0.3.10", default-features = false }
-+gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false }
++gpui = { version = "=0.3.0", default-features = false }
  
  # ── iOS ──────────────────────────────────────────────────────────────────────
  
-@@ -88,10 +87,10 @@ block2              = "0.6"
+@@ -88,11 +85,11 @@ block2              = "0.6"
  # calls in `symbolize/gimli/libs_macos.rs`, which breaks `cargo check` for the
  # apple-ios targets (E0425: cannot find `_dyld_image_header` in `libc`). Pin to
  # the last good release until a fixed libc (>0.2.190) ships.
@@ -28,28 +30,42 @@ index 29d68a2..81d7f1f 100644
  
  # wgpu renderer (Metal backend on iOS/Android)
 -gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.10", features = ["font-kit"] }
-+gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11", features = ["font-kit"] }
- wgpu = "30.0.1"
+-wgpu = "30.0.1"
++gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0", features = ["font-kit"] }
++wgpu = "31.0.1"
  
  # Text / font stack
-@@ -122,7 +121,7 @@ android_logger = "0.15"
+ pathfinder_geometry = "0.5"
+@@ -122,7 +119,7 @@ android_logger = "0.15"
  
  # wgpu renderer (Vulkan backend on Android)
  # Android uses Cosmic Text and system fonts; font-kit pulls in desktop Fontconfig.
 -gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.10" }
-+gpui_wgpu = { package = "gpui-pre-wgpu", version = "=0.3.11" }
++gpui_wgpu = { package = "gpui_renderer_wgpu", version = "=0.3.0" }
  
  # TalkBack: exposes GPUI's AccessKit tree (accesskit 0.24, as gpui-pre).
  accesskit_android = "0.7.5"
-@@ -134,7 +133,7 @@ uuid       = { version = "1", features = ["v5"] }
+@@ -134,7 +131,7 @@ uuid       = { version = "1", features = ["v5"] }
  # ── dev ──────────────────────────────────────────────────────────────────────
  
  [dev-dependencies]
 -gpui = { package = "gpui-pre", version = "=0.3.10", default-features = false, features = ["test-support"] }
-+gpui = { package = "gpui-pre", version = "=0.3.11", default-features = false, features = ["test-support"] }
++gpui = { version = "=0.3.0", default-features = false, features = ["test-support"] }
  
  # ── profiles ─────────────────────────────────────────────────────────────────
  
+@@ -147,11 +144,3 @@ strip         = true
+ [profile.dev]
+ opt-level = 0
+ debug     = true
+-
+-# `gpui-pre-wgpu` 0.3.10 with its headless renderer behind an `offscreen` feature
+-# instead of `test-support` / `bench-support`, a constructor that takes the wgpu
+-# instance (iOS needs Metal), and methods that release its render target and
+-# clear its sprite atlas between captures. Applications that enable `offscreen`
+-# must patch it the same way.
+-[patch.crates-io]
+-gpui-pre-wgpu = { path = "vendor/gpui-pre-wgpu" }
 diff --git a/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java b/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
 index ac45129..4123045 100644
 --- a/example/android/gradle/app/src/main/java/dev/gpui/mobile/GpuiInputActivity.java
@@ -305,10 +321,20 @@ index ac45129..4123045 100644
 +            int composingStart, int composingEnd);
  }
 diff --git a/src/android/host.rs b/src/android/host.rs
-index 27e7c39..743a22e 100644
+index 27e7c39..23c6cee 100644
 --- a/src/android/host.rs
 +++ b/src/android/host.rs
-@@ -761,6 +761,7 @@ pub fn ime_event(session: u64, kind: i32, text: String, start: usize, end: usize
+@@ -565,6 +565,9 @@ fn on_surface_created(
+         }
+         _ => log::warn!("gpui-main: no on_open_window callback; host {host} stays blank"),
+     }
++    // `cx.open_window` only queues the window's creation: run it now, while the
++    // pending window still names this host's surface.
++    platform.flush_main_thread_tasks();
+     // Not consumed (no callback, or it opened nothing) — do not leave it for the next
+     // `cx.open_window`, whoever that turns out to be.
+     platform.take_pending_window();
+@@ -761,6 +764,7 @@ pub fn ime_event(session: u64, kind: i32, text: String, start: usize, end: usize
          text,
          start,
          end,
@@ -582,7 +608,7 @@ index c72bf2f..f06b34b 100644
  
  // ── JNI export for GpuiActivity splash screen ────────────────────────────────
 diff --git a/src/android/platform.rs b/src/android/platform.rs
-index 7c93b06..1bb8788 100644
+index 7c93b06..0c84bfa 100644
 --- a/src/android/platform.rs
 +++ b/src/android/platform.rs
 @@ -309,6 +309,32 @@ pub(crate) fn load_deferred_emoji_font() {
@@ -639,6 +665,58 @@ index 7c93b06..1bb8788 100644
                  match std::fs::read(path) {
                      Ok(bytes) => {
                          log::info!("loaded system font: {path} ({} bytes)", bytes.len());
+@@ -1053,7 +1076,9 @@ impl AndroidPlatform {
+     /// Should be called from the native-activity main loop on every iteration
+     /// to process delayed background tasks.
+     pub fn tick(&self) {
+-        self.state.lock().dispatcher.tick();
++        // Outside the lock, like the flush below.
++        let dispatcher = self.state.lock().dispatcher.clone();
++        dispatcher.tick();
+     }
+ 
+     /// When the next delayed background task is due; the main loop sleeps
+@@ -1065,8 +1090,13 @@ impl AndroidPlatform {
+     /// Drain all pending main-thread tasks synchronously.
+     ///
+     /// Useful in headless tests where there is no real ALooper.
++    ///
++    /// The tasks run without the lock of the platform's state: a task may
++    /// call back into the platform, as GPUI's deferred `open_window` does,
++    /// and the lock is not reentrant.
+     pub fn flush_main_thread_tasks(&self) {
+-        self.state.lock().dispatcher.flush_main_thread_tasks();
++        let dispatcher = self.state.lock().dispatcher.clone();
++        dispatcher.flush_main_thread_tasks();
+     }
+ }
+ 
+@@ -1861,6 +1891,25 @@ mod tests {
+         headless().flush_main_thread_tasks();
+     }
+ 
++    #[test]
++    fn a_main_thread_task_can_use_the_platform_while_tasks_are_flushed() {
++        // GPUI opens a window from a main-thread task, and opening one
++        // locks the platform's state: the flush must not hold that lock.
++        let platform = Arc::new(headless());
++        let ran = Arc::new(std::sync::atomic::AtomicBool::new(false));
++        let task = {
++            let platform = Arc::clone(&platform);
++            let ran = Arc::clone(&ran);
++            move || {
++                assert!(platform.primary_window().is_none());
++                ran.store(true, std::sync::atomic::Ordering::Release);
++            }
++        };
++        platform.foreground_executor().dispatch_on_main_thread(task);
++        platform.flush_main_thread_tasks();
++        assert!(ran.load(std::sync::atomic::Ordering::Acquire));
++    }
++
+     // ── tick ─────────────────────────────────────────────────────────────────
+ 
+     #[test]
 diff --git a/src/android/text_input.rs b/src/android/text_input.rs
 index 9fb7639..c40d74b 100644
 --- a/src/android/text_input.rs
@@ -1227,10 +1305,24 @@ index 9fb7639..c40d74b 100644
      fn legacy_inputs_receive_commits_and_backspace_sentinels() {
          let mut received = Vec::new();
 diff --git a/src/android/window.rs b/src/android/window.rs
-index b602f37..56911ce 100644
+index b602f37..e80087a 100644
 --- a/src/android/window.rs
 +++ b/src/android/window.rs
-@@ -55,6 +55,16 @@ use std::sync::{Arc, OnceLock};
+@@ -35,10 +35,9 @@
+ use anyhow::{Context as _, Result};
+ use futures::channel::oneshot;
+ use gpui::{
+-    self, AtlasKey, AtlasTile, Capslock, DispatchEventResult, GpuSpecs, Modifiers, PlatformAtlas,
+-    PlatformDisplay, PlatformInputHandler, PlatformWindow, PromptButton, PromptLevel,
+-    RequestFrameOptions, WindowBackgroundAppearance, WindowBounds, WindowControlArea,
+-    WindowVisibility,
++    self, Capslock, DispatchEventResult, GpuSpecs, Modifiers, PlatformAtlas, PlatformDisplay,
++    PlatformInputHandler, PlatformWindow, PromptButton, PromptLevel, RequestFrameOptions,
++    WindowBackgroundAppearance, WindowBounds, WindowControlArea, WindowVisibility,
+ };
+ use gpui_wgpu::{wgpu, GpuContext, WgpuRenderer, WgpuSurfaceConfig};
+ use parking_lot::Mutex;
+@@ -55,6 +54,16 @@ use std::sync::{Arc, OnceLock};
  
  use super::{host, AndroidKeyEvent, Bounds, DevicePixels, Pixels, Point, Size, TouchPoint};
  
@@ -1247,7 +1339,7 @@ index b602f37..56911ce 100644
  /// A touch that ends within this distance of where it started is a tap, not a drag.
  fn is_tap_distance(start: gpui::Point<gpui::Pixels>, end: gpui::Point<gpui::Pixels>) -> bool {
      const SLOP: f32 = 10.;
-@@ -297,7 +307,7 @@ impl From<WindowAppearance> for gpui::WindowAppearance {
+@@ -297,7 +306,7 @@ impl From<WindowAppearance> for gpui::WindowAppearance {
  /// These represent the areas of the screen occupied by system UI elements
  /// (status bar, navigation bar, camera notch, etc.) that the app content
  /// should avoid drawing into — or at least pad/account for.
@@ -1256,7 +1348,7 @@ index b602f37..56911ce 100644
  pub struct SafeAreaInsets {
      /// Top inset in device pixels (status bar / camera notch).
      pub top: f32,
-@@ -346,6 +356,9 @@ struct WindowState {
+@@ -346,6 +355,9 @@ struct WindowState {
      /// and the bottom inset accounts for the navigation bar / gesture area.
      safe_area_insets: SafeAreaInsets,
  
@@ -1266,7 +1358,7 @@ index b602f37..56911ce 100644
      /// Current appearance.
      appearance: WindowAppearance,
  
-@@ -368,11 +381,15 @@ struct WindowState {
+@@ -368,11 +380,15 @@ struct WindowState {
      /// recycled allocation.
      surface_window_addr: usize,
  
@@ -1282,7 +1374,7 @@ index b602f37..56911ce 100644
      close_callback: Option<CloseCallback>,
      appearance_callback: Option<AppearanceCallback>,
      active_status_callback: Option<ActiveStatusCallback>,
-@@ -474,14 +491,17 @@ impl AndroidWindow {
+@@ -474,14 +490,17 @@ impl AndroidWindow {
              height,
              scale_factor,
              safe_area_insets: SafeAreaInsets::default(),
@@ -1300,7 +1392,7 @@ index b602f37..56911ce 100644
              close_callback: None,
              appearance_callback: None,
              active_status_callback: None,
-@@ -510,14 +530,17 @@ impl AndroidWindow {
+@@ -510,14 +529,17 @@ impl AndroidWindow {
              height,
              scale_factor,
              safe_area_insets: SafeAreaInsets::default(),
@@ -1318,7 +1410,7 @@ index b602f37..56911ce 100644
              close_callback: None,
              appearance_callback: None,
              active_status_callback: None,
-@@ -848,6 +871,12 @@ impl AndroidWindow {
+@@ -848,6 +870,12 @@ impl AndroidWindow {
          // Put the renderer back.
          let mut state = self.state.lock();
          state.renderer = Some(renderer);
@@ -1331,7 +1423,7 @@ index b602f37..56911ce 100644
      }
  
      /// Invoke the `request_frame_callback` if one is registered.
-@@ -1122,6 +1151,46 @@ impl AndroidWindow {
+@@ -1122,6 +1150,46 @@ impl AndroidWindow {
          state.safe_area_insets = insets;
      }
  
@@ -1378,23 +1470,30 @@ index b602f37..56911ce 100644
      // ── state queries ─────────────────────────────────────────────────────────
  
      /// Whether the window currently has an active wgpu surface.
-@@ -1337,7 +1406,7 @@ impl AndroidWindow {
+@@ -1337,10 +1405,11 @@ impl AndroidWindow {
          config: WgpuSurfaceConfig,
          backends: wgpu::Backends,
      ) -> std::result::Result<WgpuRenderer, FreshRendererError> {
 -        let context = Self::create_context(raw, backends).map_err(|error| FreshRendererError {
-+        let context = Self::create_context(raw, backends, &config).map_err(|error| FreshRendererError {
-             backend: wgpu::Backend::Noop,
-             error,
-         })?;
-@@ -1383,6 +1452,7 @@ impl AndroidWindow {
+-            backend: wgpu::Backend::Noop,
+-            error,
+-        })?;
++        let context =
++            Self::create_context(raw, &config, backends).map_err(|error| FreshRendererError {
++                backend: wgpu::Backend::Noop,
++                error,
++            })?;
+         let backend = match context.backend() {
+             gpui_wgpu::WgpuBackend::Native(backend) => backend,
+             _ => wgpu::Backend::Gl,
+@@ -1382,6 +1451,7 @@ impl AndroidWindow {
+     /// A `WgpuContext` restricted to `backends`, probed against `raw`.
      fn create_context(
          raw: &RawAndroidWindow,
-         backends: wgpu::Backends,
 +        config: &WgpuSurfaceConfig,
+         backends: wgpu::Backends,
      ) -> Result<gpui_wgpu::WgpuContext> {
          let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
-             backends,
 @@ -1402,7 +1472,7 @@ impl AndroidWindow {
          // releases the window before the renderer creates its own surface.
          let surface = unsafe { instance.create_surface_unsafe(target) }
@@ -1508,6 +1607,92 @@ index b602f37..56911ce 100644
                      })
                  } else if key_event.action == AKEY_EVENT_ACTION_UP {
                      gpui::PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke })
+@@ -1959,7 +2081,7 @@ impl PlatformWindow for AndroidPlatformWindow {
+     fn sprite_atlas(&self) -> Arc<dyn PlatformAtlas> {
+         self.window
+             .sprite_atlas()
+-            .unwrap_or_else(|| Arc::new(FallbackAtlas::new()))
++            .unwrap_or_else(|| Arc::new(gpui::HeadlessAtlas::default()))
+     }
+ 
+     fn is_subpixel_rendering_supported(&self) -> bool {
+@@ -2095,76 +2217,6 @@ impl PlatformWindow for AndroidPlatformWindow {
+     }
+ }
+ 
+-// ── Fallback atlas ────────────────────────────────────────────────────────────
+-
+-/// A minimal fallback `PlatformAtlas` used only when the renderer is not
+-/// available (e.g. before the wgpu surface is created).  Once the
+-/// `gpui_wgpu::WgpuRenderer` is initialised, `sprite_atlas()` returns the
+-/// real `WgpuAtlas` from the renderer instead.
+-struct FallbackAtlas {
+-    state: Mutex<FallbackAtlasState>,
+-}
+-
+-struct FallbackAtlasState {
+-    next_id: u32,
+-    tiles: HashMap<AtlasKey, AtlasTile>,
+-}
+-
+-impl FallbackAtlas {
+-    fn new() -> Self {
+-        Self {
+-            state: Mutex::new(FallbackAtlasState {
+-                next_id: 1,
+-                tiles: HashMap::new(),
+-            }),
+-        }
+-    }
+-}
+-
+-impl PlatformAtlas for FallbackAtlas {
+-    fn get_or_insert_with<'a>(
+-        &self,
+-        key: AtlasKey,
+-        build: &mut dyn FnMut() -> anyhow::Result<
+-            Option<(gpui::Size<gpui::DevicePixels>, std::borrow::Cow<'a, [u8]>)>,
+-        >,
+-    ) -> anyhow::Result<Option<AtlasTile>> {
+-        let mut state = self.state.lock();
+-
+-        if let Some(tile) = state.tiles.get(&key) {
+-            return Ok(Some(tile.clone()));
+-        }
+-
+-        let data = build()?;
+-        if let Some((size, _pixels)) = data {
+-            let id = state.next_id;
+-            state.next_id += 1;
+-
+-            let tile = AtlasTile {
+-                texture_id: gpui::AtlasTextureId {
+-                    index: 0,
+-                    kind: gpui::AtlasTextureKind::Monochrome,
+-                },
+-                tile_id: gpui::TileId(id),
+-                padding: 0,
+-                bounds: gpui::Bounds {
+-                    origin: gpui::point(gpui::DevicePixels(0), gpui::DevicePixels(0)),
+-                    size,
+-                },
+-            };
+-
+-            state.tiles.insert(key, tile.clone());
+-            Ok(Some(tile))
+-        } else {
+-            Ok(None)
+-        }
+-    }
+-
+-    fn remove(&self, key: &AtlasKey) {
+-        self.state.lock().tiles.remove(key);
+-    }
+-}
+-
+ // ── WindowList helper ─────────────────────────────────────────────────────────
+ 
+ /// Tracks all live `AndroidWindow` instances in the process.
 diff --git a/src/fling_guard.rs b/src/fling_guard.rs
 index c0ee4e6..9dd7428 100644
 --- a/src/fling_guard.rs

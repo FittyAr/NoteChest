@@ -10,7 +10,7 @@
 # Versions and checksums: https://dl.google.com/android/repository/repository2-3.xml
 
 # The stages below download independently, so BuildKit runs them in parallel.
-FROM rust:1.99.1-trixie AS base
+FROM rust:1.100.1-trixie AS base
 RUN apt-get update \
  && apt-get install -y --no-install-recommends openjdk-21-jdk-headless unzip \
  && rm -rf /var/lib/apt/lists/*
@@ -53,7 +53,7 @@ RUN mkdir -p /cache/cargo /cache/gradle /cache/target /cache/home \
 ENV ANDROID_HOME=/opt/android-sdk \
     ANDROID_NDK_HOME=/opt/android-sdk/ndk/28.2.13676358 \
     PATH=/opt/android-sdk/platform-tools:/opt/gradle/bin:$PATH \
-    RUSTUP_TOOLCHAIN=1.99.1 \
+    RUSTUP_TOOLCHAIN=1.100.1 \
     CARGO_HOME=/cache/cargo \
     CARGO_TARGET_DIR=/cache/target \
     GRADLE_USER_HOME=/cache/gradle \
