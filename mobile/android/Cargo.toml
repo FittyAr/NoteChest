@@ -37,6 +37,13 @@ rustls-platform-verifier = "0.7"
 opt-level = 2
 debug = false
 
+# Like the desktop app.
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+panic = "unwind"
+
 # `send_text_changed` in 0.7.5 computes `len - 1` on empty text and relies on it wrapping to -1.
 # With overflow checks that aborts the app as soon as a screen reader sees a field emptied.
 [profile.dev.package.accesskit_android]

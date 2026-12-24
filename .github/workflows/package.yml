@@ -9,6 +9,11 @@ on:
       plan:
         required: true
         type: string
+    secrets:
+      ANDROID_KEYSTORE_BASE64:
+        required: true
+      ANDROID_KEYSTORE_PASSWORD:
+        required: true
 
 permissions:
   contents: read
@@ -60,6 +65,31 @@ jobs:
           path: |
             packaging/out/*.exe
             packaging/out/*.msix
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Signed APK and app bundle
+        env:
+          NOTECHEST_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          NOTECHEST_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p packaging/out
+          scripts/android.sh run mobile/android/build.sh --release
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: artifacts-package-android
+          path: packaging/out/*.apk
+          if-no-files-found: error
+      # Only for Google Play, so not named `artifacts-*`: it does not go into the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: google-play-bundle
+          path: packaging/out/*.aab
+          if-no-files-found: error
 
   linux:
     strategy:

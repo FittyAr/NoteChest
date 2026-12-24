@@ -52,7 +52,7 @@ jobs:
           mkdir -p out
           cd all
           rm -f -- *.json *.sha256
-          mapfile -t FILES < <(ls | grep -E '\.(zip|tar\.xz|exe|msix|deb|rpm|AppImage|ps1|sh)$')
+          mapfile -t FILES < <(ls | grep -E '\.(zip|tar\.xz|exe|msix|deb|rpm|AppImage|apk|ps1|sh)$')
           if [ "${#FILES[@]}" -eq 0 ]; then
             echo "::error::no release files to sign"
             exit 1

@@ -6,6 +6,8 @@
 # Packaging output
 /dist/
 /packaging/out/
+*.apk
+*.aab
 *.msix
 *.msi
 *.AppImage
@@ -20,6 +22,8 @@ portable.flag
 # Secrets
 *.key
 *.pfx
+*.p12
+*.jks
 minisign.key
 
 # Editors / IDE

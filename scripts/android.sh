@@ -43,7 +43,8 @@ enter() {
   up
   local tty=()
   [ -t 0 ] && [ -t 1 ] && tty=(-it)
-  docker exec "${tty[@]}" "$name" "$@"
+  # By name only, so the values never show up in a list of processes. See build.sh --release.
+  docker exec "${tty[@]}" -e NOTECHEST_KEYSTORE_BASE64 -e NOTECHEST_KEYSTORE_PASSWORD "$name" "$@"
 }
 
 # Address of the first phone that advertises the given wireless debugging service.
