@@ -488,6 +488,8 @@ enum Op {
     },
     Image {
         image: PdfImage,
+        /// How the camera was held, as in EXIF (1 to 8).
+        turn: u8,
         x: f32,
         y: f32,
         w: f32,
@@ -686,9 +688,17 @@ fn draw(s: &mut Surface<'_>, fonts: &Fonts, op: Op) {
             }
             s.set_stroke(None);
         }
-        Op::Image { image, x, y, w, h } => {
-            if let Some(size) = Size::from_wh(w, h) {
-                s.push_transform(&Transform::from_translate(x, y));
+        Op::Image {
+            image,
+            turn,
+            x,
+            y,
+            w,
+            h,
+        } => {
+            if let Some(size) = Size::from_wh(1., 1.) {
+                let [sx, ky, kx, sy, tx, ty] = turned(turn, x, y, w, h);
+                s.push_transform(&Transform::from_row(sx, ky, kx, sy, tx, ty));
                 s.draw_image(image, size);
                 s.pop();
             }
@@ -720,18 +730,47 @@ fn block_style(block: &Block) -> BlockStyle {
     bs
 }
 
-fn load_image(blobs: &dyn BlobResolver, id: &str, mime: &str) -> Option<PdfImage> {
+/// The transform that puts a picture of 1 by 1, stored as `turn` says, upright in a box.
+fn turned(turn: u8, x: f32, y: f32, w: f32, h: f32) -> [f32; 6] {
+    // Across and down of what is shown, from across (a, c) and down (b, d) of what is stored.
+    let (a, b, c, d, right, down) = match turn {
+        2 => (-1., 0., 0., 1., 1., 0.),
+        3 => (-1., 0., 0., -1., 1., 1.),
+        4 => (1., 0., 0., -1., 0., 1.),
+        5 => (0., 1., 1., 0., 0., 0.),
+        6 => (0., 1., -1., 0., 1., 0.),
+        7 => (0., -1., -1., 0., 1., 1.),
+        8 => (0., -1., 1., 0., 0., 1.),
+        _ => (1., 0., 0., 1., 0., 0.),
+    };
+    [a * w, b * h, c * w, d * h, x + right * w, y + down * h]
+}
+
+/// How the camera that took a picture was held, as in EXIF: the picture is shown turned.
+fn orientation(bytes: &[u8]) -> u8 {
+    use image::ImageDecoder as _;
+    image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()
+        .and_then(|r| r.into_decoder().ok())
+        .and_then(|mut d| d.orientation().ok())
+        .map_or(1, image::metadata::Orientation::to_exif)
+}
+
+fn load_image(blobs: &dyn BlobResolver, id: &str, mime: &str) -> Option<(PdfImage, u8)> {
     let (m, bytes) = blobs.resolve(id)?;
     // The document's MIME type wins: sealed blobs are stored as octet-stream.
     let mime = if mime.is_empty() { m } else { mime.to_owned() };
+    let turn = orientation(&bytes);
     let data: krilla::Data = bytes.into();
-    match mime.as_str() {
+    let image = match mime.as_str() {
         "image/png" => PdfImage::from_png(data, true).ok(),
         "image/jpeg" | "image/jpg" => PdfImage::from_jpeg(data, true).ok(),
         "image/gif" => PdfImage::from_gif(data, true).ok(),
         "image/webp" => PdfImage::from_webp(data, true).ok(),
         _ => None,
-    }
+    };
+    image.map(|image| (image, turn))
 }
 
 /// Render a document (with its title) to PDF bytes.
@@ -885,10 +924,13 @@ pub fn to_pdf(doc: &Document, title: &str, blobs: &dyn BlobResolver) -> Result<V
                 w.y += 7.;
             }
             BlockKind::Image(img) => {
-                let Some(image) = load_image(blobs, &img.blob, &img.mime) else {
+                let Some((image, turn)) = load_image(blobs, &img.blob, &img.mime) else {
                     continue;
                 };
-                let (pw, ph) = image.size();
+                let (mut pw, mut ph) = image.size();
+                if turn >= 5 {
+                    std::mem::swap(&mut pw, &mut ph);
+                }
                 if pw == 0 || ph == 0 {
                     continue;
                 }
@@ -915,6 +957,7 @@ pub fn to_pdf(doc: &Document, title: &str, blobs: &dyn BlobResolver) -> Result<V
                     };
                 w.ops.push(Op::Image {
                     image,
+                    turn,
                     x,
                     y: w.y,
                     w: iw,
@@ -997,6 +1040,42 @@ mod tests {
     use super::*;
     use crate::export::NoBlobs;
     use crate::model::Table;
+
+    #[test]
+    fn a_turned_picture_fills_its_box_upright() {
+        let at = |turn, u: f32, v: f32| {
+            let [sx, ky, kx, sy, tx, ty] = turned(turn, 10., 20., 30., 40.);
+            (sx * u + kx * v + tx, ky * u + sy * v + ty)
+        };
+        let (left, top, right, bottom) = (10., 20., 40., 60.);
+        // Where the top left corner of what is stored is shown, and the one to its right.
+        assert_eq!((at(1, 0., 0.), at(1, 1., 0.)), ((left, top), (right, top)));
+        assert_eq!((at(2, 0., 0.), at(2, 1., 0.)), ((right, top), (left, top)));
+        assert_eq!(
+            (at(3, 0., 0.), at(3, 1., 0.)),
+            ((right, bottom), (left, bottom))
+        );
+        assert_eq!(
+            (at(4, 0., 0.), at(4, 1., 0.)),
+            ((left, bottom), (right, bottom))
+        );
+        assert_eq!(
+            (at(5, 0., 0.), at(5, 1., 0.)),
+            ((left, top), (left, bottom))
+        );
+        assert_eq!(
+            (at(6, 0., 0.), at(6, 1., 0.)),
+            ((right, top), (right, bottom))
+        );
+        assert_eq!(
+            (at(7, 0., 0.), at(7, 1., 0.)),
+            ((right, bottom), (right, top))
+        );
+        assert_eq!(
+            (at(8, 0., 0.), at(8, 1., 0.)),
+            ((left, bottom), (left, top))
+        );
+    }
 
     #[test]
     fn renders_cjk_and_rtl_text() {

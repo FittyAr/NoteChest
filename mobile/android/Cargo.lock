@@ -5900,6 +5900,7 @@ version = "2.1.0"
 dependencies = [
  "base64 0.23.1",
  "harfrust 0.16.2",
+ "image",
  "krilla",
  "notechest-core",
  "pulldown-cmark",
