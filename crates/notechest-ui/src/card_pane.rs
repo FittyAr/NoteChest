@@ -19,7 +19,7 @@ use notechest_core::{BlobRef, Card, CardAccess, CardId, LockMode, Tag, TagId, ma
 use notechest_crypto::CardKey;
 use notechest_db::ContentUpdate;
 use notechest_doc::Document;
-use notechest_editor::touch::{self, Fit as _};
+use notechest_editor::touch::{self, Fit as _, ListMenu as _};
 use notechest_editor::{EditorEvent, EditorToolbar, RichEditor};
 use notechest_i18n::{t, t_args};
 use notechest_sync::Seen;
@@ -1525,7 +1525,7 @@ impl CardPane {
             .ghost()
             .fit()
             .tooltip(t("card.tags"))
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu("tags", move |mut menu, _, _| {
                 for tag in &all {
                     let pane = pane.clone();
                     let id = tag.id;

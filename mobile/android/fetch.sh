@@ -11,7 +11,8 @@ git -C "$dir" checkout -qf "$rev"
 # system bar and keyboard insets, both system bars legible on any background, showing the keyboard
 # on request, typing on hardware keyboards, and telling the keyboard the text around the caret and
 # what each input wants from it, so that passwords are neither suggested nor learned.
-# Also the system fonts for Arabic, Bengali, Devanagari, Hebrew and Thai, whatever they are called.
+# Also the system fonts for Arabic, Bengali, Devanagari, Hebrew and Thai, whatever they are called,
+# and a touch that stops a moving list is not a tap on what happens to be under it.
 git -C "$dir" apply ../../patches/gpui-mobile.patch
 host="$dir/example/android/gradle/app/src/main"
 mkdir -p project/app/src/main/assets/fonts project/app/src/main/java/dev/gpui/mobile

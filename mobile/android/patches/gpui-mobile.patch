@@ -1227,7 +1227,7 @@ index 9fb7639..c40d74b 100644
      fn legacy_inputs_receive_commits_and_backspace_sentinels() {
          let mut received = Vec::new();
 diff --git a/src/android/window.rs b/src/android/window.rs
-index b602f37..cedcdba 100644
+index b602f37..56911ce 100644
 --- a/src/android/window.rs
 +++ b/src/android/window.rs
 @@ -55,6 +55,16 @@ use std::sync::{Arc, OnceLock};
@@ -1266,7 +1266,15 @@ index b602f37..cedcdba 100644
      /// Current appearance.
      appearance: WindowAppearance,
  
-@@ -373,6 +386,7 @@ struct WindowState {
+@@ -368,11 +381,15 @@ struct WindowState {
+     /// recycled allocation.
+     surface_window_addr: usize,
+ 
++    /// Whether what it shows moves.
++    motion: crate::fling_guard::Motion,
++
+     // ── callbacks ─────────────────────────────────────────────────────────
+     request_frame_callback: Option<RequestFrameCallback>,
      touch_callback: Option<TouchCallback>,
      key_callback: Option<KeyCallback>,
      resize_callback: Option<ResizeCallback>,
@@ -1274,7 +1282,7 @@ index b602f37..cedcdba 100644
      close_callback: Option<CloseCallback>,
      appearance_callback: Option<AppearanceCallback>,
      active_status_callback: Option<ActiveStatusCallback>,
-@@ -474,6 +488,7 @@ impl AndroidWindow {
+@@ -474,14 +491,17 @@ impl AndroidWindow {
              height,
              scale_factor,
              safe_area_insets: SafeAreaInsets::default(),
@@ -1282,7 +1290,9 @@ index b602f37..cedcdba 100644
              appearance: WindowAppearance::Light,
              is_active: true,
              transparent,
-@@ -482,6 +497,7 @@ impl AndroidWindow {
+             surface_window_addr,
++            motion: Default::default(),
+             request_frame_callback: None,
              touch_callback: None,
              key_callback: None,
              resize_callback: None,
@@ -1290,7 +1300,7 @@ index b602f37..cedcdba 100644
              close_callback: None,
              appearance_callback: None,
              active_status_callback: None,
-@@ -510,6 +526,7 @@ impl AndroidWindow {
+@@ -510,14 +530,17 @@ impl AndroidWindow {
              height,
              scale_factor,
              safe_area_insets: SafeAreaInsets::default(),
@@ -1298,7 +1308,9 @@ index b602f37..cedcdba 100644
              appearance: WindowAppearance::Light,
              is_active: false,
              transparent: false,
-@@ -518,6 +535,7 @@ impl AndroidWindow {
+             surface_window_addr: 0,
++            motion: Default::default(),
+             request_frame_callback: None,
              touch_callback: None,
              key_callback: None,
              resize_callback: None,
@@ -1306,7 +1318,20 @@ index b602f37..cedcdba 100644
              close_callback: None,
              appearance_callback: None,
              active_status_callback: None,
-@@ -1122,6 +1140,46 @@ impl AndroidWindow {
+@@ -848,6 +871,12 @@ impl AndroidWindow {
+         // Put the renderer back.
+         let mut state = self.state.lock();
+         state.renderer = Some(renderer);
++        state.motion.see(scene);
++    }
++
++    /// When something in the window last changed places.
++    pub fn last_motion(&self) -> Option<std::time::Instant> {
++        self.state.lock().motion.last()
+     }
+ 
+     /// Invoke the `request_frame_callback` if one is registered.
+@@ -1122,6 +1151,46 @@ impl AndroidWindow {
          state.safe_area_insets = insets;
      }
  
@@ -1353,7 +1378,7 @@ index b602f37..cedcdba 100644
      // ── state queries ─────────────────────────────────────────────────────────
  
      /// Whether the window currently has an active wgpu surface.
-@@ -1337,7 +1395,7 @@ impl AndroidWindow {
+@@ -1337,7 +1406,7 @@ impl AndroidWindow {
          config: WgpuSurfaceConfig,
          backends: wgpu::Backends,
      ) -> std::result::Result<WgpuRenderer, FreshRendererError> {
@@ -1362,7 +1387,7 @@ index b602f37..cedcdba 100644
              backend: wgpu::Backend::Noop,
              error,
          })?;
-@@ -1383,6 +1441,7 @@ impl AndroidWindow {
+@@ -1383,6 +1452,7 @@ impl AndroidWindow {
      fn create_context(
          raw: &RawAndroidWindow,
          backends: wgpu::Backends,
@@ -1370,7 +1395,7 @@ index b602f37..cedcdba 100644
      ) -> Result<gpui_wgpu::WgpuContext> {
          let instance = wgpu::Instance::new(wgpu::InstanceDescriptor {
              backends,
-@@ -1402,7 +1461,7 @@ impl AndroidWindow {
+@@ -1402,7 +1472,7 @@ impl AndroidWindow {
          // releases the window before the renderer creates its own surface.
          let surface = unsafe { instance.create_surface_unsafe(target) }
              .context("failed to create a probe surface")?;
@@ -1379,7 +1404,7 @@ index b602f37..cedcdba 100644
      }
  }
  
-@@ -1569,13 +1628,37 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1569,13 +1639,37 @@ impl PlatformWindow for AndroidPlatformWindow {
          self.input_handler.borrow_mut().take()
      }
  
@@ -1418,7 +1443,7 @@ index b602f37..cedcdba 100644
          }
      }
  
-@@ -1655,6 +1738,7 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1655,6 +1749,7 @@ impl PlatformWindow for AndroidPlatformWindow {
          let mut callback = callback;
          let callback: Box<dyn FnMut(RequestFrameOptions)> = Box::new(move |options| {
              super::text_input::drain(&input_handler, &mut **input_callback.lock());
@@ -1426,7 +1451,7 @@ index b602f37..cedcdba 100644
              callback(options);
          });
          // PlatformWindow gives us Box<dyn FnMut(...)> (not Send).
-@@ -1722,7 +1806,32 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1722,7 +1817,32 @@ impl PlatformWindow for AndroidPlatformWindow {
                          gpui::TouchPhase::Cancelled => tap_start = None,
                      }
                  }
@@ -1460,7 +1485,16 @@ index b602f37..cedcdba 100644
              });
          // Bridge AndroidWindow touch/key callbacks → gpui::PlatformInput.
          //
-@@ -1828,10 +1937,12 @@ impl PlatformWindow for AndroidPlatformWindow {
+@@ -1780,7 +1900,7 @@ impl PlatformWindow for AndroidPlatformWindow {
+                     force: None,
+                 };
+                 let mut cb = cb.lock();
+-                fling_guard.relay(event, &mut next_touch_id, |event| {
++                fling_guard.relay(event, window.last_motion(), &mut next_touch_id, |event| {
+                     cb(gpui::PlatformInput::Touch(event));
+                 });
+                 if matches!(phase, gpui::TouchPhase::Ended | gpui::TouchPhase::Cancelled) {
+@@ -1828,10 +1948,12 @@ impl PlatformWindow for AndroidPlatformWindow {
                  };
  
                  let event = if key_event.action == AKEY_EVENT_ACTION_DOWN {
@@ -1474,3 +1508,290 @@ index b602f37..cedcdba 100644
                      })
                  } else if key_event.action == AKEY_EVENT_ACTION_UP {
                      gpui::PlatformInput::KeyUp(gpui::KeyUpEvent { keystroke })
+diff --git a/src/fling_guard.rs b/src/fling_guard.rs
+index c0ee4e6..9dd7428 100644
+--- a/src/fling_guard.rs
++++ b/src/fling_guard.rs
+@@ -27,18 +27,25 @@
+ //!
+ //! The recognizer's momentum is not visible from the platform, so the guard
+ //! estimates it: momentum can only follow the release of a contact that
+-//! panned, and no fling in either physics outlives [`MOMENTUM_WINDOW`]. What
+-//! the guard cannot restore is the catching contact's no-tap rule: a contact
+-//! that stops a fling and lifts without moving is an ordinary tap here.
++//! panned, and no fling in either physics outlives [`MOMENTUM_WINDOW`].
++//!
++//! A contact that stops content which visibly moves must not be a tap: what
++//! is under the finger is not what the user aimed at. The recognizer has that
++//! rule, so the guard leaves such a contact alone. It takes a fling for
++//! visible while it is faster than [`VISIBLE_SPEED`] and what the window shows
++//! keeps changing places ([`Motion`]): one that ran into the end of its content
++//! moves nothing, and there a tap is a tap. That the window draws says little:
++//! a scrollbar that fades out draws for seconds over content that is still.
+ //!
+ //! Main thread only, like everything in GPUI.
+ 
+ use std::{
+-    collections::HashMap,
++    collections::{HashMap, VecDeque},
++    hash::{DefaultHasher, Hasher as _},
+     time::{Duration, Instant},
+ };
+ 
+-use gpui::{px, Pixels, Point, TouchEvent, TouchId, TouchPhase};
++use gpui::{px, Pixels, Point, ScaledPixels, Scene, TouchEvent, TouchId, TouchPhase};
+ 
+ /// Longer than any fling the recognizer runs: iOS physics coasts ~3.4 s from
+ /// its 8000 px/s cap to a stop; Android's spline is shorter.
+@@ -48,6 +55,65 @@ const MOMENTUM_WINDOW: Duration = Duration::from_secs(4);
+ /// have flung on release; one that did not was a tap or a long press.
+ const PAN_SLOP: Pixels = px(8.);
+ 
++/// Logical pixels per second under which the content is as good as still.
++const VISIBLE_SPEED: f32 = 100.;
++
++/// Content that changed places within this time is moving: a few frames, also
++/// slow ones.
++const MOVING: Duration = Duration::from_millis(100);
++
++/// How far back the speed of a release is measured.
++const SPEED_WINDOW: Duration = Duration::from_millis(80);
++
++/// How long a fling released at `speed` goes on faster than [`VISIBLE_SPEED`],
++/// after Android's spline: `ln(0.78) / ln(0.9)`, friction 0.015, 160 dpi.
++fn visible_for(speed: f32) -> Duration {
++    const RATE: f32 = 2.358_2;
++    if speed <= VISIBLE_SPEED {
++        return Duration::ZERO;
++    }
++    let physical = 9.806_65 * 39.37 * 160. * 0.84;
++    let total = (0.35 * speed / (0.015 * physical)).powf(1. / (RATE - 1.));
++    let part = 1. - (VISIBLE_SPEED / speed).powf(1. / (RATE - 1.));
++    Duration::from_secs_f32(total * part)
++}
++
++/// Tells when what a window shows changes places, from the scenes it draws:
++/// the glyphs, icons and pictures, and where they are.
++#[derive(Default)]
++pub(crate) struct Motion {
++    places: u64,
++    last: Option<Instant>,
++}
++
++impl Motion {
++    /// Looks at a scene that is being drawn.
++    pub(crate) fn see(&mut self, scene: &Scene) {
++        let glyphs = scene.monochrome_sprites.iter().map(|s| s.bounds.origin);
++        let smooth = scene.subpixel_sprites.iter().map(|s| s.bounds.origin);
++        let pictures = scene.polychrome_sprites.iter().map(|s| s.bounds.origin);
++        self.see_places(glyphs.chain(smooth).chain(pictures), Instant::now());
++    }
++
++    fn see_places(&mut self, places: impl Iterator<Item = Point<ScaledPixels>>, now: Instant) {
++        let mut hasher = DefaultHasher::new();
++        for place in places {
++            hasher.write_u32(place.x.as_f32().to_bits());
++            hasher.write_u32(place.y.as_f32().to_bits());
++        }
++        let places = hasher.finish();
++        if places != self.places {
++            self.places = places;
++            self.last = Some(now);
++        }
++    }
++
++    /// When something last changed places.
++    pub(crate) fn last(&self) -> Option<Instant> {
++        self.last
++    }
++}
++
+ /// Relays raw contacts to GPUI, disarming a possible fling before a contact
+ /// that would otherwise catch it. `next_id` allocates synthetic contact IDs
+ /// from the same sequence as the platform's real ones.
+@@ -56,10 +122,14 @@ pub(crate) struct FlingGuard {
+     contacts: HashMap<TouchId, Contact>,
+     /// Momentum may be running until this instant.
+     momentum_until: Option<Instant>,
++    /// Until when that momentum is fast enough to be seen.
++    visible_until: Option<Instant>,
+ }
+ 
+ struct Contact {
+     start: Point<Pixels>,
++    /// Where it was lately, to tell how fast it is released.
++    recent: VecDeque<(Instant, Point<Pixels>)>,
+     panned: bool,
+ }
+ 
+@@ -68,30 +138,36 @@ impl FlingGuard {
+         Self {
+             contacts: HashMap::new(),
+             momentum_until: None,
++            visible_until: None,
+         }
+     }
+ 
+     /// Relays `event`, preceded by a synthetic contact when it begins while
+-    /// momentum may still be running.
++    /// momentum may still be running. `last_motion` is when
++    /// what the window shows last changed places ([`Motion::last`]).
+     pub(crate) fn relay(
+         &mut self,
+         event: TouchEvent,
++        last_motion: Option<Instant>,
+         next_id: impl FnOnce() -> TouchId,
+         mut emit: impl FnMut(TouchEvent),
+     ) {
+-        self.relay_at(event, Instant::now(), next_id, &mut emit);
++        self.relay_at(event, Instant::now(), last_motion, next_id, &mut emit);
+     }
+ 
+     fn relay_at(
+         &mut self,
+         event: TouchEvent,
+         now: Instant,
++        last_motion: Option<Instant>,
+         next_id: impl FnOnce() -> TouchId,
+         emit: &mut impl FnMut(TouchEvent),
+     ) {
+         match event.phase {
+             TouchPhase::Started => {
+-                if self.momentum_until.take().is_some_and(|until| now < until) {
++                let moves = self.visible_until.take().is_some_and(|until| now < until)
++                    && last_motion.is_some_and(|at| now.saturating_duration_since(at) < MOVING);
++                if self.momentum_until.take().is_some_and(|until| now < until) && !moves {
+                     let id = next_id();
+                     for phase in [TouchPhase::Started, TouchPhase::Cancelled] {
+                         emit(TouchEvent {
+@@ -107,12 +183,19 @@ impl FlingGuard {
+                     event.id,
+                     Contact {
+                         start: event.position,
++                        recent: VecDeque::from([(now, event.position)]),
+                         panned: false,
+                     },
+                 );
+             }
+             TouchPhase::Moved => {
+                 if let Some(contact) = self.contacts.get_mut(&event.id) {
++                    contact.recent.push_back((now, event.position));
++                    while contact.recent.len() > 2
++                        && now.saturating_duration_since(contact.recent[0].0) > SPEED_WINDOW
++                    {
++                        contact.recent.pop_front();
++                    }
+                     if !contact.panned {
+                         let travelled = event.position - contact.start;
+                         contact.panned = travelled.magnitude() > f64::from(PAN_SLOP);
+@@ -120,12 +203,13 @@ impl FlingGuard {
+                 }
+             }
+             TouchPhase::Ended => {
+-                if self
+-                    .contacts
+-                    .remove(&event.id)
+-                    .is_some_and(|contact| contact.panned)
+-                {
++                if let Some(contact) = self.contacts.remove(&event.id).filter(|c| c.panned) {
+                     self.momentum_until = Some(now + MOMENTUM_WINDOW);
++                    let speed = contact.recent.front().map_or(0., |(at, from)| {
++                        let time = now.saturating_duration_since(*at).as_secs_f32().max(0.001);
++                        (event.position - *from).magnitude() as f32 / time
++                    });
++                    self.visible_until = Some(now + visible_for(speed.min(8000.)));
+                 }
+             }
+             // A cancelled pan never flings.
+@@ -158,6 +242,16 @@ mod tests {
+         guard: &mut FlingGuard,
+         now: Instant,
+         events: impl IntoIterator<Item = TouchEvent>,
++    ) -> Vec<(u64, TouchPhase, Point<Pixels>)> {
++        relay_moving(guard, now, None, events)
++    }
++
++    /// The same in a window whose content last moved at `last_motion`.
++    fn relay_moving(
++        guard: &mut FlingGuard,
++        now: Instant,
++        last_motion: Option<Instant>,
++        events: impl IntoIterator<Item = TouchEvent>,
+     ) -> Vec<(u64, TouchPhase, Point<Pixels>)> {
+         let mut out = Vec::new();
+         let mut next_id = 100;
+@@ -165,6 +259,7 @@ mod tests {
+             guard.relay_at(
+                 event,
+                 now,
++                last_motion,
+                 || {
+                     next_id += 1;
+                     TouchId(next_id)
+@@ -210,6 +305,45 @@ mod tests {
+         );
+     }
+ 
++    #[test]
++    fn a_contact_on_moving_content_is_left_to_the_recognizer() {
++        let ms = Duration::from_millis;
++        // How many events reach GPUI for a touch `after` a fast release, in a
++        // window whose content moved `moved` before it.
++        let events = |after: u64, moved: u64| {
++            let mut guard = FlingGuard::new();
++            let start = Instant::now();
++            for (at, phase, y) in [
++                (0, TouchPhase::Started, 400.),
++                (20, TouchPhase::Moved, 360.),
++                (40, TouchPhase::Moved, 320.),
++                (50, TouchPhase::Ended, 300.),
++            ] {
++                relay_all(&mut guard, start + ms(at), [touch(1, phase, 50., y)]);
++            }
++            let now = start + ms(50 + after);
++            let next = [touch(2, TouchPhase::Started, 50., 300.)];
++            relay_moving(&mut guard, now, Some(now - ms(moved)), next).len()
++        };
++        assert_eq!(events(200, 10), 1, "it moves: the touch only stops it");
++        assert_eq!(events(200, 150), 3, "at the end of the list: a tap");
++        assert_eq!(events(2500, 10), 3, "almost still: a tap");
++    }
++
++    #[test]
++    fn drawing_the_same_places_again_is_no_motion() {
++        let at = |y: f32| [point(ScaledPixels::from(5.), ScaledPixels::from(y))].into_iter();
++        let start = Instant::now();
++        let later = |ms| start + Duration::from_millis(ms);
++        let mut motion = Motion::default();
++        motion.see_places(at(10.), later(0));
++        motion.see_places(at(30.), later(16));
++        motion.see_places(at(30.), later(32));
++        assert_eq!(motion.last(), Some(later(16)));
++        motion.see_places(at(31.), later(48));
++        assert_eq!(motion.last(), Some(later(48)));
++    }
++
+     #[test]
+     fn the_guard_is_armed_once_per_release() {
+         let mut guard = FlingGuard::new();
+@@ -366,6 +500,7 @@ mod tests {
+                 if guarded {
+                     guard.relay(
+                         event,
++                        None,
+                         || {
+                             next_id += 1;
+                             TouchId(next_id)
+diff --git a/src/ios/window.rs b/src/ios/window.rs
+index 9070e1c..38275c1 100644
+--- a/src/ios/window.rs
++++ b/src/ios/window.rs
+@@ -946,6 +946,8 @@ impl IosWindow {
+             };
+             self.fling_guard.borrow_mut().relay(
+                 event,
++                // Not known here: every touch is taken for a tap.
++                None,
+                 || self.next_touch_id(),
+                 |event| {
+                     callback(PlatformInput::Touch(event));

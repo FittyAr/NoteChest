@@ -18,7 +18,6 @@ use std::time::Duration;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::text::TextView;
 use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -30,7 +29,7 @@ use gpui_kit::{
 use notechest_agent::Scope;
 use notechest_ai::{AgentEvent, Message, ProviderConfig, ToolSpec};
 use notechest_core::{CardId, LockMode, mask_title};
-use notechest_editor::touch::{self, Fit as _};
+use notechest_editor::touch::{self, Fit as _, ListMenu as _};
 use notechest_editor::{EditorEvent, RichEditor};
 use notechest_i18n::{t, t_args};
 
@@ -620,7 +619,7 @@ impl Render for ChatPanel {
             .ghost()
             .label(active.as_ref().map(|p| p.name.clone()).unwrap_or_default())
             .dropdown_caret(all.len() > 1)
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu("chat-provider", move |mut menu, _, _| {
                 for p in &all {
                     let id = p.id.clone();
                     menu = menu.item(

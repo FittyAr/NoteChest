@@ -13,7 +13,7 @@ use gpui_kit::{
 };
 use notechest_core::{AppSettings, AuthMode, LockMode, NewCard, UserSettings};
 use notechest_db::Database;
-use notechest_editor::touch::{self, Fit as _};
+use notechest_editor::touch::{self, Fit as _, ListMenu as _};
 use notechest_i18n::{t, t_args};
 
 use crate::existing_db::{Found, UseMode};
@@ -604,7 +604,6 @@ impl Wizard {
     /// Language menu on the first screen, so the rest of the setup is in the user's
     /// language. Names are shown in their own language.
     fn render_language_picker(&self, cx: &Context<Self>) -> impl IntoElement {
-        use gpui_kit::component::menu::DropdownMenu as _;
         let current = self.language.clone();
         let view = cx.entity().downgrade();
         h_flex()
@@ -621,7 +620,7 @@ impl Wizard {
                     .outline()
                     .label(crate::settings::language_label(&current))
                     .dropdown_caret(true)
-                    .dropdown_menu(move |mut menu, _, _| {
+                    .list_menu("wizard-language", move |mut menu, _, _| {
                         for code in crate::settings::languages() {
                             let view = view.clone();
                             let name = crate::settings::language_label(&code);

@@ -10,7 +10,6 @@ use gpui_kit::assets::IconName;
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::InputState;
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
@@ -22,7 +21,7 @@ use gpui_kit::{
 };
 use notechest_ai::{ApiKind, CUSTOM_PRESET_ID, PRESETS, Preset, ProviderConfig};
 use notechest_core::{ActivityEntry, ApiKey, AuthMode, UserId};
-use notechest_editor::touch::{self, Fit as _};
+use notechest_editor::touch::{self, Fit as _, ListMenu as _};
 use notechest_i18n::{t, t_args};
 
 use crate::mcp_host::{McpServer, Status};
@@ -818,7 +817,7 @@ impl AiSettings {
             .outline()
             .label(kind.display_name())
             .dropdown_caret(true)
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu("api-kind", move |mut menu, _, _| {
                 for k in ApiKind::ALL {
                     let view = view.clone();
                     menu = menu.item(touch::item(k.display_name()).checked(k == kind).on_click(
@@ -845,7 +844,7 @@ impl AiSettings {
             .outline()
             .label(t("ai.provider.pick_model"))
             .dropdown_caret(true)
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu("model-pick", move |mut menu, _, _| {
                 for m in &models {
                     let view = view.clone();
                     let m = m.clone();
