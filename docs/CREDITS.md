@@ -7,9 +7,9 @@ its license ships with each release as `THIRD_PARTY_LICENSES.html` (`cargo about
 
 | Project | Use in NoteChest | License |
 |---------|-----------------|---------|
-| [GPUI](https://github.com/zed-industries/zed/tree/main/crates/gpui) by Zed Industries | GPU-accelerated UI framework | Apache-2.0 |
-| [gpui-kit / gpui-component](https://github.com/longbridge/gpui-component) by Longbridge | UI components, themes, icons | Apache-2.0 |
-| [gpui-mobile](https://github.com/longbridge/gpui-mobile) by Longbridge, fork of itsbalamurali's | Android backend for GPUI, patched; only in `mobile/android` | Apache-2.0 |
+| [GPUI](https://github.com/zed-industries/gpui) by Zed Industries | GPU-accelerated UI framework | Apache-2.0 |
+| [gpui-kit / gpui-component](https://github.com/longbridge/gpui-kit) by Longbridge | UI components, themes, icons | Apache-2.0 |
+| [gpui-mobile](https://github.com/longbridge/gpui-mobile) by Longbridge, fork of itsbalamurali's | Android backend for GPUI, patched (with the Android part of its [pull request 66](https://github.com/longbridge/gpui-mobile/pull/66), for GPUI 0.3.0); only in `mobile/android` | Apache-2.0 |
 | [Diesel](https://diesel.rs) | ORM and migrations | MIT OR Apache-2.0 |
 | [SQLite](https://sqlite.org) (via `libsqlite3-sys`) | Embedded database and FTS5 search | Public domain |
 | [RustCrypto](https://github.com/RustCrypto) (`argon2`, `chacha20poly1305`) | Password hashing and encryption | MIT OR Apache-2.0 |
