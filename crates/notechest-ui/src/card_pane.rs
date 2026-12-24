@@ -5,10 +5,10 @@ use std::time::Duration;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::notification::Notification;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, EventEmitter, Focusable as _,
@@ -19,10 +19,13 @@ use notechest_core::{BlobRef, Card, CardAccess, CardId, LockMode, Tag, TagId, ma
 use notechest_crypto::CardKey;
 use notechest_db::ContentUpdate;
 use notechest_doc::Document;
+use notechest_editor::touch::{self, Fit as _};
 use notechest_editor::{EditorEvent, EditorToolbar, RichEditor};
 use notechest_i18n::{t, t_args};
+use notechest_sync::Seen;
 use zeroize::Zeroizing;
 
+use crate::biometric::{self, Need, Refusal};
 use crate::lock_picker::{lock_choices, lock_label, lock_menu};
 use crate::state::{AppState, DbBlobs, Latch, SnapshotWriter, run_db};
 use crate::widgets::{error, format_date};
@@ -32,6 +35,19 @@ const SAVE_DEBOUNCE: Duration = Duration::from_millis(700);
 /// Minimum time between two history snapshots of a card.
 const SNAPSHOT_EVERY_MS: i64 = 5 * 60 * 1000;
 
+/// Why a card was not unlocked.
+enum UnlockError {
+    /// The password kept for this user (by id) is not the right one any more.
+    Stale(Option<String>),
+    Other(anyhow::Error),
+}
+
+impl From<anyhow::Error> for UnlockError {
+    fn from(e: anyhow::Error) -> Self {
+        Self::Other(e)
+    }
+}
+
 pub enum CardPaneEvent {
     /// The card's title, content or flags changed and were saved.
     Saved,
@@ -40,6 +56,8 @@ pub enum CardPaneEvent {
     SaveFailed(String),
     /// The card moved to or out of the recycle bin, or was purged.
     ListChanged,
+    /// The save found the card with another protection, set on another device.
+    Replaced(CardId),
 }
 
 /// What the pane is showing.
@@ -70,6 +88,8 @@ pub struct CardPane {
     unlock: Entity<InputState>,
     unlock_error: Option<SharedString>,
     unlocking: bool,
+    /// The system waits for a finger or a face.
+    asking: bool,
     /// Key of the open encrypted card, needed to re-encrypt on save.
     card_key: Option<CardKey>,
     /// Lock password just entered to encrypt the card (used once, then dropped).
@@ -93,6 +113,9 @@ pub struct CardPane {
     confirmed_ticket: u64,
     /// Orders the background writes of this pane's cards.
     writer: Arc<SnapshotWriter<CardId>>,
+    /// What the database had when the document was shown or last saved, to notice that a
+    /// sync round replaced it. Shared with the running saves, which go one after another.
+    seen: Arc<parking_lot::Mutex<Option<Seen>>>,
     save_task: Option<Task<()>>,
     relock_task: Option<Task<()>>,
     /// Loads the spelling dictionary; replaced when the settings change again.
@@ -151,6 +174,7 @@ impl CardPane {
         let title = cx.new(|cx| {
             let mut e = RichEditor::new(Document::default(), cx);
             e.set_single_line(true);
+            e.set_accessible_name(t("sort.title_asc"));
             e.set_strong(true, cx);
             e.set_font_size(px(20.), cx);
             e.set_placeholder(Some(notechest_i18n::t_raw("card.untitled")));
@@ -197,6 +221,7 @@ impl CardPane {
             unlock,
             unlock_error: None,
             unlocking: false,
+            asking: false,
             card_key: None,
             pending_password: None,
             card_access: CardAccess::Owner,
@@ -210,6 +235,7 @@ impl CardPane {
             pending: Vec::new(),
             confirmed_ticket: 0,
             writer: Arc::default(),
+            seen: Arc::default(),
             save_task: None,
             relock_task: None,
             suppress_title_event: false,
@@ -260,6 +286,17 @@ impl CardPane {
         if card.rev <= current.rev || self.has_unsaved_changes(cx) || self.lock_change.is_some() {
             return;
         }
+        let same_text = card.title == current.title
+            && card.content == current.content
+            && card.encrypted == current.encrypted
+            && card.lock_mode == current.lock_mode
+            && card.is_deleted() == current.is_deleted();
+        if same_text {
+            // Only flags or tags: leave the editor and its cursor alone.
+            self.card = Some(card);
+            cx.notify();
+            return;
+        }
         if card.lock_mode == current.lock_mode && card.lock_mode.hides_content() {
             // Keep the unlocked state; only the encrypted payload changed.
             if self.access == Access::Open
@@ -276,15 +313,22 @@ impl CardPane {
                     anyhow::Ok(Document::from_json(&json)?)
                 });
                 cx.spawn_in(window, async move |this, cx| {
-                    if let Ok(doc) = task.await {
-                        let _ = this.update_in(cx, |this, window, cx| {
-                            let title = card.title.clone();
-                            this.card = Some(card);
-                            this.set_title(&title, window, cx);
-                            this.set_editor_doc(doc, !this.editable(), cx);
-                            cx.notify();
-                        });
-                    }
+                    let doc = task.await;
+                    let _ = this.update_in(cx, |this, window, cx| {
+                        if this.card_id() != Some(id) || this.has_unsaved_changes(cx) {
+                            return;
+                        }
+                        let Ok(doc) = doc else {
+                            // Encrypted again on another device, with another key.
+                            this.open(Some(card), access, window, cx);
+                            return;
+                        };
+                        let title = card.title.clone();
+                        this.card = Some(card);
+                        this.set_title(&title, window, cx);
+                        this.set_editor_doc(doc, !this.editable(), cx);
+                        cx.notify();
+                    });
                 })
                 .detach();
             } else if self.access == Access::Open && card.lock_mode == LockMode::Private {
@@ -391,8 +435,11 @@ impl CardPane {
         match self.access {
             Access::Locked => {
                 self.set_editor_doc(Document::default(), true, cx);
-                let focus = self.unlock.focus_handle(cx);
-                focus.focus(window, cx);
+                // On a phone the card may only be the target of a menu: no keyboard unasked.
+                if !touch::PHONE {
+                    let focus = self.unlock.focus_handle(cx);
+                    focus.focus(window, cx);
+                }
             }
             _ => {
                 let doc = match Document::from_json(&card.content) {
@@ -409,6 +456,11 @@ impl CardPane {
             }
         }
         cx.notify();
+    }
+
+    /// Start typing in the title.
+    pub fn focus_title(&self, window: &mut Window, cx: &mut Context<Self>) {
+        self.title.focus_handle(cx).focus(window, cx);
     }
 
     fn set_title(&mut self, title: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -435,7 +487,13 @@ impl CardPane {
             e.set_read_only(read_only, cx);
         });
         self.doc_epoch += 1;
+        self.look_again();
         self.saved_revision = self.editor.read(cx).revision();
+    }
+
+    /// The cached card is what the database has now.
+    fn look_again(&mut self) {
+        self.seen = Arc::new(parking_lot::Mutex::new(self.card.as_ref().map(Seen::of)));
     }
 
     fn on_editor_event(
@@ -563,6 +621,8 @@ impl CardPane {
         let revision = self.editor.read(cx).revision();
         let (epoch, title_gen) = (self.doc_epoch, self.title_gen);
         let key = self.card_key.clone();
+        let engine = crate::sync::engine_for(cx, card.owner_id);
+        let seen = self.seen.clone();
         let keep = AppState::user_settings(cx).max_revisions;
         let db = AppState::db(cx);
         let writer = self.writer.clone();
@@ -580,6 +640,9 @@ impl CardPane {
         });
         let write = move || {
             let json = doc.to_json();
+            // The card may have stopped being encrypted on another device.
+            let encrypted =
+                encrypted && (engine.is_none() || db.card(id)?.lock_mode == LockMode::Encrypted);
             let update = if encrypted {
                 let key = key.ok_or_else(|| anyhow::anyhow!(t("card.not_unlocked")))?;
                 let payload =
@@ -599,7 +662,15 @@ impl CardPane {
                     blob_ids: doc.blob_ids(),
                 }
             };
-            anyhow::Ok(db.update_card_content(&actor, id, update, keep, SNAPSHOT_EVERY_MS)?)
+            let mut seen = seen.lock();
+            let saved = match (engine, seen.as_ref()) {
+                (Some(engine), Some(before)) => engine
+                    .save_card(&actor, id, before, update, keep, SNAPSHOT_EVERY_MS)
+                    .map_err(|e| anyhow::anyhow!(notechest_devices::describe(&e)))?,
+                _ => db.update_card_content(&actor, id, update, keep, SNAPSHOT_EVERY_MS)?,
+            };
+            *seen = Some(Seen::of(&saved));
+            anyhow::Ok(saved)
         };
         let task = cx.background_spawn(async move {
             // Skipped (`None`) when a newer snapshot of the card was already written.
@@ -630,6 +701,14 @@ impl CardPane {
                     None => confirm(this),
                     Some(Ok(saved)) => {
                         confirm(this);
+                        let replaced = this
+                            .card
+                            .as_ref()
+                            .is_some_and(|c| c.id == saved.id && c.lock_mode != saved.lock_mode);
+                        if replaced && this.lock_change.is_none() {
+                            cx.emit(CardPaneEvent::Replaced(saved.id));
+                            return;
+                        }
                         if let Some(card) = this
                             .card
                             .as_mut()
@@ -641,6 +720,7 @@ impl CardPane {
                             card.updated_by = saved.updated_by;
                             card.rev = saved.rev;
                             this.updated_by = None;
+                            card.encrypted = saved.encrypted;
                             if saved.lock_mode != LockMode::Encrypted {
                                 card.content = saved.content;
                                 card.plain_text = saved.plain_text;
@@ -664,14 +744,57 @@ impl CardPane {
     // Protection
     // ---------------------------------------------------------------------
 
+    /// Unlock the card with a fingerprint or a face.
+    fn ask_biometric(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let Some(id) = AppState::session(cx).map(|s| s.user.id.to_string()) else {
+            return;
+        };
+        if self.unlocking || self.asking {
+            return;
+        }
+        let card = self.card_id();
+        self.asking = true;
+        self.unlock_error = None;
+        cx.notify();
+        let task = biometric::ask(id.clone(), Need::Cards, cx);
+        cx.spawn_in(window, async move |this, cx| {
+            let result = task.await;
+            let _ = this.update_in(cx, |this, window, cx| {
+                this.asking = false;
+                // The user may be looking at another card by now.
+                if this.card_id() == card {
+                    match result {
+                        Ok(password) => this.unlock_with(password, Some(id), window, cx),
+                        Err(e) => {
+                            this.unlock_error = biometric::refused(&id, &e, cx).map(Into::into);
+                        }
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
+    }
+
     fn try_unlock(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let password = Zeroizing::new(self.unlock.read(cx).value().to_string());
+        self.unlock_with(password, None, window, cx);
+    }
+
+    /// `biometric` is the id of the user the password was kept for, if the system gave it back.
+    fn unlock_with(
+        &mut self,
+        password: Zeroizing<String>,
+        biometric: Option<String>,
+        window: &mut Window,
+        cx: &mut Context<Self>,
+    ) {
         let Some(card) = self.card.clone() else {
             return;
         };
         if self.access != Access::Locked || self.unlocking {
             return;
         }
-        let password = Zeroizing::new(self.unlock.read(cx).value().to_string());
         let Some(user) = AppState::session(cx).map(|s| s.user.clone()) else {
             return;
         };
@@ -684,11 +807,19 @@ impl CardPane {
         self.unlock_error = None;
         cx.notify();
         let db = AppState::db(cx);
+        let typed = password.clone();
+        let hash = user.effective_lock_hash().map(str::to_owned);
         let task = cx.background_spawn(async move {
+            if biometric.is_some()
+                && !hash.is_some_and(|h| notechest_crypto::verify_password(&h, &password))
+            {
+                // It was changed, here or on another device.
+                return Err(UnlockError::Stale(biometric));
+            }
             let opened = crate::locks::open_card(&db, &user, &card, &password)?;
             // A legacy card was upgraded: reload it so later saves see the new format.
-            let card = db.card(card.id)?;
-            anyhow::Ok((opened, card))
+            let card = db.card(card.id).map_err(anyhow::Error::from)?;
+            Ok((opened, card))
         });
         cx.spawn_in(window, async move |this, cx| {
             let result = task.await;
@@ -696,6 +827,8 @@ impl CardPane {
                 this.unlocking = false;
                 match result {
                     Ok((opened, fresh)) => {
+                        biometric::cancel();
+                        biometric::typed(&opened.user, Need::Cards, &typed, cx);
                         AppState::refresh_user(cx, opened.user);
                         let doc = opened.doc;
                         this.card_key = opened.key;
@@ -717,7 +850,12 @@ impl CardPane {
                         focus.focus(window, cx);
                         this.bump_relock(cx);
                     }
-                    Err(e) => this.unlock_error = Some(e.to_string().into()),
+                    Err(UnlockError::Stale(id)) => {
+                        let id = id.unwrap_or_default();
+                        this.unlock_error =
+                            biometric::refused(&id, &Refusal::Changed, cx).map(Into::into);
+                    }
+                    Err(UnlockError::Other(e)) => this.unlock_error = Some(e.to_string().into()),
                 }
                 cx.notify();
             });
@@ -913,6 +1051,7 @@ impl CardPane {
                         if this.editor.read(cx).document() != &doc {
                             this.set_editor_doc(doc, false, cx);
                         }
+                        this.look_again();
                         this.editor.update(cx, |e, cx| e.set_read_only(false, cx));
                     } else {
                         let card = this.card.clone();
@@ -1263,27 +1402,41 @@ impl CardPane {
         let more = Self::more_menu(owner, can_share, cx);
         let shared_badge = self.shared_badge(cx);
         let th = cx.theme();
-        h_flex()
+        let narrow = touch::compact();
+        // A narrow window has no room for the buttons beside the title.
+        let bar = h_flex()
             .w_full()
             .gap(px(4.))
-            .px(px(16.))
-            .py(px(8.))
-            .border_b_1()
+            .px(px(if narrow { 4. } else { 16. }))
             .border_color(th.border)
-            .child(
-                div()
-                    .flex_1()
-                    .min_w_0()
-                    .h(px(38.))
-                    .child(self.title.clone()),
-            )
+            .map(|d| if narrow { d } else { d.py(px(8.)).border_b_1() });
+        let title = div()
+            .flex_1()
+            .min_w_0()
+            .h(px(38.))
+            .child(self.title.clone());
+        let mut above = None;
+        let bar = if narrow {
+            above = Some(
+                h_flex()
+                    .w_full()
+                    .px(px(4.))
+                    .pt(px(6.))
+                    .child(crate::widgets::back_button())
+                    .child(title),
+            );
+            bar.pl(px(8.)).pb(px(4.)).border_b_1()
+        } else {
+            bar.child(title)
+        };
+        let buttons = bar
             .children(shared_badge)
             .when(!deleted && can_share, |d| {
                 d.child(
                     Button::new("share")
                         .icon(IconName::Users)
                         .ghost()
-                        .small()
+                        .fit()
                         .tooltip(t("share.button"))
                         .on_click(cx.listener(|this, _, window, cx| this.share(window, cx))),
                 )
@@ -1297,7 +1450,7 @@ impl CardPane {
                             IconName::Pin
                         })
                         .ghost()
-                        .small()
+                        .fit()
                         .tooltip(if pinned {
                             t("card.unpin")
                         } else {
@@ -1309,7 +1462,7 @@ impl CardPane {
                     Button::new("favorite")
                         .icon(IconName::Star)
                         .ghost()
-                        .small()
+                        .fit()
                         .when(favorite, |b| b.text_color(th.warning))
                         .tooltip(if favorite {
                             t("card.unfavorite")
@@ -1321,7 +1474,12 @@ impl CardPane {
                 .child(tags_menu)
                 .child(protect)
             })
-            .when(!deleted, |d| d.child(more))
+            .when(narrow, |d| d.child(div().flex_1()))
+            .when(!deleted, |d| d.child(more));
+        v_flex()
+            .w_full()
+            .children(above)
+            .when(!narrow || !deleted, |d| d.child(buttons))
             .into_any_element()
     }
 
@@ -1338,7 +1496,7 @@ impl CardPane {
             .icon(lock_icon)
             .label(lock_label(mode))
             .ghost()
-            .small()
+            .fit()
             .dropdown_caret(true)
             .tooltip(t("card.protect.tooltip"))
             .dropdown_menu(move |menu, _, _| {
@@ -1361,14 +1519,14 @@ impl CardPane {
         Button::new("tags")
             .icon(IconName::Tag)
             .ghost()
-            .small()
+            .fit()
             .tooltip(t("card.tags"))
             .dropdown_menu(move |mut menu, _, _| {
                 for tag in &all {
                     let pane = pane.clone();
                     let id = tag.id;
                     menu = menu.item(
-                        PopupMenuItem::new(tag.name.clone())
+                        touch::item(tag.name.clone())
                             .checked(selected.contains(&id))
                             .on_click(move |_, _, cx| {
                                 pane.update(cx, |p, cx| p.toggle_tag(id, cx))
@@ -1379,7 +1537,7 @@ impl CardPane {
                     menu = menu.separator();
                 }
                 menu.item(
-                    PopupMenuItem::new(t("tags.new"))
+                    touch::item(t("tags.new"))
                         .on_click(|_, window, cx| crate::tags::new_tag_dialog(window, cx)),
                 )
             })
@@ -1391,7 +1549,7 @@ impl CardPane {
         Button::new("card-more")
             .icon(IconName::Ellipsis)
             .ghost()
-            .small()
+            .fit()
             .dropdown_menu(move |menu, _, _| {
                 let p1 = pane.clone();
                 let p2 = pane.clone();
@@ -1402,7 +1560,7 @@ impl CardPane {
                 let p7 = pane.clone();
                 let menu = if can_share {
                     menu.item(
-                        PopupMenuItem::new(t("share.button"))
+                        touch::item(t("share.button"))
                             .on_click(move |_, w, cx| p7.update(cx, |p, cx| p.share(w, cx))),
                     )
                     .separator()
@@ -1410,33 +1568,25 @@ impl CardPane {
                     menu
                 };
                 let menu = menu.item(
-                    PopupMenuItem::new(t("card.history"))
+                    touch::item(t("card.history"))
                         .on_click(move |_, w, cx| p1.update(cx, |p, cx| p.show_history(w, cx))),
                 );
                 menu.separator()
-                    .item(
-                        PopupMenuItem::new(t("export.markdown")).on_click(move |_, w, cx| {
-                            p2.update(cx, |p, cx| p.export(crate::export::Format::Markdown, w, cx))
-                        }),
-                    )
-                    .item(
-                        PopupMenuItem::new(t("export.html")).on_click(move |_, w, cx| {
-                            p3.update(cx, |p, cx| p.export(crate::export::Format::Html, w, cx))
-                        }),
-                    )
-                    .item(
-                        PopupMenuItem::new(t("export.pdf")).on_click(move |_, w, cx| {
-                            p4.update(cx, |p, cx| p.export(crate::export::Format::Pdf, w, cx))
-                        }),
-                    )
-                    .item(
-                        PopupMenuItem::new(t("export.json")).on_click(move |_, w, cx| {
-                            p5.update(cx, |p, cx| p.export(crate::export::Format::Json, w, cx))
-                        }),
-                    )
+                    .item(touch::item(t("export.markdown")).on_click(move |_, w, cx| {
+                        p2.update(cx, |p, cx| p.export(crate::export::Format::Markdown, w, cx))
+                    }))
+                    .item(touch::item(t("export.html")).on_click(move |_, w, cx| {
+                        p3.update(cx, |p, cx| p.export(crate::export::Format::Html, w, cx))
+                    }))
+                    .item(touch::item(t("export.pdf")).on_click(move |_, w, cx| {
+                        p4.update(cx, |p, cx| p.export(crate::export::Format::Pdf, w, cx))
+                    }))
+                    .item(touch::item(t("export.json")).on_click(move |_, w, cx| {
+                        p5.update(cx, |p, cx| p.export(crate::export::Format::Json, w, cx))
+                    }))
                     .when(owner, |m| {
                         m.separator().item(
-                            PopupMenuItem::new(t("card.delete"))
+                            touch::item(t("card.delete"))
                                 .on_click(move |_, w, cx| p6.update(cx, |p, cx| p.delete(w, cx))),
                         )
                     })
@@ -1456,7 +1606,7 @@ impl CardPane {
                 .py(px(2.))
                 .rounded_full()
                 .bg(cx.theme().accent)
-                .text_size(px(12.))
+                .text_size(touch::text(12.))
                 .child(gpui_kit::component::Icon::new(IconName::Users).size_3())
                 .child(t_args(
                     "share.shared_by",
@@ -1480,7 +1630,7 @@ impl CardPane {
                     .py(px(1.))
                     .rounded_full()
                     .bg(color.opacity(0.15))
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .child(div().size(px(7.)).rounded_full().bg(color))
                     .child(tag.name.clone()),
             );
@@ -1492,6 +1642,8 @@ impl CardPane {
         let card = self.card.as_ref();
         let encrypted = card.is_some_and(|c| c.lock_mode == LockMode::Encrypted);
         let th = cx.theme();
+        let biometric_on =
+            AppState::session(cx).is_some_and(|s| biometric::offers(&s.user, Need::Cards, cx));
         div()
             .flex_1()
             .flex()
@@ -1500,6 +1652,8 @@ impl CardPane {
             .child(
                 v_flex()
                     .w(px(320.))
+                    .max_w_full()
+                    .px(px(8.))
                     .gap(px(12.))
                     .items_center()
                     .child(
@@ -1516,7 +1670,11 @@ impl CardPane {
                                 t("card.unlock.private")
                             }),
                     )
-                    .child(div().w_full().child(Input::new(&self.unlock).mask_toggle()))
+                    .child(
+                        div()
+                            .w_full()
+                            .child(touch::input(&self.unlock).mask_toggle()),
+                    )
                     .child(error(self.unlock_error.as_ref(), cx))
                     .child(
                         Button::new("unlock-card")
@@ -1528,14 +1686,53 @@ impl CardPane {
                                 cx.listener(|this, _, window, cx| this.try_unlock(window, cx)),
                             ),
                     )
+                    .when(biometric_on, |d| {
+                        d.child(
+                            Button::new("unlock-biometric")
+                                .w_full()
+                                .outline()
+                                .loading(self.asking)
+                                .label(biometric::button(self.asking))
+                                .on_click(cx.listener(|this, _, window, cx| {
+                                    this.ask_biometric(window, cx);
+                                })),
+                        )
+                    })
                     .child(
                         div()
-                            .text_size(px(12.))
+                            .text_size(touch::text(12.))
                             .text_color(th.muted_foreground)
                             .child(t("card.unlock.hint")),
                     ),
             )
             .into_any_element()
+    }
+
+    /// "Also changed on another device", with a button to compare the versions.
+    fn render_conflict(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
+        let card = self
+            .card_id()
+            .filter(|c| crate::sync::has_conflict(cx, *c))?;
+        let pane = cx.entity();
+        Some(
+            h_flex()
+                .justify_between()
+                .gap(px(8.))
+                .px(px(16.))
+                .py(px(6.))
+                .bg(cx.theme().warning.opacity(0.12))
+                .text_size(touch::text(13.))
+                .child(div().flex_1().min_w_0().child(t("sync.conflict.banner")))
+                .child(
+                    Button::new("compare-versions")
+                        .fit()
+                        .label(t("sync.conflict.compare"))
+                        .on_click(move |_, window, cx| {
+                            crate::sync_conflicts::open(card, pane.clone(), window, cx)
+                        }),
+                )
+                .into_any_element(),
+        )
     }
 
     fn render_banner(&self, cx: &mut Context<Self>) -> Option<AnyElement> {
@@ -1546,8 +1743,8 @@ impl CardPane {
                     .px(px(16.))
                     .py(px(6.))
                     .bg(th.danger.opacity(0.12))
-                    .text_size(px(13.))
-                    .child(t("card.invalid_content"))
+                    .text_size(touch::text(13.))
+                    .child(crate::widgets::paragraph(t("card.invalid_content")))
                     .into_any_element(),
             );
         }
@@ -1556,14 +1753,15 @@ impl CardPane {
                 Some(
                     h_flex()
                         .justify_between()
+                        .gap(px(8.))
                         .px(px(16.))
                         .py(px(6.))
                         .bg(th.warning.opacity(0.12))
-                        .text_size(px(13.))
-                        .child(t("card.read_only_banner"))
+                        .text_size(touch::text(13.))
+                        .child(div().flex_1().min_w_0().child(t("card.read_only_banner")))
                         .child(
                             Button::new("unlock-ro")
-                                .small()
+                                .fit()
                                 .icon(IconName::LockOpen)
                                 .label(t("card.unlock_edit"))
                                 .on_click(cx.listener(|this, _, window, cx| {
@@ -1576,17 +1774,18 @@ impl CardPane {
             Access::Deleted => Some(
                 h_flex()
                     .justify_between()
+                    .gap(px(8.))
                     .px(px(16.))
                     .py(px(6.))
                     .bg(th.danger.opacity(0.12))
-                    .text_size(px(13.))
-                    .child(t("card.deleted_banner"))
+                    .text_size(touch::text(13.))
+                    .child(div().flex_1().min_w_0().child(t("card.deleted_banner")))
                     .child(
                         h_flex()
                             .gap(px(6.))
                             .child(
                                 Button::new("restore")
-                                    .small()
+                                    .fit()
                                     .label(t("card.restore"))
                                     .on_click(
                                         cx.listener(|this, _, window, cx| this.restore(window, cx)),
@@ -1594,7 +1793,7 @@ impl CardPane {
                             )
                             .child(
                                 Button::new("purge")
-                                    .small()
+                                    .fit()
                                     .danger()
                                     .label(t("card.purge.confirm"))
                                     .on_click(
@@ -1625,7 +1824,7 @@ impl CardPane {
             .py(px(4.))
             .border_t_1()
             .border_color(th.border)
-            .text_size(px(12.))
+            .text_size(touch::text(12.))
             .text_color(th.muted_foreground)
             .child(t_args("card.words", &[("n", &words.to_string())]))
             .child(match card {
@@ -1644,7 +1843,7 @@ impl CardPane {
 }
 
 impl Render for CardPane {
-    fn render(&mut self, _window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
+    fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         if self.access == Access::Empty {
             let th = cx.theme();
             return div()
@@ -1664,13 +1863,14 @@ impl Render for CardPane {
                                 .opacity(0.85),
                         )
                         .child(t("card.none_selected"))
-                        .child(div().text_size(px(12.)).child(t("card.none_hint"))),
+                        .child(div().text_size(touch::text(12.)).child(t("card.none_hint"))),
                 )
                 .into_any_element();
         }
         let header = self.render_header(cx);
         let tags = self.render_tags(cx);
         let banner = self.render_banner(cx);
+        let conflict = self.render_conflict(cx);
         let body = if self.access == Access::Locked {
             self.render_locked(cx).into_any_element()
         } else {
@@ -1683,16 +1883,19 @@ impl Render for CardPane {
                 .child(div().flex_1().min_h_0().child(self.editor.clone()))
                 .into_any_element()
         };
-        let status = self.render_status(cx);
+        // The keyboard of a phone leaves little room: what matters then is the text.
+        let typing = window.insets().ime.bottom > px(0.);
+        let status = (!typing).then(|| self.render_status(cx));
         v_flex()
             .id("card-pane")
             .size_full()
             .bg(cx.theme().background)
             .child(header)
             .children(tags)
+            .children(conflict)
             .children(banner)
             .child(body)
-            .child(status)
+            .children(status)
             .into_any_element()
     }
 }

@@ -159,7 +159,7 @@ pub struct UserSettings {
     pub update_channel: UpdateChannel,
     /// Ask before moving a card to the recycle bin.
     pub confirm_delete: bool,
-    /// UI locale code, e.g. `en`.
+    /// UI locale code, e.g. `en`; empty to use the language of the system.
     pub language: String,
     /// Width of the card list column in logical pixels.
     pub list_width: f32,
@@ -216,7 +216,7 @@ impl Default for UserSettings {
             check_for_updates: true,
             update_channel: UpdateChannel::Latest,
             confirm_delete: true,
-            language: "en".into(),
+            language: String::new(),
             list_width: 300.0,
             ai_providers: Vec::new(),
             ai_active_provider: None,

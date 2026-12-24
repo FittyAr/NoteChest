@@ -1,18 +1,21 @@
 //! Sign-in, registration and session unlock.
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::input::{Input, InputEvent, InputState};
-use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
+use gpui_kit::component::input::{InputEvent, InputState};
+use gpui_kit::component::{ActiveTheme as _, Size, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
-    AppContext as _, Context, Entity, EventEmitter, Focusable as _, IntoElement,
+    App, AppContext as _, Context, Entity, EventEmitter, Focusable as _, IntoElement,
     ParentElement as _, Render, SharedString, Styled as _, Subscription, Window, div, img, px,
 };
 use notechest_core::{AuthMode, User};
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::{t, t_args};
 
 use zeroize::Zeroizing;
 
+use crate::biometric::{self, Need, Refusal};
+use crate::reveal::centered;
 use crate::state::{AppState, Session};
 use crate::widgets::{error, field};
 
@@ -35,7 +38,12 @@ pub struct LoginView {
     password: Entity<InputState>,
     confirm: Entity<InputState>,
     error: Option<SharedString>,
+    scroll: gpui_kit::ScrollHandle,
     busy: bool,
+    /// The system waits for a finger or a face.
+    asking: bool,
+    /// It was asked for without the user saying so. Once is enough.
+    offered: bool,
     _subs: Vec<Subscription>,
 }
 
@@ -72,7 +80,7 @@ impl LoginView {
             password.focus_handle(cx)
         };
         focus.focus(window, cx);
-        Self {
+        let mut this = Self {
             mode: Mode::SignIn,
             locked_user,
             username,
@@ -80,24 +88,78 @@ impl LoginView {
             password,
             confirm,
             error: None,
+            scroll: gpui_kit::ScrollHandle::new(),
             busy: false,
+            asking: false,
+            offered: false,
             _subs: subs,
+        };
+        biometric::look(cx).detach();
+        if window.is_window_active() {
+            this.offer(cx);
         }
+        this
+    }
+
+    /// Who may use a fingerprint or a face now.
+    fn who(&self, cx: &App) -> Option<(String, String)> {
+        let typed = self.username.read(cx).value();
+        let multi = AppState::get(cx).app.auth_mode == AuthMode::MultiUser;
+        let typed = if multi { typed.trim() } else { "" };
+        (self.mode == Mode::SignIn)
+            .then(|| biometric::who(self.locked_user.as_ref(), typed, cx))
+            .flatten()
+    }
+
+    /// On a phone, ask for the finger right away. A computer may have nobody in front.
+    pub fn offer(&mut self, cx: &mut Context<Self>) {
+        if crate::host::get().is_none() || self.offered || self.asking {
+            return;
+        }
+        let ready = biometric::look(cx);
+        cx.spawn(async move |this, cx| {
+            ready.await;
+            let _ = this.update(cx, |this, cx| {
+                if !this.offered && this.who(cx).is_some() {
+                    this.offered = true;
+                    this.ask(cx);
+                }
+            });
+        })
+        .detach();
+    }
+
+    /// Sign in with a fingerprint or a face.
+    fn ask(&mut self, cx: &mut Context<Self>) {
+        let Some((id, name)) = self.who(cx).filter(|_| !self.asking && !self.busy) else {
+            return;
+        };
+        self.asking = true;
+        self.error = None;
+        cx.notify();
+        let task = biometric::ask(id.clone(), Need::SignIn, cx);
+        cx.spawn(async move |this, cx| {
+            let result = task.await;
+            let _ = this.update(cx, |this, cx| {
+                this.asking = false;
+                match result {
+                    Ok(password) => this.check(name, password, Some(id), cx),
+                    Err(e) => this.error = biometric::refused(&id, &e, cx).map(Into::into),
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     fn submit(&mut self, _window: &mut Window, cx: &mut Context<Self>) {
         if self.busy {
             return;
         }
-        let db = AppState::db(cx);
-        let auth = AppState::get(cx).app.auth_mode;
         let username = self.username.read(cx).value().trim().to_string();
-        let display = self.display_name.read(cx).value().trim().to_string();
-        let password = self.password.read(cx).value().to_string();
-        let confirm = self.confirm.read(cx).value().to_string();
-        let mode = self.mode;
-        let locked = self.locked_user.clone();
-        if mode == Mode::Register {
+        let password = Zeroizing::new(self.password.read(cx).value().to_string());
+        let confirm = Zeroizing::new(self.confirm.read(cx).value().to_string());
+        if self.mode == Mode::Register {
             if username.is_empty() {
                 self.error = Some(t("wizard.error.username").into());
                 cx.notify();
@@ -108,17 +170,35 @@ impl LoginView {
                 cx.notify();
                 return;
             }
-            if password != confirm {
+            if *password != *confirm {
                 self.error = Some(t("wizard.error.password_mismatch").into());
                 cx.notify();
                 return;
             }
         }
+        self.check(username, password, None, cx);
+    }
+
+    /// Sign in with this password. `biometric` is the id of the user it was kept for, if the
+    /// system gave it back.
+    fn check(
+        &mut self,
+        username: String,
+        password: Zeroizing<String>,
+        biometric: Option<String>,
+        cx: &mut Context<Self>,
+    ) {
+        let db = AppState::db(cx);
+        let auth = AppState::get(cx).app.auth_mode;
+        let display = self.display_name.read(cx).value().trim().to_string();
+        let mode = self.mode;
+        let locked = self.locked_user.clone();
         self.busy = true;
         self.error = None;
         cx.notify();
         let settings_db = db.clone();
-        let lock_password = Zeroizing::new(password.clone());
+        let lock_password = password.clone();
+        let typed = password.clone();
         let task = cx.background_spawn(async move {
             let authenticate = move || -> anyhow::Result<Option<User>> {
                 let user = match (mode, locked) {
@@ -173,7 +253,15 @@ impl LoginView {
             let _ = this.update(cx, |this, cx| {
                 this.busy = false;
                 match result {
-                    Ok(Some(session)) => cx.emit(LoginEvent::SignedIn(session)),
+                    Ok(Some(session)) => {
+                        biometric::cancel();
+                        biometric::typed(&session.user, Need::SignIn, &typed, cx);
+                        cx.emit(LoginEvent::SignedIn(session));
+                    }
+                    // The password was changed, here or on another device.
+                    Ok(None) if let Some(id) = &biometric => {
+                        this.error = biometric::refused(id, &Refusal::Changed, cx).map(Into::into);
+                    }
                     Ok(None) => this.error = Some(t("login.error.invalid").into()),
                     Err(e) => this.error = Some(e.to_string().into()),
                 }
@@ -197,37 +285,36 @@ impl Render for LoginView {
         };
         let mut form = v_flex().gap(px(12.)).w_full();
         if multi && self.locked_user.is_none() {
-            form = form.child(field(t("login.username"), Input::new(&self.username), cx));
+            form = form.child(field(t("login.username"), touch::input(&self.username), cx));
         }
         if registering {
             form = form.child(field(
                 t("login.display_name"),
-                Input::new(&self.display_name),
+                touch::input(&self.display_name),
                 cx,
             ));
         }
         form = form.child(field(
             t("login.password"),
-            Input::new(&self.password).mask_toggle(),
+            touch::input(&self.password).mask_toggle(),
             cx,
         ));
         if registering {
             form = form.child(field(
                 t("login.confirm"),
-                Input::new(&self.confirm).mask_toggle(),
+                touch::input(&self.confirm).mask_toggle(),
                 cx,
             ));
         }
         div()
             .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
             .bg(th.background)
             .text_color(th.foreground)
-            .child(
+            .child(centered(
+                &self.scroll,
                 v_flex()
                     .w(px(360.))
+                    .max_w_full()
                     .gap(px(16.))
                     .items_center()
                     .p(px(28.))
@@ -246,6 +333,7 @@ impl Render for LoginView {
                     .child(error(self.error.as_ref(), cx))
                     .child(
                         Button::new("login-submit")
+                            .fit_from(Size::Medium)
                             .w_full()
                             .primary()
                             .loading(self.busy)
@@ -258,12 +346,24 @@ impl Render for LoginView {
                             })
                             .on_click(cx.listener(|this, _, window, cx| this.submit(window, cx))),
                     )
+                    .when(self.who(cx).is_some(), |d| {
+                        d.child(
+                            Button::new("login-biometric")
+                                .fit_from(Size::Medium)
+                                .w_full()
+                                .outline()
+                                .loading(self.asking)
+                                .label(biometric::button(self.asking))
+                                .on_click(cx.listener(|this, _, _, cx| this.ask(cx))),
+                        )
+                    })
                     .when(
                         multi && app.allow_registration && self.locked_user.is_none(),
                         |d| {
                             d.child(
                                 h_flex().child(
                                     Button::new("login-toggle")
+                                        .fit_from(Size::Medium)
                                         .ghost()
                                         .label(if registering {
                                             t("login.have_account")
@@ -283,6 +383,6 @@ impl Render for LoginView {
                             )
                         },
                     ),
-            )
+            ))
     }
 }

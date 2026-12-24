@@ -1,9 +1,10 @@
 //! Shared pieces of the card protection (lock mode) selectors used by the card
 //! header, the settings dialog and the first-run wizard.
 
-use gpui_kit::component::menu::{PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::PopupMenu;
 use gpui_kit::{App, Window};
 use notechest_core::LockMode;
+use notechest_editor::touch;
 use notechest_i18n::t;
 
 /// The protections a card can have besides [`LockMode::None`], in display order.
@@ -42,7 +43,7 @@ pub fn lock_menu(
     for &m in choices {
         let on_pick = on_pick.clone();
         menu = menu.item(
-            PopupMenuItem::new(lock_label(m))
+            touch::item(lock_label(m))
                 .checked(m == current)
                 .on_click(move |_, window, cx| on_pick(m, window, cx)),
         );

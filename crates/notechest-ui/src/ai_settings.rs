@@ -9,9 +9,8 @@ use gpui_kit::Div;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::Disableable as _;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::input::InputState;
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
@@ -23,12 +22,13 @@ use gpui_kit::{
 };
 use notechest_ai::{ApiKind, CUSTOM_PRESET_ID, PRESETS, Preset, ProviderConfig};
 use notechest_core::{ActivityEntry, ApiKey, AuthMode, UserId};
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::{t, t_args};
 
 use crate::mcp_host::{McpServer, Status};
 use crate::secrets::AiKeys;
 use crate::state::{AppState, run_db};
-use crate::widgets::{error, field, hint, relative_time, section};
+use crate::widgets::{error, explained, field, group, hint, relative_time, setting};
 use zeroize::Zeroizing;
 
 /// The parsed provider list of a settings snapshot. Parsing the JSON on every
@@ -353,6 +353,13 @@ impl AiSettings {
         this
     }
 
+    /// Leave the form of a service; `false` if none is open.
+    pub fn back(&mut self, cx: &mut Context<Self>) -> bool {
+        self.error = None;
+        cx.notify();
+        self.editing.take().is_some()
+    }
+
     pub fn set_page(&mut self, page: AiPage, cx: &mut Context<Self>) {
         self.page = page;
         if page != AiPage::Services {
@@ -506,7 +513,11 @@ impl AiSettings {
         let mut col = v_flex().gap(px(8.)).child(hint(t("ai.providers_hint"), cx));
 
         // 1. What is already connected.
-        col = col.child(section(t("ai.services.yours"), cx));
+        col = col.child(group(
+            explained(t("ai.services.yours"), "ai_services"),
+            None,
+            cx,
+        ));
         if list.is_empty() {
             col = col.child(
                 div()
@@ -514,9 +525,13 @@ impl AiSettings {
                     .rounded(px(8.))
                     .border_1()
                     .border_color(th.border)
-                    .text_size(px(13.))
+                    .text_size(touch::text(13.))
                     .text_color(th.muted_foreground)
-                    .child(t("ai.services.none")),
+                    .child(t(if touch::PHONE {
+                        "ai.services.none_phone"
+                    } else {
+                        "ai.services.none"
+                    })),
             );
         }
         for p in &list {
@@ -549,7 +564,7 @@ impl AiSettings {
                                     .gap(px(8.))
                                     .child(
                                         div()
-                                            .text_size(px(14.))
+                                            .text_size(touch::text(14.))
                                             .font_weight(gpui_kit::FontWeight::MEDIUM)
                                             .child(p.name.clone()),
                                     )
@@ -560,7 +575,7 @@ impl AiSettings {
                                                 .rounded_full()
                                                 .bg(th.primary)
                                                 .text_color(th.primary_foreground)
-                                                .text_size(px(11.))
+                                                .text_size(touch::text(11.))
                                                 .child(t("ai.provider.active")),
                                         )
                                     }),
@@ -568,7 +583,7 @@ impl AiSettings {
                             .child(
                                 h_flex()
                                     .gap(px(6.))
-                                    .text_size(px(12.))
+                                    .text_size(touch::text(12.))
                                     .child(div().size(px(7.)).rounded_full().bg(status.1))
                                     .child(
                                         div()
@@ -584,7 +599,7 @@ impl AiSettings {
                             .when(!is_active && ready, |d| {
                                 d.child(
                                     Button::new(SharedString::from(format!("use-{id}")))
-                                        .xsmall()
+                                        .fit_tiny()
                                         .outline()
                                         .label(t("ai.provider.use"))
                                         .on_click(cx.listener(move |_, _, _, cx| {
@@ -595,7 +610,7 @@ impl AiSettings {
                             })
                             .child(
                                 Button::new(SharedString::from(format!("edit-{id}")))
-                                    .xsmall()
+                                    .fit_tiny()
                                     .ghost()
                                     .label(t("common.edit"))
                                     .on_click(cx.listener(move |this, _, window, cx| {
@@ -604,7 +619,7 @@ impl AiSettings {
                             )
                             .child(
                                 Button::new(SharedString::from(format!("del-{id}")))
-                                    .xsmall()
+                                    .fit_tiny()
                                     .ghost()
                                     .label(t("common.remove"))
                                     .on_click(cx.listener(move |this, _, _, cx| {
@@ -616,7 +631,7 @@ impl AiSettings {
         }
 
         // 2. Pick a new service: cloud or on this computer.
-        col = col.child(section(t("ai.services.add"), cx));
+        col = col.child(group(t("ai.services.add"), None, cx));
         for (local, title, desc) in [
             (
                 false,
@@ -629,6 +644,10 @@ impl AiSettings {
                 t("ai.services.local_hint"),
             ),
         ] {
+            // Those are programs for computers.
+            if local && touch::PHONE {
+                continue;
+            }
             let mut grid = h_flex().flex_wrap().gap(px(8.));
             for preset in PRESETS
                 .iter()
@@ -643,7 +662,7 @@ impl AiSettings {
                 .child(
                     div()
                         .pt(px(4.))
-                        .text_size(px(13.))
+                        .text_size(touch::text(13.))
                         .font_weight(gpui_kit::FontWeight::MEDIUM)
                         .child(title),
                 )
@@ -654,9 +673,9 @@ impl AiSettings {
             col = col.child(
                 div()
                     .pt(px(6.))
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.warning)
-                    .child(t("ai.services.no_keyring")),
+                    .child(crate::widgets::paragraph(t("ai.services.no_keyring"))),
             );
         }
         col.into_any_element()
@@ -673,7 +692,7 @@ impl AiSettings {
         };
         h_flex()
             .id(SharedString::from(format!("preset-{}", preset.id)))
-            .w(px(180.))
+            .w(px(if touch::compact() { 158. } else { 180. }))
             .gap(px(8.))
             .px(px(10.))
             .py(px(8.))
@@ -694,7 +713,7 @@ impl AiSettings {
             .child(
                 v_flex()
                     .min_w_0()
-                    .child(div().text_size(px(13.)).truncate().child(
+                    .child(div().text_size(touch::text(13.)).truncate().child(
                         if preset.id == CUSTOM_PRESET_ID {
                             t("ai.services.custom")
                         } else {
@@ -703,7 +722,7 @@ impl AiSettings {
                     ))
                     .child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(touch::text(11.))
                             .truncate()
                             .text_color(th.muted_foreground)
                             .child(detail),
@@ -751,7 +770,7 @@ impl AiSettings {
                 Some(t("ai.services.model_hint")),
                 h_flex()
                     .gap(px(8.))
-                    .child(div().flex_1().child(Input::new(&self.f_model)))
+                    .child(div().flex_1().child(touch::input(&self.f_model)))
                     .when(!self.models.is_empty(), |d| d.child(self.model_menu(cx)))
                     .into_any_element(),
                 cx,
@@ -760,7 +779,7 @@ impl AiSettings {
                 "3",
                 t("ai.provider.name"),
                 None,
-                Input::new(&self.f_name).into_any_element(),
+                touch::input(&self.f_name).into_any_element(),
                 cx,
             ));
         // Advanced: endpoint and wire format, needed for custom and Azure.
@@ -781,7 +800,7 @@ impl AiSettings {
                         cx.theme().danger
                     }
                     .opacity(0.12))
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .child(msg.clone()),
             );
         }
@@ -795,25 +814,23 @@ impl AiSettings {
     fn kind_menu(kind: ApiKind, cx: &Context<Self>) -> impl IntoElement {
         let view = cx.entity();
         Button::new("api-kind")
-            .small()
+            .fit()
             .outline()
             .label(kind.display_name())
             .dropdown_caret(true)
             .dropdown_menu(move |mut menu, _, _| {
                 for k in ApiKind::ALL {
                     let view = view.clone();
-                    menu = menu.item(
-                        PopupMenuItem::new(k.display_name())
-                            .checked(k == kind)
-                            .on_click(move |_, _, cx| {
-                                view.update(cx, |v, cx| {
-                                    if let Some(e) = v.editing.as_mut() {
-                                        e.kind = k;
-                                    }
-                                    cx.notify();
-                                })
-                            }),
-                    );
+                    menu = menu.item(touch::item(k.display_name()).checked(k == kind).on_click(
+                        move |_, _, cx| {
+                            view.update(cx, |v, cx| {
+                                if let Some(e) = v.editing.as_mut() {
+                                    e.kind = k;
+                                }
+                                cx.notify();
+                            })
+                        },
+                    ));
                 }
                 menu
             })
@@ -824,7 +841,7 @@ impl AiSettings {
         let view = cx.entity();
         let models = self.models.clone();
         Button::new("model-pick")
-            .small()
+            .fit()
             .outline()
             .label(t("ai.provider.pick_model"))
             .dropdown_caret(true)
@@ -832,14 +849,12 @@ impl AiSettings {
                 for m in &models {
                     let view = view.clone();
                     let m = m.clone();
-                    menu = menu.item(PopupMenuItem::new(m.clone()).on_click(
-                        move |_, window, cx| {
-                            view.update(cx, |v, cx| {
-                                v.f_model
-                                    .update(cx, |s, cx| s.set_value(m.clone(), window, cx))
-                            })
-                        },
-                    ));
+                    menu = menu.item(touch::item(m.clone()).on_click(move |_, window, cx| {
+                        view.update(cx, |v, cx| {
+                            v.f_model
+                                .update(cx, |s, cx| s.set_value(m.clone(), window, cx))
+                        })
+                    }));
                 }
                 menu
             })
@@ -851,14 +866,12 @@ impl AiSettings {
             .gap(px(8.))
             .child(
                 Button::new("back-services")
-                    .small()
+                    .fit()
                     .ghost()
                     .icon(IconName::ArrowLeft)
                     .label(t("common.back"))
                     .on_click(cx.listener(|this, _, _, cx| {
-                        this.editing = None;
-                        this.error = None;
-                        cx.notify();
+                        this.back(cx);
                     })),
             )
             .child(
@@ -880,13 +893,15 @@ impl AiSettings {
         key_url: Option<&'static str>,
         cx: &Context<Self>,
     ) -> AnyElement {
-        let mut key_row = h_flex()
-            .gap(px(8.))
-            .child(div().flex_1().child(Input::new(&self.f_key).mask_toggle()));
+        let mut key_row = h_flex().gap(px(8.)).child(
+            div()
+                .flex_1()
+                .child(touch::input(&self.f_key).mask_toggle()),
+        );
         if let Some(url) = key_url {
             key_row = key_row.child(
                 Button::new("get-key")
-                    .small()
+                    .fit()
                     .outline()
                     .icon(IconName::ExternalLink)
                     .label(t("ai.provider.get_key"))
@@ -909,7 +924,7 @@ impl AiSettings {
     /// Shows or hides the advanced section.
     fn advanced_toggle(advanced: bool, cx: &Context<Self>) -> impl IntoElement {
         Button::new("toggle-advanced")
-            .xsmall()
+            .fit_tiny()
             .ghost()
             .icon(if advanced {
                 IconName::ChevronDown
@@ -932,12 +947,12 @@ impl AiSettings {
             .pl(px(12.))
             .border_l_2()
             .border_color(th.border)
-            .child(field(t("ai.provider.url"), Input::new(&self.f_url), cx))
+            .child(field(t("ai.provider.url"), touch::input(&self.f_url), cx))
             .child(field(t("ai.provider.kind"), kind_menu, cx));
         if kind == ApiKind::AzureOpenAi {
             adv = adv.child(field(
                 t("ai.provider.api_version"),
-                Input::new(&self.f_version),
+                touch::input(&self.f_version),
                 cx,
             ));
         }
@@ -951,7 +966,7 @@ impl AiSettings {
             .gap(px(6.))
             .child(
                 Button::new("test-provider")
-                    .small()
+                    .fit()
                     .outline()
                     .loading(self.testing)
                     .label(t("ai.provider.test"))
@@ -959,7 +974,7 @@ impl AiSettings {
             )
             .child(
                 Button::new("save-provider")
-                    .small()
+                    .fit()
                     .primary()
                     .label(t("common.save"))
                     .on_click(cx.listener(|this, _, _, cx| this.save_provider(cx))),
@@ -1058,52 +1073,60 @@ impl AiSettings {
             Status::Failed(e) => t_args("ai.mcp.failed", &[("error", e)]),
             Status::Stopped => t("ai.mcp.stopped"),
         };
+        let status_color = match status {
+            Status::Running(_) => th.success,
+            Status::Failed(_) => th.danger,
+            Status::Stopped => th.muted_foreground,
+        };
         let mut col = v_flex()
             .gap(px(6.))
-            .child(section(t("ai.mcp.title"), cx))
-            .child(hint(t("ai.mcp.hint"), cx))
             .child(
-                h_flex()
-                    .justify_between()
-                    .gap(px(12.))
-                    .child(
-                        Switch::new("mcp-enabled")
-                            .checked(app.mcp_enabled)
-                            .label(t("ai.mcp.enable"))
-                            .disabled(!admin)
-                            .on_click(cx.listener(|_, on: &bool, _, cx| {
-                                let on = *on;
-                                Self::set_app(cx, |a| a.mcp_enabled = on);
-                                cx.notify();
-                            })),
-                    )
-                    .child(
+                group(t("ai.mcp.title"), Some(t("ai.mcp.hint")), cx)
+                    .child(setting(
+                        explained(t("ai.mcp.enable"), "mcp"),
+                        None,
+                        h_flex()
+                            .gap(px(10.))
+                            .child(
+                                div()
+                                    .text_size(touch::text(12.))
+                                    .text_color(status_color)
+                                    .child(status_text),
+                            )
+                            .child(
+                                Switch::new("mcp-enabled")
+                                    .checked(app.mcp_enabled)
+                                    .disabled(!admin)
+                                    .on_click(cx.listener(|_, on: &bool, _, cx| {
+                                        let on = *on;
+                                        Self::set_app(cx, |a| a.mcp_enabled = on);
+                                        cx.notify();
+                                    })),
+                            ),
+                        cx,
+                    ))
+                    .child(setting(
+                        explained(t("ai.mcp.port"), "mcp_port"),
+                        None,
                         h_flex()
                             .gap(px(6.))
-                            .child(div().text_size(px(13.)).child(t("ai.mcp.port")))
-                            .child(div().w(px(90.)).child(Input::new(&self.port).small()))
+                            .child(div().w(px(90.)).child(touch::input(&self.port).small()))
                             .child(
                                 Button::new("apply-port")
-                                    .xsmall()
+                                    .fit_tiny()
                                     .outline()
                                     .disabled(!admin)
                                     .label(t("common.apply"))
                                     .on_click(cx.listener(|this, _, _, cx| this.apply_port(cx))),
                             ),
-                    ),
+                        cx,
+                    )),
             )
-            .child(
-                div()
-                    .text_size(px(12.))
-                    .text_color(match status {
-                        Status::Running(_) => th.success,
-                        Status::Failed(_) => th.danger,
-                        Status::Stopped => th.muted_foreground,
-                    })
-                    .child(status_text),
-            )
-            .child(section(t("ai.keys.title"), cx))
-            .child(hint(t("ai.keys.hint"), cx));
+            .child(group(
+                explained(t("ai.keys.title"), "ai_keys"),
+                Some(t("ai.keys.hint")),
+                cx,
+            ));
         for key in &self.keys {
             let k = key.clone();
             let mut flags = Vec::new();
@@ -1128,12 +1151,12 @@ impl AiSettings {
                         v_flex()
                             .child(
                                 div()
-                                    .text_size(px(14.))
+                                    .text_size(touch::text(14.))
                                     .child(format!("{} · {}…", key.name, key.prefix)),
                             )
                             .child(
                                 div()
-                                    .text_size(px(12.))
+                                    .text_size(touch::text(12.))
                                     .text_color(th.muted_foreground)
                                     .child(
                                         std::iter::once(used)
@@ -1145,7 +1168,7 @@ impl AiSettings {
                     )
                     .child(
                         Button::new(SharedString::from(format!("revoke-{}", key.id)))
-                            .xsmall()
+                            .fit_tiny()
                             .ghost()
                             .label(t("ai.keys.revoke"))
                             .on_click(cx.listener(move |this, _, window, cx| {
@@ -1161,10 +1184,10 @@ impl AiSettings {
                 .child(
                     h_flex()
                         .gap(px(8.))
-                        .child(div().flex_1().child(Input::new(&self.key_name).small()))
+                        .child(div().flex_1().child(touch::input(&self.key_name).small()))
                         .child(
                             Button::new("create-key")
-                                .small()
+                                .fit()
                                 .primary()
                                 .label(t("ai.keys.create"))
                                 .on_click(
@@ -1176,7 +1199,7 @@ impl AiSettings {
                     h_flex()
                         .gap(px(16.))
                         .child(
-                            Checkbox::new("key-read-only")
+                            touch::checkbox("key-read-only")
                                 .label(t("ai.keys.read_only_option"))
                                 .checked(self.key_read_only)
                                 .on_click(cx.listener(|this, on: &bool, _, cx| {
@@ -1185,7 +1208,7 @@ impl AiSettings {
                                 })),
                         )
                         .child(
-                            Checkbox::new("key-private")
+                            touch::checkbox("key-private")
                                 .label(t("ai.keys.private_option"))
                                 .checked(self.key_private)
                                 .on_click(cx.listener(|this, on: &bool, _, cx| {
@@ -1202,14 +1225,18 @@ impl AiSettings {
                 .rounded(px(8.))
                 .border_1()
                 .border_color(th.warning)
-                .child(div().text_size(px(13.)).child(t("ai.keys.copy_now")))
+                .child(
+                    div()
+                        .text_size(touch::text(13.))
+                        .child(crate::widgets::paragraph(t("ai.keys.copy_now"))),
+                )
                 .child(copy_row("secret", secret.to_string(), cx));
             for (i, (client, snippet)) in snippets.into_iter().enumerate() {
                 boxed = boxed
                     .child(
                         div()
                             .pt(px(4.))
-                            .text_size(px(12.))
+                            .text_size(touch::text(12.))
                             .font_weight(gpui_kit::FontWeight::SEMIBOLD)
                             .child(client),
                     )
@@ -1218,7 +1245,7 @@ impl AiSettings {
             boxed = boxed.child(
                 h_flex().justify_end().child(
                     Button::new("hide-secret")
-                        .xsmall()
+                        .fit_tiny()
                         .label(t("common.done"))
                         .on_click(cx.listener(|this, _, _, cx| {
                             this.new_secret = None;
@@ -1233,27 +1260,24 @@ impl AiSettings {
 
     fn render_chat_options(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let s = AppState::user_settings(cx);
-        v_flex()
-            .gap(px(6.))
-            .child(section(t("ai.chat.title"), cx))
-            .child(
-                Checkbox::new("chat-private")
-                    .label(t("ai.chat.allow_private"))
-                    .checked(s.ai_chat_allow_private)
-                    .on_click(|on: &bool, _, cx| {
-                        let on = *on;
-                        AppState::update_user_settings(cx, |s| s.ai_chat_allow_private = on);
-                    }),
-            )
-            .child(hint(t("ai.chat.encrypted_note"), cx))
-            .into_any_element()
+        setting(
+            explained(t("ai.chat.allow_private"), "ai_private"),
+            Some(t("ai.chat.encrypted_note")),
+            Switch::new("chat-private")
+                .checked(s.ai_chat_allow_private)
+                .on_click(|on: &bool, _, cx| {
+                    let on = *on;
+                    AppState::update_user_settings(cx, |s| s.ai_chat_allow_private = on);
+                }),
+            cx,
+        )
     }
 
     fn render_activity(&mut self, cx: &mut Context<Self>) -> AnyElement {
         let th = cx.theme();
         let mut col = v_flex()
             .gap(px(2.))
-            .child(section(t("ai.activity.title"), cx));
+            .child(group(t("ai.activity.title"), None, cx));
         if self.activity.is_empty() {
             col = col.child(hint(t("ai.activity.empty"), cx));
         }
@@ -1262,7 +1286,7 @@ impl AiSettings {
             col = col.child(
                 h_flex()
                     .justify_between()
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .child(div().truncate().child(format!(
                         "{} · {} · {}",
                         t(&format!("activity.{}", e.action)),
@@ -1294,12 +1318,12 @@ fn copy_row(id: &str, text: String, cx: &App) -> AnyElement {
                 .rounded(px(4.))
                 .bg(th.muted)
                 .font_family("monospace")
-                .text_size(px(12.))
+                .text_size(touch::text(12.))
                 .child(text),
         )
         .child(
             Button::new(SharedString::from(format!("copy-{id}")))
-                .xsmall()
+                .fit_tiny()
                 .icon(gpui_kit::assets::IconName::Copy)
                 .tooltip(t("common.copy"))
                 .on_click(move |_, window, cx| {
@@ -1324,7 +1348,7 @@ fn step(n: &str, label: String, help: Option<String>, control: AnyElement, cx: &
                 .rounded_full()
                 .bg(th.primary)
                 .text_color(th.primary_foreground)
-                .text_size(px(11.))
+                .text_size(touch::text(11.))
                 .flex()
                 .items_center()
                 .justify_center()
@@ -1337,7 +1361,7 @@ fn step(n: &str, label: String, help: Option<String>, control: AnyElement, cx: &
                 .gap(px(4.))
                 .child(
                     div()
-                        .text_size(px(13.))
+                        .text_size(touch::text(13.))
                         .font_weight(gpui_kit::FontWeight::MEDIUM)
                         .child(label),
                 )

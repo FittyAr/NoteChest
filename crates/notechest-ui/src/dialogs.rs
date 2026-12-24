@@ -2,12 +2,13 @@
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::dialog::{DialogAction, DialogButtonProps, DialogClose, DialogFooter};
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{WindowExt as _, v_flex};
 use gpui_kit::{
     App, AppContext as _, Context, Entity, Focusable as _, ParentElement as _, Styled as _, Window,
     div, px,
 };
+use notechest_editor::touch;
 use notechest_i18n::t;
 use zeroize::Zeroizing;
 
@@ -40,7 +41,11 @@ pub fn confirm(
         let f = on_confirm.clone();
         dialog
             .title(title.clone())
-            .child(div().max_w(px(420.)).child(body.clone()))
+            .child(
+                div()
+                    .max_w(px(420.))
+                    .child(crate::widgets::paragraph(body.clone())),
+            )
             .button_props(
                 DialogButtonProps::default()
                     .ok_text(ok_label.clone())
@@ -70,7 +75,6 @@ pub fn ask_password<V: 'static>(
             .placeholder(t("card.unlock.placeholder"))
     });
     let focus = input.focus_handle(cx);
-    focus.focus(window, cx);
     let error = cx.new(|_| None::<String>);
     let on_ok = std::rc::Rc::new(on_ok);
     window.open_dialog(cx, move |dialog, _, cx| {
@@ -84,9 +88,10 @@ pub fn ask_password<V: 'static>(
             .child(
                 v_flex()
                     .gap(px(8.))
-                    .w(px(360.))
-                    .child(body.clone())
-                    .child(Input::new(&input).mask_toggle())
+                    .w_full()
+                    .max_w(px(360.))
+                    .child(crate::widgets::paragraph(body.clone()))
+                    .child(touch::input(&input).mask_toggle())
                     .children(err.map(|e| div().text_color(gpui_kit::red()).child(e))),
             )
             .button_props(
@@ -131,4 +136,6 @@ pub fn ask_password<V: 'static>(
                 false
             })
     });
+    // After opening: the dialog takes the focus for itself.
+    focus.focus(window, cx);
 }

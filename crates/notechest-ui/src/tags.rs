@@ -1,6 +1,6 @@
 //! Creating and editing tags.
 
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
@@ -8,6 +8,7 @@ use gpui_kit::{
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
 use notechest_core::Tag;
+use notechest_editor::touch;
 use notechest_i18n::t;
 
 use crate::state::{AppState, run_db};
@@ -32,7 +33,9 @@ pub fn edit_tag_dialog(tag: Option<Tag>, window: &mut Window, cx: &mut App) {
         return;
     };
     let name = cx.new(|cx| {
-        let mut s = InputState::new(window, cx).placeholder(t("tags.name"));
+        let mut s = InputState::new(window, cx)
+            .autocorrect(true)
+            .placeholder(t("tags.name"));
         if let Some(tag) = &tag {
             s = s.default_value(tag.name.clone());
         }
@@ -47,14 +50,16 @@ pub fn edit_tag_dialog(tag: Option<Tag>, window: &mut Window, cx: &mut App) {
     let editing = tag.map(|t| t.id);
     window.open_dialog(cx, move |dialog, _, cx| {
         let current = color.read(cx).clone();
-        let mut swatches = h_flex().gap(px(6.));
+        let mut swatches = h_flex()
+            .gap(px(if touch::touch() { 10. } else { 6. }))
+            .flex_wrap();
         for (i, c) in TAG_COLORS.iter().enumerate() {
             let color = color.clone();
             let fill = notechest_editor::parse_hex(c).unwrap_or(cx.theme().primary);
             swatches = swatches.child(
                 div()
                     .id(("tag-color", i))
-                    .size(px(22.))
+                    .size(px(if touch::touch() { 36. } else { 22. }))
                     .rounded_full()
                     .bg(fill)
                     .cursor_pointer()
@@ -80,8 +85,9 @@ pub fn edit_tag_dialog(tag: Option<Tag>, window: &mut Window, cx: &mut App) {
             .child(
                 v_flex()
                     .gap(px(10.))
-                    .w(px(320.))
-                    .child(Input::new(&name))
+                    .w_full()
+                    .max_w(px(320.))
+                    .child(touch::input(&name))
                     .child(swatches),
             )
             .footer(crate::dialogs::footer(t("common.save"), false))

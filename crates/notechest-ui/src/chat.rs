@@ -18,9 +18,9 @@ use std::time::Duration;
 
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::text::TextView;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AnyElement, AppContext as _, Context, Entity, EventEmitter, Focusable as _,
@@ -30,6 +30,7 @@ use gpui_kit::{
 use notechest_agent::Scope;
 use notechest_ai::{AgentEvent, Message, ProviderConfig, ToolSpec};
 use notechest_core::{CardId, LockMode, mask_title};
+use notechest_editor::touch::{self, Fit as _};
 use notechest_editor::{EditorEvent, RichEditor};
 use notechest_i18n::{t, t_args};
 
@@ -405,29 +406,34 @@ impl ChatPanel {
                 .justify_end()
                 .child(
                     div()
-                        .max_w(px(280.))
+                        .max_w(px(if touch::compact() { 320. } else { 280. }))
                         .px(px(10.))
                         .py(px(6.))
                         .rounded(px(10.))
                         .bg(th.primary)
                         .text_color(th.primary_foreground)
-                        .text_size(px(13.))
-                        .child(notechest_editor::bidi::display(text)),
+                        .text_size(touch::text(13.))
+                        .child(crate::widgets::paragraph(notechest_editor::bidi::display(
+                            text,
+                        ))),
                 )
                 .into_any_element(),
             // Markdown views lay text out left to right only: show right-to-left
             // replies as plain lines in visual order instead.
             Item::Assistant(text) if notechest_i18n::has_rtl(text) => v_flex()
-                .text_size(px(13.))
-                .children(text.lines().map(|l| div().child(notechest_i18n::visual(l))))
+                .text_size(touch::text(13.))
+                .children(
+                    text.lines()
+                        .map(|l| crate::widgets::paragraph(notechest_i18n::visual(l))),
+                )
                 .into_any_element(),
             Item::Assistant(text) => div()
-                .text_size(px(13.))
+                .text_size(touch::text(13.))
                 .child(TextView::markdown(("chat-md", ix), text.clone()).selectable(true))
                 .into_any_element(),
             Item::Tool { name, ok, detail } => h_flex()
                 .gap(px(6.))
-                .text_size(px(11.))
+                .text_size(touch::text(11.))
                 .text_color(if *ok { th.muted_foreground } else { th.danger })
                 .child(gpui_kit::component::Icon::new(IconName::Sparkles).size_3())
                 .child(
@@ -438,13 +444,13 @@ impl ChatPanel {
                 .into_any_element(),
             Item::Error { message, detail } => v_flex()
                 .gap(px(2.))
-                .text_size(px(12.))
+                .text_size(touch::text(12.))
                 .text_color(th.danger)
                 .child(message.clone())
                 .when_some(detail.clone(), |d, detail| {
                     d.child(
                         div()
-                            .text_size(px(11.))
+                            .text_size(touch::text(11.))
                             .text_color(th.muted_foreground)
                             .child(detail),
                     )
@@ -469,7 +475,7 @@ impl ChatPanel {
             .border_1()
             .border_color(th.warning)
             .bg(th.muted.opacity(0.5))
-            .text_size(px(12.))
+            .text_size(touch::text(12.))
             .child(
                 div()
                     .font_weight(gpui_kit::FontWeight::SEMIBOLD)
@@ -482,21 +488,21 @@ impl ChatPanel {
                     .gap(px(6.))
                     .child(
                         Button::new("chat-approve")
-                            .xsmall()
+                            .fit_tiny()
                             .primary()
                             .label(t("chat.approval.approve"))
                             .on_click(cx.listener(|this, _, _, cx| this.decide(true, false, cx))),
                     )
                     .child(
                         Button::new("chat-approve-all")
-                            .xsmall()
+                            .fit_tiny()
                             .outline()
                             .label(t("chat.approval.approve_all"))
                             .on_click(cx.listener(|this, _, _, cx| this.decide(true, true, cx))),
                     )
                     .child(
                         Button::new("chat-reject")
-                            .xsmall()
+                            .fit_tiny()
                             .ghost()
                             .label(t("chat.approval.reject"))
                             .on_click(cx.listener(|this, _, _, cx| this.decide(false, false, cx))),
@@ -610,7 +616,7 @@ impl Render for ChatPanel {
             .collect();
         let active_id = active.as_ref().map(|p| p.id.clone());
         let provider_menu = Button::new("chat-provider")
-            .xsmall()
+            .fit_tiny()
             .ghost()
             .label(active.as_ref().map(|p| p.name.clone()).unwrap_or_default())
             .dropdown_caret(all.len() > 1)
@@ -618,7 +624,7 @@ impl Render for ChatPanel {
                 for p in &all {
                     let id = p.id.clone();
                     menu = menu.item(
-                        PopupMenuItem::new(format!("{} · {}", p.name, p.model))
+                        touch::item(format!("{} · {}", p.name, p.model))
                             .checked(active_id.as_deref() == Some(p.id.as_str()))
                             .on_click(move |_, _, cx| {
                                 let id = id.clone();
@@ -654,7 +660,7 @@ impl Render for ChatPanel {
                     .child(
                         // Store policy 11.16: users can report generated content.
                         Button::new("chat-report")
-                            .xsmall()
+                            .fit_tiny()
                             .ghost()
                             .label(t("chat.report"))
                             .tooltip(t("chat.report_tooltip"))
@@ -662,7 +668,7 @@ impl Render for ChatPanel {
                     )
                     .child(
                         Button::new("chat-clear")
-                            .xsmall()
+                            .fit_tiny()
                             .ghost()
                             .icon(IconName::Trash)
                             .tooltip(t("chat.clear"))
@@ -670,9 +676,13 @@ impl Render for ChatPanel {
                     )
                     .child(
                         Button::new("chat-close")
-                            .xsmall()
+                            .fit_tiny()
                             .ghost()
-                            .icon(IconName::PanelRightClose)
+                            .icon(if touch::compact() {
+                                IconName::X
+                            } else {
+                                IconName::PanelRightClose
+                            })
                             .tooltip(t("chat.close"))
                             .on_click(cx.listener(|_, _, _, cx| cx.emit(ChatEvent::Close))),
                     ),
@@ -682,7 +692,7 @@ impl Render for ChatPanel {
             list = list.child(
                 v_flex()
                     .gap(px(6.))
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.muted_foreground)
                     .child(t("chat.empty"))
                     .child(t("chat.example1"))
@@ -698,7 +708,7 @@ impl Render for ChatPanel {
         } else if self.running() {
             list = list.child(
                 div()
-                    .text_size(px(12.))
+                    .text_size(touch::text(12.))
                     .text_color(th.muted_foreground)
                     .child(t("chat.thinking")),
             );
@@ -712,7 +722,8 @@ impl Render for ChatPanel {
             .child(
                 div()
                     .flex_1()
-                    .h(px(30.))
+                    .h(touch::target(30.))
+                    .when(touch::touch(), |d| d.py(px(8.)))
                     .px(px(8.))
                     .rounded(px(6.))
                     .border_1()
@@ -722,13 +733,13 @@ impl Render for ChatPanel {
             )
             .child(if running {
                 Button::new("chat-stop")
-                    .small()
+                    .fit()
                     .icon(IconName::CircleStop)
                     .tooltip(t("chat.stop"))
                     .on_click(cx.listener(|this, _, _, cx| this.stop(cx)))
             } else {
                 Button::new("chat-send")
-                    .small()
+                    .fit()
                     .primary()
                     .icon(IconName::SendHorizontal)
                     .tooltip(t("chat.send"))

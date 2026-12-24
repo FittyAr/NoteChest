@@ -5,6 +5,7 @@ use gpui_kit::component::{Theme, ThemeRegistry};
 use gpui_kit::{App, SharedString};
 
 use crate::paths::DataPaths;
+use notechest_editor::touch;
 
 const BUNDLED: &str = include_str!("../../../assets/themes/notechest.json");
 pub const DEFAULT_THEME: &str = "Midnight";
@@ -59,13 +60,20 @@ pub fn apply(name: &str, cx: &mut App) {
         let mode = config.mode;
         Theme::update(cx, |t| t.apply_config(&config));
         Theme::change(mode, None, cx);
+        if let Some(host) = crate::host::get() {
+            (host.dark)(mode.is_dark());
+        }
         // The bundled fonts, whatever the theme file says, so text looks the same on
         // every system.
         Theme::update(cx, |t| {
             t.font_family = notechest_doc::fonts::TEXT_FAMILY.into();
             t.mono_font_family = notechest_doc::fonts::MONO_FAMILY.into();
             // Scrollbars that only show while scrolling hide that a list or card goes on.
-            t.scrollbar_mode = ScrollbarMode::Always;
+            t.scrollbar_mode = if touch::PHONE {
+                ScrollbarMode::Scrolling
+            } else {
+                ScrollbarMode::Always
+            };
         });
     }
 }

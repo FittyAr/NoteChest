@@ -10,12 +10,13 @@ use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::progress::Progress;
 use gpui_kit::component::text::TextView;
-use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     App, AppContext as _, Entity, InteractiveElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::{t, t_args};
 use notechest_updater::{InstallKind, InstallOutcome, Release};
 
@@ -74,7 +75,7 @@ pub fn enabled() -> bool {
 }
 
 fn updates_by_us(kind: &InstallKind) -> bool {
-    cfg!(feature = "update-check") && !managed_install(kind)
+    cfg!(feature = "update-check") && !touch::PHONE && !managed_install(kind)
 }
 
 /// Installed by the Microsoft Store (MSIX) or a Linux package manager, which update
@@ -221,7 +222,7 @@ pub fn show_dialog(release: Arc<Release>, window: &mut Window, cx: &mut App) {
                     .p(px(10.))
                     .rounded(px(6.))
                     .bg(th.muted)
-                    .text_size(px(13.))
+                    .text_size(touch::text(13.))
                     .child(TextView::markdown("release-notes-md", notes)),
             );
         }
@@ -233,18 +234,22 @@ pub fn show_dialog(release: Arc<Release>, window: &mut Window, cx: &mut App) {
                     .unwrap_or(0.);
                 body = body
                     .child(Progress::new("update-progress").value(pct))
-                    .child(div().text_size(px(12.)).child(t_args(
+                    .child(div().text_size(touch::text(12.)).child(t_args(
                         "updates.downloading",
                         &[("mb", &format!("{:.1}", *done as f64 / 1_048_576.))],
                     )));
             }
             Phase::Installing => {
-                body = body.child(div().text_size(px(12.)).child(t("updates.installing")));
+                body = body.child(
+                    div()
+                        .text_size(touch::text(12.))
+                        .child(t("updates.installing")),
+                );
             }
             Phase::Failed(e) => {
                 body = body.child(
                     div()
-                        .text_size(px(12.))
+                        .text_size(touch::text(12.))
                         .text_color(th.danger)
                         .child(t_args("updates.failed", &[("error", e)])),
                 );
@@ -252,9 +257,9 @@ pub fn show_dialog(release: Arc<Release>, window: &mut Window, cx: &mut App) {
             Phase::Ready if !can_install => {
                 body = body.child(
                     div()
-                        .text_size(px(12.))
+                        .text_size(touch::text(12.))
                         .text_color(th.muted_foreground)
-                        .child(t("updates.manual")),
+                        .child(crate::widgets::paragraph(t("updates.manual"))),
                 );
             }
             Phase::Ready => {}
@@ -280,14 +285,14 @@ pub fn show_dialog(release: Arc<Release>, window: &mut Window, cx: &mut App) {
                     .gap(px(8.))
                     .child(
                         Button::new("update-notes")
-                            .small()
+                            .fit()
                             .ghost()
                             .label(t("updates.open_page"))
                             .on_click(move |_, _, cx| cx.open_url(&rel2.url)),
                     )
                     .child(
                         Button::new("update-later")
-                            .small()
+                            .fit()
                             .outline()
                             .label(if busy {
                                 t("common.cancel")
@@ -302,7 +307,7 @@ pub fn show_dialog(release: Arc<Release>, window: &mut Window, cx: &mut App) {
                     .when(can_install, |d| {
                         d.child(
                             Button::new("update-now")
-                                .small()
+                                .fit()
                                 .primary()
                                 .loading(busy)
                                 .label(t("updates.install"))

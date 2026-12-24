@@ -4,9 +4,14 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use gpui_kit::component::{WindowExt as _, notification::Notification};
-use gpui_kit::{App, AppContext as _, PathPromptOptions, Window};
+use gpui_kit::component::button::{Button, ButtonVariants as _};
+use gpui_kit::component::{WindowExt as _, h_flex, notification::Notification, v_flex};
+use gpui_kit::{
+    App, AppContext as _, InteractiveElement as _, ParentElement as _, PathPromptOptions,
+    StatefulInteractiveElement as _, Styled as _, Window, px,
+};
 use notechest_db::{BackupKind, Database};
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::{t, t_args};
 
 use crate::local_config::{LocalConfig, LocalPreferences};
@@ -49,12 +54,21 @@ fn flush(cx: &mut App) -> gpui_kit::Task<anyhow::Result<()>> {
 fn finished(window: &mut Window, cx: &mut App, result: anyhow::Result<PathBuf>, automatic: bool) {
     let now = notechest_core::now_millis();
     let success = result.is_ok();
+    // Settings says where it is; the name of the file is long and says nothing.
+    let folder = result
+        .as_ref()
+        .ok()
+        .filter(|path| !touch::PHONE && path.is_absolute())
+        .and_then(|path| path.parent())
+        .map(|dir| t_args("backup.done", &[("path", &dir.display().to_string())]));
     let message = match result {
+        // Nobody can look in the folders of the app on a phone.
+        Ok(path) if touch::PHONE && path.is_absolute() => t("backup.done_phone"),
         Ok(path) => t_args("backup.done", &[("path", &path.display().to_string())]),
         Err(e) => t_args("data_operations.failed", &[("error", &e.to_string())]),
     };
     LocalPreferences::change(cx, |s| {
-        s.last_result = Some(message.clone());
+        s.last_result = Some(folder.unwrap_or_else(|| message.clone()));
         if automatic && success {
             s.last_automatic = Some(now);
         }
@@ -190,6 +204,14 @@ pub(crate) fn restore(window: &mut Window, cx: &mut App) {
     if !administrator(cx) || busy() {
         return;
     }
+    if touch::PHONE {
+        choose_backup(window, cx);
+    } else {
+        pick_backup(window, cx);
+    }
+}
+
+fn pick_backup(window: &mut Window, cx: &mut App) {
     let rx = cx.prompt_for_paths(PathPromptOptions {
         files: true,
         directories: false,
@@ -204,6 +226,15 @@ pub(crate) fn restore(window: &mut Window, cx: &mut App) {
             let Some(source) = paths.into_iter().next() else {
                 return;
             };
+            let _ = cx.update(|window, cx| restore_from(source, window, cx));
+        })
+        .detach();
+}
+
+/// Restore `source` if it is a backup and the user confirms it.
+fn restore_from(source: PathBuf, window: &mut Window, cx: &mut App) {
+    window
+        .spawn(cx, async move |cx| {
             let check_source = source.clone();
             let check = cx
                 .background_spawn(async move { notechest_db::validate_backup(&check_source) })
@@ -224,6 +255,108 @@ pub(crate) fn restore(window: &mut Window, cx: &mut App) {
                     cx,
                     move |window, cx| restore_confirmed(source.clone(), window, cx),
                 );
+            });
+        })
+        .detach();
+}
+
+/// Hand the user a backup made now, to keep outside of the app. For phones: there the
+/// backups stay where nobody else can get them, and go away with the app.
+pub(crate) fn save_copy(window: &mut Window, cx: &mut App) {
+    let Some(host) = crate::host::get() else {
+        return;
+    };
+    let Some(operation) = begin(window, cx) else {
+        return;
+    };
+    let config = LocalPreferences::snapshot(cx);
+    let saved = flush(cx);
+    let db = AppState::db(cx);
+    window
+        .spawn(cx, async move |cx| {
+            let result = match saved.await {
+                Err(e) => Err(e),
+                Ok(()) => {
+                    cx.background_spawn(async move {
+                        let dir = tempfile::tempdir_in(&host.cache)?;
+                        let copy = db.backup_collection(
+                            dir.path(),
+                            &config.collection,
+                            BackupKind::Manual,
+                            config.keep_automatic,
+                        )?;
+                        let day = jiff::Zoned::now().strftime("%Y-%m-%d");
+                        let name = format!("NoteChest {day}.db");
+                        (host.save_file)(&copy, &name)
+                            .map(|kept| kept.then(|| PathBuf::from(name)))
+                            .map_err(anyhow::Error::msg)
+                    })
+                    .await
+                }
+            };
+            drop(operation);
+            let _ = cx.update(|window, cx| match result.transpose() {
+                Some(result) => finished(window, cx, result, false),
+                None => cx.refresh_windows(),
+            });
+        })
+        .detach();
+}
+
+/// Choose one of the backups the app keeps, or a file. For phones, whose file dialogs cannot
+/// see the first ones.
+fn choose_backup(window: &mut Window, cx: &mut App) {
+    let dir = LocalPreferences::snapshot(cx).backup_dir(&AppState::get(cx).paths.root);
+    let task = cx.background_spawn(async move {
+        let mut found: Vec<(std::time::SystemTime, PathBuf)> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.path().extension().is_some_and(|x| x == "db"))
+            .filter_map(|e| Some((e.metadata().ok()?.modified().ok()?, e.path())))
+            .collect();
+        found.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+        found
+    });
+    window
+        .spawn(cx, async move |cx| {
+            let found = task.await;
+            let _ = cx.update(|window, cx| {
+                window.open_dialog(cx, move |dialog, _, _| {
+                    let mut list = v_flex().id("backups").gap(px(4.)).max_h(px(320.));
+                    for (i, (at, path)) in found.iter().enumerate() {
+                        let at = at
+                            .duration_since(std::time::UNIX_EPOCH)
+                            .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX));
+                        let path = path.clone();
+                        list = list.child(
+                            Button::new(("backup", i))
+                                .fit()
+                                .ghost()
+                                .w_full()
+                                .label(notechest_i18n::format_date(at))
+                                .on_click(move |_, window, cx| {
+                                    window.close_dialog(cx);
+                                    restore_from(path.clone(), window, cx);
+                                }),
+                        );
+                    }
+                    dialog
+                        .title(t("data_operations.restore"))
+                        .child(list.overflow_y_scroll())
+                        .footer(
+                            h_flex().justify_end().child(
+                                Button::new("backup-file")
+                                    .fit()
+                                    .outline()
+                                    .label(t("data_operations.from_file"))
+                                    .on_click(|_, window, cx| {
+                                        window.close_dialog(cx);
+                                        pick_backup(window, cx);
+                                    }),
+                            ),
+                        )
+                });
             });
         })
         .detach();
@@ -254,7 +387,17 @@ fn restore_confirmed(source: PathBuf, window: &mut Window, cx: &mut App) {
             let _ = cx.update(|window, cx| {
                 match result {
                     Ok(()) => {
+                        // Written here, not in the background: this process is about to end.
+                        let prefs = cx.global::<LocalPreferences>().clone();
+                        prefs.config.lock().sync_restored = true;
+                        if let Err(e) = prefs.persist() {
+                            tracing::error!("save preferences before restoring: {e}");
+                        }
                         // Replacement is performed only by the next process under its lock.
+                        if let Some(host) = crate::host::get() {
+                            (host.restart)();
+                            return;
+                        }
                         let exe = std::env::var_os("APPIMAGE")
                             .map(PathBuf::from)
                             .or_else(|| std::env::current_exe().ok());
@@ -531,6 +674,12 @@ pub(crate) fn portable_copy(
     config.backup_directory = "backups".into();
     config.last_automatic = None;
     config.last_result = None;
+    // The copy is another device, and its computer may not have this folder.
+    config.sync = None;
+    // Nor does it get to use the password of this one.
+    config.sync_dav = None;
+    // Its identity belongs to this computer.
+    config.sync_lan = None;
     config.save(&data)?;
     // The destination must be new. Recheck immediately before publication.
     anyhow::ensure!(
@@ -666,6 +815,10 @@ mod tests {
         std::fs::write(paths.backups().join("keep.db"), b"existing backup").unwrap();
         let config = LocalConfig {
             daily_backup: true,
+            sync: Some(notechest_devices::SyncFolder {
+                store: "folder".into(),
+                path: temp.path().join("usb"),
+            }),
             ..Default::default()
         };
         let old_id = config.collection.clone();
@@ -680,6 +833,7 @@ mod tests {
         assert!(db.app_settings().unwrap().mcp_enabled);
         let local = LocalConfig::load(&destination.join("data"));
         assert!(!local.daily_backup);
+        assert!(local.sync.is_none());
         assert_ne!(local.collection, old_id);
         assert_eq!(
             std::fs::read(destination.join("data/keymap.json")).unwrap(),

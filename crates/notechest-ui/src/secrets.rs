@@ -1,5 +1,5 @@
 //! API keys of AI services, kept in the operating system's credential store
-//! (Windows Credential Manager, the Secret Service on Linux) instead of the database.
+//! (Windows Credential Manager, the Secret Service on Linux, the Keystore on Android) instead of the database.
 //!
 //! The keys are loaded once after sign-in on a background thread and cached in
 //! memory. If the credential store is unavailable (e.g. a Linux session without a
@@ -8,6 +8,10 @@
 use std::collections::HashMap;
 
 use gpui_kit::{App, Global};
+#[cfg(not(target_os = "android"))]
+use keyring::{Entry, Error};
+#[cfg(target_os = "android")]
+use keyring_core::{Entry, Error};
 use notechest_core::UserId;
 use zeroize::Zeroizing;
 
@@ -32,27 +36,26 @@ fn account(user: UserId, provider: &str) -> String {
 
 /// Whether the credential store is usable (blocking).
 pub fn store_available() -> bool {
-    keyring::Entry::store_status().is_ok()
+    #[cfg(not(target_os = "android"))]
+    return Entry::store_status().is_ok();
+    // The native project chooses the store when it starts.
+    #[cfg(target_os = "android")]
+    return keyring_core::get_default_store().is_some();
 }
 
 fn read_from(service: &str, user: UserId, provider: &str) -> Option<Zeroizing<String>> {
-    keyring::Entry::new(service, &account(user, provider))
+    Entry::new(service, &account(user, provider))
         .and_then(|e| e.get_password())
         .map(Zeroizing::new)
         .ok()
 }
 
-fn write_to(
-    service: &str,
-    user: UserId,
-    provider: &str,
-    key: Option<&str>,
-) -> Result<(), keyring::Error> {
-    let entry = keyring::Entry::new(service, &account(user, provider))?;
+fn write_to(service: &str, user: UserId, provider: &str, key: Option<&str>) -> Result<(), Error> {
+    let entry = Entry::new(service, &account(user, provider))?;
     match key {
         Some(k) => entry.set_password(k),
         None => match entry.delete_credential() {
-            Err(keyring::Error::NoEntry) => Ok(()),
+            Err(Error::NoEntry) => Ok(()),
             other => other,
         },
     }
@@ -80,10 +83,45 @@ pub fn read(user: UserId, provider: &str) -> Option<Zeroizing<String>> {
 ///
 /// The entry of the old service name is removed too, so that a deleted key cannot come
 /// back through the fallback in [`read`].
-pub fn write(user: UserId, provider: &str, key: Option<&str>) -> Result<(), keyring::Error> {
+pub fn write(user: UserId, provider: &str, key: Option<&str>) -> Result<(), Error> {
     let result = write_to(SERVICE, user, provider, key);
     let _ = write_to(LEGACY_SERVICE, user, provider, None);
     result
+}
+
+fn vault_entry(vault: uuid::Uuid) -> Result<Entry, Error> {
+    Entry::new(SERVICE, &format!("sync:{vault}"))
+}
+
+/// The key of a sync vault (blocking).
+pub fn read_vault_key(vault: uuid::Uuid) -> Option<Zeroizing<String>> {
+    vault_entry(vault)
+        .and_then(|e| e.get_password())
+        .map(Zeroizing::new)
+        .ok()
+}
+
+/// Keep the key of a sync vault, or with `None` forget it (blocking).
+pub fn write_vault_key(vault: uuid::Uuid, key: Option<&str>) -> Result<(), Error> {
+    let entry = vault_entry(vault)?;
+    match key {
+        Some(key) => entry.set_password(key),
+        None => match entry.delete_credential() {
+            Err(Error::NoEntry) => Ok(()),
+            other => other,
+        },
+    }
+}
+
+/// Move the AI keys of a user whose id changed (blocking).
+pub fn move_user(from: UserId, to: UserId, providers: &[String]) {
+    for provider in providers {
+        if let Some(key) = read(from, provider)
+            && write(to, provider, Some(&key)).is_ok()
+        {
+            let _ = write(from, provider, None);
+        }
+    }
 }
 
 impl AiKeys {

@@ -2,18 +2,17 @@
 //! ping. What is sent, and what never is, is decided in `notechest-telemetry`.
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
 use gpui_kit::component::dialog::{DialogAction, DialogClose, DialogFooter};
-use gpui_kit::component::{Sizable as _, WindowExt as _, v_flex};
+use gpui_kit::component::{WindowExt as _, v_flex};
 use gpui_kit::{
     AnyElement, App, AppContext as _, Context, IntoElement, ParentElement as _, Styled as _,
     Window, div, px,
 };
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::t;
 use notechest_telemetry::Consent;
 
-use crate::state::AppState;
-use crate::widgets::{hint, section};
+use crate::widgets::{group, hint, setting};
 
 /// The privacy policy, which lists exactly what is sent.
 const PRIVACY_URL: &str = "https://github.com/FittyAr/NoteChest/blob/main/docs/PRIVACY.md";
@@ -26,7 +25,7 @@ pub fn on_sign_in(window: &mut Window, cx: &mut App) {
     if !notechest_telemetry::available() || DONE.swap(true, std::sync::atomic::Ordering::Relaxed) {
         return;
     }
-    let language = AppState::user_settings(cx).language.clone();
+    let language = notechest_i18n::locale();
     cx.background_spawn(async move {
         // Detecting the install kind touches the file system.
         notechest_telemetry::set_channel(crate::updater::channel_name());
@@ -63,9 +62,9 @@ fn ask(window: &mut Window, cx: &mut App) {
             .child(
                 v_flex()
                     .gap(px(10.))
-                    .child(div().child(t("telemetry.ask_body")))
+                    .child(crate::widgets::paragraph(t("telemetry.ask_body")))
                     .child(
-                        Checkbox::new("telemetry-crash")
+                        touch::checkbox("telemetry-crash")
                             .label(t("telemetry.crash_reports"))
                             .checked(current.crash_reports)
                             .on_click(move |on: &bool, _, cx| {
@@ -77,7 +76,7 @@ fn ask(window: &mut Window, cx: &mut App) {
                             }),
                     )
                     .child(
-                        Checkbox::new("telemetry-usage")
+                        touch::checkbox("telemetry-usage")
                             .label(t("telemetry.usage_stats"))
                             .checked(current.usage_stats)
                             .on_click(move |on: &bool, _, cx| {
@@ -93,7 +92,7 @@ fn ask(window: &mut Window, cx: &mut App) {
                     .child(
                         Button::new("telemetry-policy")
                             .link()
-                            .small()
+                            .fit()
                             .label(t("telemetry.policy"))
                             .on_click(|_, _, cx| cx.open_url(PRIVACY_URL)),
                     ),
@@ -112,7 +111,7 @@ fn ask(window: &mut Window, cx: &mut App) {
             .on_ok(move |_, _, cx| {
                 notechest_telemetry::set_consent(*save.read(cx));
                 // Queued after the save: today's ping goes out now if just allowed.
-                notechest_telemetry::ping(&AppState::user_settings(cx).language);
+                notechest_telemetry::ping(&notechest_i18n::locale());
                 true
             })
             .on_close(|_, _, _| {
@@ -127,15 +126,7 @@ fn ask(window: &mut Window, cx: &mut App) {
 /// The *Diagnostics* settings section.
 pub fn settings_section<V: 'static>(cx: &mut Context<V>) -> AnyElement {
     let consent = notechest_telemetry::consent().unwrap_or_default();
-    let row = |label: String, control: AnyElement| {
-        gpui_kit::component::h_flex()
-            .justify_between()
-            .gap(px(16.))
-            .py(px(6.))
-            .child(div().flex_1().min_w_0().text_size(px(14.)).child(label))
-            .child(div().flex_shrink_0().child(control))
-            .into_any_element()
-    };
+    let row = |label: String, control: AnyElement| setting(label, None, control, cx);
     v_flex()
         .gap(px(6.))
         .child(hint(t("telemetry.settings_intro"), cx))
@@ -163,13 +154,13 @@ pub fn settings_section<V: 'static>(cx: &mut Context<V>) -> AnyElement {
                 }))
                 .into_any_element(),
         ))
-        .child(section(t("telemetry.what_title"), cx))
+        .child(group(t("telemetry.what_title"), None, cx))
         .child(explanation(cx))
         .child(
             div().child(
                 Button::new("telemetry-policy-settings")
                     .link()
-                    .small()
+                    .fit()
                     .label(t("telemetry.policy"))
                     .on_click(|_, _, cx| cx.open_url(PRIVACY_URL)),
             ),

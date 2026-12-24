@@ -2,10 +2,9 @@
 //! protection and theme) or one the user already has (see [`crate::existing_db`]).
 
 use gpui_kit::component::button::{Button, ButtonVariants as _};
-use gpui_kit::component::checkbox::Checkbox;
-use gpui_kit::component::input::{Input, InputState};
+use gpui_kit::component::input::InputState;
 use gpui_kit::component::radio::{Radio, RadioGroup};
-use gpui_kit::component::{ActiveTheme as _, Disableable as _, h_flex, v_flex};
+use gpui_kit::component::{ActiveTheme as _, Disableable as _, Size, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     AppContext as _, Context, Entity, EventEmitter, InteractiveElement as _, IntoElement,
@@ -14,14 +13,16 @@ use gpui_kit::{
 };
 use notechest_core::{AppSettings, AuthMode, LockMode, NewCard, UserSettings};
 use notechest_db::Database;
+use notechest_editor::touch::{self, Fit as _};
 use notechest_i18n::{t, t_args};
 
 use crate::existing_db::{Found, UseMode};
 
 use crate::lock_picker::{PROTECTIONS, lock_choices, lock_description, lock_label};
 use crate::paths::DataPaths;
+use crate::reveal::centered;
 use crate::state::{AppState, Session};
-use crate::widgets::{error, field, hint};
+use crate::widgets::{error, field, hint, share, side_by_side};
 
 pub enum WizardEvent {
     Finished(Box<Session>),
@@ -99,6 +100,7 @@ pub struct Wizard {
     password: Entity<InputState>,
     confirm: Entity<InputState>,
     error: Option<SharedString>,
+    scroll: gpui_kit::ScrollHandle,
     busy: bool,
     storage: Option<StorageInfo>,
     _storage_task: Option<gpui_kit::Task<()>>,
@@ -172,7 +174,7 @@ impl Wizard {
             lock_modes: LockMode::ALL[1..].to_vec(),
             default_lock: LockMode::None,
             theme: crate::themes::DEFAULT_THEME.into(),
-            language: notechest_i18n::locale(),
+            language: notechest_i18n::SYSTEM_LANGUAGE.into(),
             username: {
                 let s = input(t("wizard.security.username"), false, window, cx);
                 s.update(cx, |s, cx| s.set_value(current_user.clone(), window, cx));
@@ -186,6 +188,7 @@ impl Wizard {
             password: input(t("wizard.security.password"), true, window, cx),
             confirm: input(t("wizard.security.confirm"), true, window, cx),
             error: None,
+            scroll: gpui_kit::ScrollHandle::new(),
             busy: false,
             storage: None,
             _storage_task: storage_task,
@@ -195,8 +198,8 @@ impl Wizard {
     /// Switch the interface language while the wizard runs. Placeholders are set when
     /// an input is created, so the inputs are rebuilt (keeping what was typed).
     fn set_language(&mut self, code: String, window: &mut Window, cx: &mut Context<Self>) {
-        notechest_i18n::set_locale(&code);
         self.language = code;
+        notechest_i18n::set_locale(&notechest_i18n::resolve(&self.language));
         let rebuild = |old: &Entity<InputState>,
                        key: &str,
                        masked: bool,
@@ -325,7 +328,7 @@ impl Wizard {
             language: self.language.clone(),
             ..UserSettings::default()
         };
-        let dictionary = crate::dictionaries::for_locale(&self.language);
+        let dictionary = crate::dictionaries::for_locale(&notechest_i18n::locale());
         let dictionary_dirs = crate::spell::search_dirs(cx);
         let existing_db = AppState::get(cx).db.clone();
         let task = cx.background_spawn(async move {
@@ -556,7 +559,7 @@ impl Wizard {
             )
             .child(
                 div()
-                    .text_size(px(13.))
+                    .text_size(touch::text(13.))
                     .text_color(th.muted_foreground)
                     .child(desc),
             )
@@ -592,7 +595,7 @@ impl Wizard {
                     .text_center()
                     .max_w(px(440.))
                     .text_color(cx.theme().muted_foreground)
-                    .child(t("wizard.welcome.body")),
+                    .child(crate::widgets::paragraph(t("wizard.welcome.body"))),
             )
             .child(self.render_language_picker(cx))
             .into_any_element()
@@ -601,7 +604,7 @@ impl Wizard {
     /// Language menu on the first screen, so the rest of the setup is in the user's
     /// language. Names are shown in their own language.
     fn render_language_picker(&self, cx: &Context<Self>) -> impl IntoElement {
-        use gpui_kit::component::menu::{DropdownMenu as _, PopupMenuItem};
+        use gpui_kit::component::menu::DropdownMenu as _;
         let current = self.language.clone();
         let view = cx.entity().downgrade();
         h_flex()
@@ -614,15 +617,16 @@ impl Wizard {
             )
             .child(
                 Button::new("wizard-language")
+                    .fit_from(Size::Medium)
                     .outline()
-                    .label(notechest_i18n::language_name(&current))
+                    .label(crate::settings::language_label(&current))
                     .dropdown_caret(true)
                     .dropdown_menu(move |mut menu, _, _| {
-                        for code in notechest_i18n::available_locales() {
+                        for code in crate::settings::languages() {
                             let view = view.clone();
-                            let name = notechest_i18n::language_name(&code);
+                            let name = crate::settings::language_label(&code);
                             let checked = code == current;
-                            menu = menu.item(PopupMenuItem::new(name).checked(checked).on_click(
+                            menu = menu.item(touch::item(name).checked(checked).on_click(
                                 move |_, window, cx| {
                                     let code = code.clone();
                                     let _ = view
@@ -663,19 +667,22 @@ impl Wizard {
             .gap(px(8.))
             .child(
                 Button::new("existing-file")
+                    .fit_from(Size::Medium)
                     .outline()
                     .label(t("wizard.existing.choose_file"))
                     .loading(self.checking)
                     .disabled(self.checking || self.busy)
                     .on_click(cx.listener(|this, _, _, cx| this.pick_existing(false, cx))),
             )
-            .child(
-                Button::new("existing-folder")
-                    .outline()
-                    .label(t("wizard.existing.choose_folder"))
-                    .disabled(self.checking || self.busy)
-                    .on_click(cx.listener(|this, _, _, cx| this.pick_existing(true, cx))),
-            );
+            .when(!touch::PHONE, |d| {
+                d.child(
+                    Button::new("existing-folder")
+                        .outline()
+                        .label(t("wizard.existing.choose_folder"))
+                        .disabled(self.checking || self.busy)
+                        .on_click(cx.listener(|this, _, _, cx| this.pick_existing(true, cx))),
+                )
+            });
         let mut col = v_flex()
             .gap(px(10.))
             .child(hint(t("wizard.existing.intro"), cx))
@@ -698,7 +705,7 @@ impl Wizard {
                 )
                 .child(
                     div()
-                        .text_size(px(13.))
+                        .text_size(touch::text(13.))
                         .text_color(th.muted_foreground)
                         .child(found.file.display().to_string()),
                 ),
@@ -721,6 +728,8 @@ impl Wizard {
                 cx,
                 |this, _| this.use_mode = UseMode::Keep,
             ));
+        } else if touch::PHONE {
+            // The file came from another app: only a copy can be used.
         } else if !self.keep_available {
             col = col.child(hint(t("wizard.existing.keep_unavailable"), cx));
         } else {
@@ -736,7 +745,7 @@ impl Wizard {
         for warning in warnings {
             col = col.child(
                 div()
-                    .text_size(px(13.))
+                    .text_size(touch::text(13.))
                     .text_color(th.warning)
                     .whitespace_normal()
                     .child(warning),
@@ -810,16 +819,16 @@ impl Wizard {
             ));
         if self.auth == AuthMode::MultiUser {
             col = col.child(
-                h_flex()
+                side_by_side()
                     .gap(px(8.))
-                    .child(div().flex_1().child(field(
+                    .child(share().child(field(
                         t("wizard.security.username"),
-                        Input::new(&self.username),
+                        touch::input(&self.username),
                         cx,
                     )))
-                    .child(div().flex_1().child(field(
+                    .child(share().child(field(
                         t("wizard.security.display_name"),
-                        Input::new(&self.display_name),
+                        touch::input(&self.display_name),
                         cx,
                     ))),
             );
@@ -830,16 +839,16 @@ impl Wizard {
             t("wizard.security.password")
         };
         col = col.child(
-            h_flex()
+            side_by_side()
                 .gap(px(8.))
-                .child(div().flex_1().child(field(
+                .child(share().child(field(
                     pw_label,
-                    Input::new(&self.password).mask_toggle(),
+                    touch::input(&self.password).mask_toggle(),
                     cx,
                 )))
-                .child(div().flex_1().child(field(
+                .child(share().child(field(
                     t("wizard.security.confirm"),
-                    Input::new(&self.confirm).mask_toggle(),
+                    touch::input(&self.confirm).mask_toggle(),
                     cx,
                 ))),
         );
@@ -849,7 +858,7 @@ impl Wizard {
         if self.auth == AuthMode::MultiUser {
             let allow = self.allow_registration;
             col = col.child(
-                Checkbox::new("allow-registration")
+                touch::checkbox("allow-registration")
                     .label(t("wizard.security.allow_registration"))
                     .checked(allow)
                     .on_click(cx.listener(|this, checked: &bool, _, cx| {
@@ -870,7 +879,7 @@ impl Wizard {
             col = col.child(
                 v_flex()
                     .child(
-                        Checkbox::new(SharedString::from(format!("lock-{}", mode.as_str())))
+                        touch::checkbox(SharedString::from(format!("lock-{}", mode.as_str())))
                             .label(lock_label(mode))
                             .checked(checked)
                             .on_click(cx.listener(move |this, on: &bool, _, cx| {
@@ -922,6 +931,7 @@ impl Wizard {
             let n = name.clone();
             grid = grid.child(
                 Button::new(SharedString::from(format!("theme-{name}")))
+                    .fit_from(Size::Medium)
                     .label(name.clone())
                     .when(selected, |b| b.primary())
                     .when(!selected, |b| b.outline())
@@ -953,7 +963,10 @@ impl Wizard {
         v_flex()
             .gap(px(6.))
             .child(hint(t("wizard.finish.intro"), cx))
-            .child(format!("• {}: {storage}", t("wizard.step.storage")))
+            // A phone gives the app one place: nothing was asked.
+            .when(!touch::PHONE, |d| {
+                d.child(format!("• {}: {storage}", t("wizard.step.storage")))
+            })
             .child(format!("• {}: {auth}", t("wizard.step.security")))
             .child(format!("• {}: {}", t("wizard.step.appearance"), self.theme))
             .child(hint(t("wizard.finish.later"), cx))
@@ -1018,6 +1031,9 @@ fn chosen_paths(current: DataPaths, asked: bool, want_portable: bool) -> anyhow:
 
 /// The OS user name, used as the default account name.
 fn whoami_name() -> String {
+    if let Some(host) = crate::host::get() {
+        return host.device_name.clone();
+    }
     std::env::var("USERNAME")
         .or_else(|_| std::env::var("USER"))
         .ok()
@@ -1042,17 +1058,15 @@ impl Render for Wizard {
         }
         div()
             .size_full()
-            .flex()
-            .items_center()
-            .justify_center()
             .bg(th.background)
             .text_color(th.foreground)
-            .child(
+            .child(centered(
+                &self.scroll,
                 v_flex()
                     .w(px(560.))
-                    .max_h_full()
+                    .max_w_full()
                     .gap(px(18.))
-                    .p(px(28.))
+                    .p(px(if touch::compact() { 18. } else { 28. }))
                     .rounded(px(12.))
                     .border_1()
                     .border_color(th.border)
@@ -1075,7 +1089,10 @@ impl Render for Wizard {
                         h_flex()
                             .justify_between()
                             .child(
+                                // Nothing to go back to in the first step.
                                 Button::new("wizard-back")
+                                    .when(self.step == 0, |b| b.invisible())
+                                    .fit_from(Size::Medium)
                                     .label(t("common.back"))
                                     .ghost()
                                     .disabled(self.step == 0 || self.busy)
@@ -1083,6 +1100,7 @@ impl Render for Wizard {
                             )
                             .child(
                                 Button::new("wizard-next")
+                                    .fit_from(Size::Medium)
                                     .label(if last {
                                         t("wizard.finish.start")
                                     } else {
@@ -1096,7 +1114,7 @@ impl Render for Wizard {
                                     ),
                             ),
                     ),
-            )
+            ))
     }
 }
 

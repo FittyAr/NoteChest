@@ -152,18 +152,6 @@ fn help_button(title: SharedString, topic: &'static str) -> Button {
         })
 }
 
-/// A heading for a group of settings.
-pub fn section(title: impl Into<SharedString>, cx: &App) -> AnyElement {
-    div()
-        .pt(px(8.))
-        .pb(px(2.))
-        .text_size(px(13.))
-        .font_weight(gpui_kit::FontWeight::SEMIBOLD)
-        .text_color(cx.theme().foreground)
-        .child(title.into())
-        .into_any_element()
-}
-
 /// A labelled form field.
 pub fn field(label: impl Into<Label>, input: impl IntoElement, cx: &App) -> AnyElement {
     v_flex()

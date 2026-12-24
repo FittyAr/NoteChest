@@ -1,12 +1,13 @@
 //! Command palette: search and run any application or editor command.
 
-use gpui_kit::component::input::{Input, InputEvent, InputState};
+use gpui_kit::component::input::{InputEvent, InputState};
 use gpui_kit::component::{ActiveTheme as _, WindowExt as _, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
 use gpui_kit::{
     Action, App, AppContext as _, Focusable as _, InteractiveElement as _, ParentElement as _,
     StatefulInteractiveElement as _, Styled as _, Window, div, px,
 };
+use notechest_editor::touch;
 use notechest_i18n::t;
 
 use crate::keymap::*;
@@ -68,7 +69,11 @@ fn commands(cx: &App) -> Vec<(String, Box<dyn Action>)> {
 pub fn open(window: &mut Window, cx: &mut App) {
     // Remember where focus was so editor commands reach the editor.
     let previous = window.focused(cx);
-    let query = cx.new(|cx| InputState::new(window, cx).placeholder(t("palette.placeholder")));
+    let query = cx.new(|cx| {
+        InputState::new(window, cx)
+            .autocorrect(true)
+            .placeholder(t("palette.placeholder"))
+    });
     let focus = query.focus_handle(cx);
     focus.focus(window, cx);
     let selected = cx.new(|_| 0usize);
@@ -111,11 +116,15 @@ pub fn open(window: &mut Window, cx: &mut App) {
         let q = query.read(cx).value().to_lowercase();
         let sel = *selected.read(cx);
         let th = cx.theme();
-        let mut list = v_flex().gap(px(1.)).max_h(px(360.)).overflow_hidden();
+        let mut list = v_flex()
+            .id("commands")
+            .gap(px(1.))
+            .max_h(px(360.))
+            .overflow_y_scroll();
         for (i, (name, action)) in commands(cx)
             .into_iter()
             .filter(|(n, _)| n.to_lowercase().contains(&q))
-            .take(14)
+            .take(if touch::touch() { usize::MAX } else { 14 })
             .enumerate()
         {
             let run = run.clone();
@@ -125,6 +134,7 @@ pub fn open(window: &mut Window, cx: &mut App) {
                     .id(("cmd", i))
                     .px(px(10.))
                     .py(px(6.))
+                    .when(touch::touch(), |d| d.py(px(11.)))
                     .rounded(px(5.))
                     .cursor_pointer()
                     .when(i == sel, |d| d.bg(th.list_active))
@@ -139,6 +149,8 @@ pub fn open(window: &mut Window, cx: &mut App) {
         }
         dialog
             .w(px(520.))
-            .child(v_flex().gap(px(8.)).child(Input::new(&query)).child(list))
+            // It would be over the field.
+            .close_button(!touch::compact())
+            .child(v_flex().gap(px(8.)).child(touch::input(&query)).child(list))
     });
 }
