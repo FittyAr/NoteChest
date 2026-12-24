@@ -68,13 +68,20 @@ impl LoginView {
         let confirm = make(t("login.confirm"), true, window, cx);
         let mut subs = Vec::new();
         for input in [&username, &password, &confirm] {
-            subs.push(
-                cx.subscribe_in(input, window, |this, _, ev: &InputEvent, window, cx| {
+            subs.push(cx.subscribe_in(
+                input,
+                window,
+                |this, input, ev: &InputEvent, window, cx| {
                     if let InputEvent::PressEnter { .. } = ev {
+                        let password = this.password.read(cx);
+                        if *input == this.username && password.value().is_empty() {
+                            password.focus_handle(cx).focus(window, cx);
+                            return;
+                        }
                         this.submit(window, cx);
                     }
-                }),
-            );
+                },
+            ));
         }
         let multi = AppState::get(cx).app.auth_mode == AuthMode::MultiUser;
         let focus = if multi && locked_user.is_none() {

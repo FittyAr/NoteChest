@@ -73,7 +73,7 @@ pub fn open(
                 .iter()
                 .find(|s| s.user_id == user.id)
                 .map(|s| s.permission);
-            let mut buttons = h_flex().gap(px(4.));
+            let mut buttons = h_flex().flex_wrap().gap(px(4.));
             for (choice, label) in [
                 (None, t("share.none")),
                 (Some(SharePermission::View), t("share.view")),
@@ -101,8 +101,9 @@ pub fn open(
                 );
             }
             list = list.child(
-                h_flex()
+                crate::widgets::side_by_side()
                     .justify_between()
+                    .gap(px(6.))
                     .px(px(10.))
                     .py(px(6.))
                     .rounded(px(6.))

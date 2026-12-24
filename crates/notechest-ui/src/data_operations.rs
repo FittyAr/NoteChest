@@ -244,7 +244,11 @@ fn restore_from(source: PathBuf, window: &mut Window, cx: &mut App) {
                     return;
                 }
                 if let Err(e) = check {
-                    window.push_notification(Notification::error(e.to_string()), cx);
+                    tracing::warn!("the file chosen to restore is not a backup: {e:?}");
+                    window.push_notification(
+                        Notification::error(t("data_operations.not_a_backup")),
+                        cx,
+                    );
                     return;
                 }
                 crate::dialogs::confirm(

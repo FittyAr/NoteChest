@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} 枚のカード"
+  count_one: "1 枚のカード"
   empty: ここにはまだカードがありません。
   empty_favorites: "お気に入りにしたカードがここに表示されます。"
   empty_recycle: "削除したカードは、ごみ箱を空にするまでここに残ります。"
@@ -366,6 +367,7 @@ card:
   delete_failed: "カードをゴミ箱に移動できませんでした：%{error}"
   restore_failed: "カードを復元できませんでした：%{error}"
   words: "%{n} 語"
+  words_one: "1 語"
   unlock:
     private: このカードはプライベートです
     encrypted: このカードは暗号化されています
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "# 、- 、[] 、**太字** などを入力すると、自動的に書式が設定されます。"
     spellcheck: スペルチェック
     spellcheck_hint: つづりの誤った単語に下線が表示されます。右クリックで候補が表示されます。
+    spellcheck_hint_phone: "つづりの間違いには下線が付きます。単語を長押しすると候補が表示されます。"
     no_dictionaries: 辞書がインストールされていません。
     spell_language: 辞書
     search_scope: 検索対象
@@ -692,6 +695,7 @@ ai:
     get_key: "API キーを取得"
     test: "接続をテスト"
     test_ok: "接続しました。サービスが応答しました。"
+    remove_confirm: "%{name} を削除しますか？キーも削除されます。"
     incomplete: "名前、URL、モデルを入力してください。"
     not_ready: "設定が不足しています（API キー、URL、またはモデル）"
     active: "使用中"
@@ -813,6 +817,7 @@ data_operations:
   daily: "毎日の自動バックアップ"
   retention: "保存する自動バックアップ数"
   choose_restore: "NoteChest データベースのバックアップを選択"
+  not_a_backup: "このファイルは NoteChest のバックアップではありません。"
   restore: "バックアップを復元"
   restore_confirm: "すべてのユーザー、カード、添付ファイル、権限をこのバックアップで置き換えますか？NoteChest は安全のためのコピーを作成し、再起動します。復元したアカウントとパスワードでログインしてください。コレクションは結合されません。"
   portable: "ポータブルコピーを作成"

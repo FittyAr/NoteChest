@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} cartões"
+  count_one: "1 cartão"
   empty: Ainda não há cartões aqui.
   empty_favorites: "Os cartões que você marca como favoritos aparecem aqui."
   empty_recycle: "Os cartões que você exclui esperam aqui até você esvaziar a lixeira."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Não foi possível mover o cartão para a lixeira: %{error}"
   restore_failed: "Não foi possível restaurar o cartão: %{error}"
   words: "%{n} palavras"
+  words_one: "1 palavra"
   unlock:
     private: Este cartão é privado
     encrypted: Este cartão está criptografado
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Digitar # , - , [] , **negrito** e similares formata o texto automaticamente."
     spellcheck: Verificar ortografia
     spellcheck_hint: Palavras com erro são sublinhadas. Clique com o botão direito para ver sugestões.
+    spellcheck_hint_phone: "As palavras com erros são sublinhadas. Toque e segure uma palavra para ver sugestões."
     no_dictionaries: Nenhum dicionário instalado.
     spell_language: Dicionário
     search_scope: Pesquisar em
@@ -692,6 +695,7 @@ ai:
     get_key: "Obter uma chave de API"
     test: "Testar conexão"
     test_ok: "Conectado. O serviço respondeu."
+    remove_confirm: "Remover %{name}? A chave também será apagada."
     incomplete: "Preencha o nome, a URL e o modelo."
     not_ready: "Configurações ausentes (chave de API, URL ou modelo)"
     active: "Em uso"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Backup diário automático"
   retention: "Cópias automáticas a manter"
   choose_restore: "Escolher um backup do banco de dados do NoteChest"
+  not_a_backup: "Este arquivo não é um backup do NoteChest."
   restore: "Restaurar backup"
   restore_confirm: "Substituir TODOS os usuários, cartões, anexos e permissões por este backup? O NoteChest criará uma cópia de segurança e reiniciará. Entre com as contas e senhas restauradas. As coleções não serão mescladas."
   portable: "Criar cópia portátil"

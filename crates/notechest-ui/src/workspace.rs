@@ -5,7 +5,7 @@ use std::time::Duration;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::{ContextMenuExt as _, DropdownMenu as _, PopupMenu, PopupMenuItem};
+use gpui_kit::component::menu::{DropdownMenu as _, PopupMenu, PopupMenuItem};
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::scroll::ScrollableElement as _;
 use gpui_kit::component::{ActiveTheme as _, Sizable as _, WindowExt as _, h_flex, v_flex};
@@ -21,7 +21,7 @@ use notechest_core::{
     AuthMode, CardAccess, CardFilter, CardId, CardSummary, LockMode, SortOrder, Tag, TagId,
     mask_title,
 };
-use notechest_editor::touch::{self, Fit as _, FitMenu as _};
+use notechest_editor::touch::{self, Fit as _, FitMenu as _, ListMenu as _, TouchMenu as _};
 use notechest_i18n::{t, t_args};
 
 use crate::card_pane::{CardPane, CardPaneEvent};
@@ -187,6 +187,11 @@ impl Workspace {
                     ),
                 },
             ),
+            cx.observe_global_in::<crate::app::LanguageChanged>(window, |this, window, cx| {
+                this.search.update(cx, |s, cx| {
+                    s.set_placeholder(t("search.placeholder"), window, cx)
+                });
+            }),
             cx.observe_global_in::<crate::tags::TagsChanged>(window, |this, window, cx| {
                 this.reload(window, cx)
             }),
@@ -531,7 +536,7 @@ impl Workspace {
                     AppState::update_user_settings(cx, |s| s.ai_panel_open = false);
                 }
                 NarrowScreen::Card => {
-                    self.pane.update(cx, |p, cx| p.flush_save(cx));
+                    self.pane.update(cx, |p, cx| p.leave(cx));
                     self.card_open = false;
                 }
                 NarrowScreen::List => {
@@ -551,6 +556,12 @@ impl Workspace {
         cx.notify();
     }
 
+    /// Show what is behind the drawer of a narrow window.
+    pub fn close_drawer(&mut self, cx: &mut Context<Self>) {
+        self.drawer = false;
+        cx.notify();
+    }
+
     fn new_card(&mut self, _: &NewCard, window: &mut Window, cx: &mut Context<Self>) {
         let Some(actor) = AppState::actor(cx) else {
             return;
@@ -558,6 +569,7 @@ impl Workspace {
         if matches!(self.view, View::RecycleBin | View::Shared) {
             self.view = View::All;
         }
+        self.drawer = false;
         let settings = AppState::user_settings(cx);
         // Content-hiding modes need a password; fall back to no protection otherwise.
         let mut lock = settings.default_lock_mode;
@@ -595,9 +607,10 @@ impl Workspace {
                     this.selected = Some(card.id);
                     this.pane.update(cx, |p, cx| {
                         p.open(Some(card), CardAccess::Owner, window, cx);
+                        // Whatever protects it by default, there is nothing to hide yet.
+                        p.start_open(window, cx);
                     });
                     this.card_open = true;
-                    // A brand-new card is open for editing even if read-only by default.
                     this.reload(window, cx);
                     this.pane.update(cx, |p, cx| p.focus_title(window, cx));
                 });
@@ -1015,18 +1028,22 @@ impl Workspace {
 
     /// What an empty list says: why, and what to do about it.
     fn empty_list(&self, cx: &Context<Self>) -> Div {
-        let col = v_flex().items_center().gap(px(12.));
+        // In a box as wide as the list: text on its own does not wrap.
+        let say = |col: Div, key: &str| {
+            col.child(div().w_full().min_w_0().whitespace_normal().child(t(key)))
+        };
+        let col = v_flex().w_full().min_w_0().items_center().gap(px(12.));
         if !self.listed {
             return col;
         }
         if !self.search.read(cx).value().is_empty() {
-            return col.child(t("list.no_results"));
+            return say(col, "list.no_results");
         }
         match self.view {
-            View::Favorites => col.child(t("list.empty_favorites")),
-            View::RecycleBin => col.child(t("list.empty_recycle")),
-            View::Shared => col.child(t("list.empty_shared")),
-            _ => col.child(t("list.empty")).child(
+            View::Favorites => say(col, "list.empty_favorites"),
+            View::RecycleBin => say(col, "list.empty_recycle"),
+            View::Shared => say(col, "list.empty_shared"),
+            _ => say(col, "list.empty").child(
                 Button::new("first-card")
                     .primary()
                     .fit()
@@ -1109,7 +1126,7 @@ impl Workspace {
             )
             .child(div().size(px(9.)).rounded_full().bg(color))
             .child(notechest_editor::bidi::display(&tag.name))
-            .context_menu(move |menu, _, _| {
+            .touch_menu(move |menu, _, _| {
                 let edit = tag_clone.clone();
                 let del = tag_clone.clone();
                 menu.item(touch::item(t("tags.edit")).on_click(move |_, window, cx| {
@@ -1236,7 +1253,7 @@ impl Workspace {
             .fit_tiny()
             .icon(IconName::ArrowDownUp)
             .tooltip(t("sort.title"))
-            .dropdown_menu(move |mut menu, _, _| {
+            .list_menu("sort", move |mut menu, _, _| {
                 for (s, key) in [
                     (
                         SortOrder::Manual,
@@ -1295,7 +1312,11 @@ impl Workspace {
                         div()
                             .text_size(touch::text(12.))
                             .text_color(cx.theme().muted_foreground)
-                            .child(t_args("list.count", &[("n", &count.to_string())])),
+                            .child(if count == 1 {
+                                t("list.count_one")
+                            } else {
+                                t_args("list.count", &[("n", &count.to_string())])
+                            }),
                     ),
             )
             .child(
@@ -1572,7 +1593,7 @@ impl Workspace {
             can_share: card.access.is_owner()
                 && AppState::get(cx).app.auth_mode == AuthMode::MultiUser,
         };
-        item.context_menu(move |m, _, _| menu.build(m))
+        item.touch_menu(move |m, _, _| menu.build(m))
             .into_any_element()
     }
 }

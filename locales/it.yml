@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} schede"
+  count_one: "1 scheda"
   empty: Ancora nessuna scheda qui.
   empty_favorites: "Le schede che segni come preferite appaiono qui."
   empty_recycle: "Le schede che elimini aspettano qui finché non svuoti il cestino."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Impossibile spostare la scheda nel cestino: %{error}"
   restore_failed: "Impossibile ripristinare la scheda: %{error}"
   words: "%{n} parole"
+  words_one: "1 parola"
   unlock:
     private: Questa scheda è privata
     encrypted: Questa scheda è crittografata
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Digitare # , - , [] , **grassetto** e simili formatta automaticamente il testo."
     spellcheck: Controllo ortografico
     spellcheck_hint: Le parole errate sono sottolineate. Clic destro per i suggerimenti.
+    spellcheck_hint_phone: "Le parole errate sono sottolineate. Tieni premuta una parola per vedere i suggerimenti."
     no_dictionaries: Nessun dizionario installato.
     spell_language: Dizionario
     search_scope: Cerca in
@@ -692,6 +695,7 @@ ai:
     get_key: "Ottieni una chiave API"
     test: "Prova connessione"
     test_ok: "Connesso. Il servizio ha risposto."
+    remove_confirm: "Rimuovere %{name}? Viene eliminata anche la sua chiave."
     incomplete: "Compila nome, URL e modello."
     not_ready: "Impostazioni mancanti (chiave API, URL o modello)"
     active: "In uso"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Backup giornaliero automatico"
   retention: "Copie automatiche da conservare"
   choose_restore: "Scegli un backup del database di NoteChest"
+  not_a_backup: "Questo file non è un backup di NoteChest."
   restore: "Ripristina backup"
   restore_confirm: "Sostituire TUTTI gli utenti, le schede, gli allegati e i permessi con questo backup? NoteChest creerà una copia di sicurezza e si riavvierà. Accedi con gli account e le password ripristinati. Le raccolte non vengono unite."
   portable: "Crea una copia portatile"

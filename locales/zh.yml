@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} 张卡片"
+  count_one: "1 张卡片"
   empty: 这里还没有卡片。
   empty_favorites: "你标为收藏的卡片会显示在这里。"
   empty_recycle: "你删除的卡片会留在这里，直到清空回收站。"
@@ -366,6 +367,7 @@ card:
   delete_failed: "无法将卡片移至回收站：%{error}"
   restore_failed: "无法恢复卡片：%{error}"
   words: "%{n} 字"
+  words_one: "1 字"
   unlock:
     private: 此卡片为私密卡片
     encrypted: 此卡片已加密
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "输入 # 、- 、[] 、**粗体** 等内容会自动设置文字格式。"
     spellcheck: 拼写检查
     spellcheck_hint: 拼写错误的单词会加下划线。右键单击可查看建议。
+    spellcheck_hint_phone: "拼写错误的单词会加下划线。长按单词可查看建议。"
     no_dictionaries: 未安装词典。
     spell_language: 词典
     search_scope: 搜索范围
@@ -692,6 +695,7 @@ ai:
     get_key: "获取 API 密钥"
     test: "测试连接"
     test_ok: "已连接，服务已响应。"
+    remove_confirm: "移除 %{name}？其密钥也会被删除。"
     incomplete: "请填写名称、URL 和模型。"
     not_ready: "缺少设置（API 密钥、URL 或模型）"
     active: "使用中"
@@ -813,6 +817,7 @@ data_operations:
   daily: "每日自动备份"
   retention: "保留的自动备份数量"
   choose_restore: "选择 NoteChest 数据库备份"
+  not_a_backup: "此文件不是 NoteChest 备份。"
   restore: "恢复备份"
   restore_confirm: "要使用此备份替换所有用户、卡片、附件和权限吗？NoteChest 会先创建安全副本，然后重新启动。请使用恢复后的账户和密码登录。集合不会合并。"
   portable: "创建便携副本"

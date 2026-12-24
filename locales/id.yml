@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} kartu"
+  count_one: "1 kartu"
   empty: Belum ada kartu di sini.
   empty_favorites: "Kartu yang Anda tandai sebagai favorit muncul di sini."
   empty_recycle: "Kartu yang Anda hapus menunggu di sini sampai tempat sampah dikosongkan."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Kartu tidak dapat dipindahkan ke tempat sampah: %{error}"
   restore_failed: "Kartu tidak dapat dipulihkan: %{error}"
   words: "%{n} kata"
+  words_one: "1 kata"
   unlock:
     private: Kartu ini pribadi
     encrypted: Kartu ini terenkripsi
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Mengetik # , - , [] , **tebal** dan sejenisnya akan memformat teks secara otomatis."
     spellcheck: Periksa ejaan
     spellcheck_hint: Kata yang salah eja diberi garis bawah. Klik kanan untuk saran.
+    spellcheck_hint_phone: "Kata yang salah eja digarisbawahi. Tekan lama sebuah kata untuk melihat saran."
     no_dictionaries: Tidak ada kamus yang terpasang.
     spell_language: Kamus
     search_scope: Cari di
@@ -692,6 +695,7 @@ ai:
     get_key: "Dapatkan kunci API"
     test: "Uji koneksi"
     test_ok: "Terhubung. Layanan merespons."
+    remove_confirm: "Hapus %{name}? Kuncinya juga akan dihapus."
     incomplete: "Isi nama, URL, dan model."
     not_ready: "Pengaturan belum lengkap (kunci API, URL, atau model)"
     active: "Sedang dipakai"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Cadangan harian otomatis"
   retention: "Jumlah salinan otomatis yang disimpan"
   choose_restore: "Pilih cadangan basis data NoteChest"
+  not_a_backup: "Berkas ini bukan cadangan NoteChest."
   restore: "Pulihkan cadangan"
   restore_confirm: "Ganti SEMUA pengguna, kartu, lampiran, dan izin dengan cadangan ini? NoteChest akan membuat salinan pengaman dan dimulai ulang. Masuk dengan akun dan kata sandi yang dipulihkan. Koleksi tidak digabungkan."
   portable: "Buat salinan portabel"

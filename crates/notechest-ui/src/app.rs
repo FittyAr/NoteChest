@@ -44,9 +44,15 @@ pub struct NoteChestApp {
     sync_warned: bool,
 }
 
+/// The language of the app changed: texts kept by fields have to be asked for again.
+pub(crate) struct LanguageChanged;
+
+impl gpui_kit::Global for LanguageChanged {}
+
 /// Show the app in the language of a user, now and on the next start.
 pub(crate) fn use_language(language: &str, cx: &mut App) {
     notechest_i18n::set_locale(&notechest_i18n::resolve(language));
+    cx.set_global(LanguageChanged);
     if crate::local_config::LocalPreferences::snapshot(cx).language != language {
         let language = language.to_owned();
         crate::local_config::LocalPreferences::change(cx, |s| s.language = language);
@@ -395,7 +401,14 @@ impl NoteChestApp {
 
     fn command_palette(&mut self, _: &CommandPalette, window: &mut Window, cx: &mut Context<Self>) {
         if matches!(self.screen, Screen::Workspace(_)) {
-            crate::palette::open(window, cx);
+            let workspace = match &self.screen {
+                Screen::Workspace(ws) => ws.update(cx, |ws, cx| {
+                    ws.close_drawer(cx);
+                    ws.focus_handle(cx)
+                }),
+                _ => return,
+            };
+            crate::palette::open(workspace, window, cx);
         }
     }
 

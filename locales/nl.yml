@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} kaarten"
+  count_one: "1 kaart"
   empty: Hier staan nog geen kaarten.
   empty_favorites: "Kaarten die je als favoriet markeert verschijnen hier."
   empty_recycle: "Kaarten die je verwijdert wachten hier tot je de prullenbak leegt."
@@ -366,6 +367,7 @@ card:
   delete_failed: "De kaart kon niet naar de prullenbak worden verplaatst: %{error}"
   restore_failed: "De kaart kon niet worden hersteld: %{error}"
   words: "%{n} woorden"
+  words_one: "1 woord"
   unlock:
     private: Deze kaart is privé
     encrypted: Deze kaart is versleuteld
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Het typen van # , - , [] , **vet** en dergelijke maakt de tekst automatisch op."
     spellcheck: Spelling controleren
     spellcheck_hint: Verkeerd gespelde woorden worden onderstreept. Klik met de rechtermuisknop voor suggesties.
+    spellcheck_hint_phone: "Verkeerd gespelde woorden worden onderstreept. Houd een woord ingedrukt voor suggesties."
     no_dictionaries: Geen woordenboeken geïnstalleerd.
     spell_language: Woordenboek
     search_scope: Zoeken in
@@ -692,6 +695,7 @@ ai:
     get_key: "API-sleutel aanvragen"
     test: "Verbinding testen"
     test_ok: "Verbonden. De dienst heeft geantwoord."
+    remove_confirm: "%{name} verwijderen? De sleutel wordt ook gewist."
     incomplete: "Vul de naam, URL en het model in."
     not_ready: "Ontbrekende instellingen (API-sleutel, URL of model)"
     active: "In gebruik"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Automatische dagelijkse back-up"
   retention: "Te bewaren automatische kopieën"
   choose_restore: "Een databaseback-up van NoteChest kiezen"
+  not_a_backup: "Dit bestand is geen back-up van NoteChest."
   restore: "Back-up herstellen"
   restore_confirm: "ALLE gebruikers, kaarten, bijlagen en machtigingen vervangen door deze back-up? NoteChest maakt een veiligheidskopie en start opnieuw. Meld u aan met de herstelde accounts en wachtwoorden. Verzamelingen worden niet samengevoegd."
   portable: "Draagbare kopie maken"

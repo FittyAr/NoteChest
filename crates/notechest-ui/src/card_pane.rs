@@ -6,7 +6,6 @@ use std::time::Duration;
 use gpui_kit::assets::IconName;
 use gpui_kit::component::button::{Button, ButtonVariants as _};
 use gpui_kit::component::input::{InputEvent, InputState};
-use gpui_kit::component::menu::DropdownMenu as _;
 use gpui_kit::component::notification::Notification;
 use gpui_kit::component::{ActiveTheme as _, WindowExt as _, h_flex, v_flex};
 use gpui_kit::prelude::FluentBuilder as _;
@@ -30,6 +29,8 @@ use crate::lock_picker::{lock_choices, lock_label, lock_menu};
 use crate::state::{AppState, DbBlobs, Latch, SnapshotWriter, run_db};
 use crate::widgets::{error, format_date};
 
+/// With less height than this, the bars of the card would leave no line of it to be seen.
+const ROOM_FOR_BARS: f32 = 280.;
 /// Delay between the last edit and the automatic save.
 const SAVE_DEBOUNCE: Duration = Duration::from_millis(700);
 /// Minimum time between two history snapshots of a card.
@@ -206,6 +207,19 @@ impl CardPane {
                 if let InputEvent::PressEnter { .. } = ev {
                     this.try_unlock(window, cx);
                 }
+            }),
+            cx.observe_global_in::<crate::app::LanguageChanged>(window, |this, window, cx| {
+                this.editor.update(cx, |e, cx| {
+                    e.set_placeholder(Some(notechest_i18n::t_raw("editor.placeholder")));
+                    cx.notify();
+                });
+                this.title.update(cx, |e, cx| {
+                    e.set_placeholder(Some(notechest_i18n::t_raw("card.untitled")));
+                    cx.notify();
+                });
+                this.unlock.update(cx, |s, cx| {
+                    s.set_placeholder(t("card.unlock.placeholder"), window, cx)
+                });
             }),
         ];
         let mut pane = Self {
@@ -901,6 +915,53 @@ impl CardPane {
         cx.notify();
     }
 
+    /// The card is no longer on the screen: what protects it holds again.
+    pub fn leave(&mut self, cx: &mut Context<Self>) {
+        self.flush_save(cx);
+        self.protect(cx);
+        // It was for this card.
+        self.editor.update(cx, |e, cx| e.drop_find(cx));
+    }
+
+    /// Undo what "Edit" or the password opened.
+    fn protect(&mut self, cx: &mut Context<Self>) {
+        self.relock(cx);
+        let read_only = self
+            .card
+            .as_ref()
+            .is_some_and(|c| c.lock_mode == LockMode::ReadOnly);
+        if read_only && self.access == Access::Open {
+            // The access decides whether changes are saved: they go first.
+            self.flush_save(cx);
+            self.hold_read_only(cx);
+            cx.notify();
+        }
+    }
+
+    fn hold_read_only(&mut self, cx: &mut Context<Self>) {
+        self.access = Access::ReadOnly;
+        self.editor.update(cx, |e, cx| e.set_read_only(true, cx));
+        self.title.update(cx, |e, cx| e.set_read_only(true, cx));
+    }
+
+    /// Open a card that was just created for typing, whatever protects it by default.
+    pub fn start_open(&mut self, window: &mut Window, cx: &mut Context<Self>) {
+        let mode = self.card.as_ref().map(|c| c.lock_mode);
+        if !matches!(mode, Some(LockMode::ReadOnly | LockMode::Private)) {
+            return;
+        }
+        self.access = Access::Open;
+        let title = self
+            .card
+            .as_ref()
+            .map(|c| c.title.clone())
+            .unwrap_or_default();
+        self.set_title(&title, window, cx);
+        self.set_editor_doc(Document::default(), !self.editable(), cx);
+        self.bump_relock(cx);
+        cx.notify();
+    }
+
     /// Allow editing a read-only card until another card is opened.
     fn unlock_read_only(&mut self, window: &mut Window, cx: &mut Context<Self>) {
         if self.access != Access::ReadOnly || !self.card_access.can_edit() || self.content_invalid {
@@ -923,7 +984,12 @@ impl CardPane {
         let Some(card) = self.card.clone() else {
             return;
         };
-        if card.lock_mode == mode || !self.card_access.is_owner() {
+        if !self.card_access.is_owner() {
+            return;
+        }
+        if card.lock_mode == mode {
+            // Chosen again after opening it: close it now.
+            self.protect(cx);
             return;
         }
         // The change rewrites the content from the editor, which does not hold it.
@@ -1064,6 +1130,10 @@ impl CardPane {
                     // A title typed meanwhile is saved now, with the new lock mode.
                     if this.is_dirty(cx) {
                         this.save(cx);
+                    }
+                    if keep_open && mode == LockMode::ReadOnly {
+                        // It has no password that was just typed: it holds at once.
+                        this.hold_read_only(cx);
                     }
                     cx.emit(CardPaneEvent::Saved);
                     cx.notify();
@@ -1343,7 +1413,8 @@ impl CardPane {
         }
         // Restoring a readable revision is the way out of unreadable content.
         let was_invalid = std::mem::take(&mut self.content_invalid);
-        if self.access == Access::ReadOnly {
+        let held = self.access == Access::ReadOnly;
+        if held {
             self.unlock_read_only(window, cx);
         }
         let read_only = !self.editable();
@@ -1362,6 +1433,9 @@ impl CardPane {
         self.saved_revision = u64::MAX;
         self.set_title_value(&title, window, cx);
         self.save(cx);
+        if held {
+            self.hold_read_only(cx);
+        }
     }
 
     fn set_title_value(&mut self, title: &str, window: &mut Window, cx: &mut Context<Self>) {
@@ -1435,7 +1509,8 @@ impl CardPane {
         };
         let buttons = bar
             .children(shared_badge)
-            .when(!deleted && can_share, |d| {
+            // Where there is little room it is in the menu.
+            .when(!deleted && can_share && !narrow, |d| {
                 d.child(
                     Button::new("share")
                         .icon(IconName::Users)
@@ -1503,7 +1578,7 @@ impl CardPane {
             .fit()
             .dropdown_caret(true)
             .tooltip(t("card.protect.tooltip"))
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("protection", move |menu, _, _| {
                 let pane = pane.clone();
                 lock_menu(menu, &choices, mode, move |m, window, cx| {
                     pane.update(cx, |p, cx| p.set_lock_mode(m, window, cx))
@@ -1554,7 +1629,7 @@ impl CardPane {
             .icon(IconName::Ellipsis)
             .ghost()
             .fit()
-            .dropdown_menu(move |menu, _, _| {
+            .list_menu("card-more", move |menu, _, _| {
                 let p1 = pane.clone();
                 let p2 = pane.clone();
                 let p3 = pane.clone();
@@ -1571,6 +1646,17 @@ impl CardPane {
                 } else {
                     menu
                 };
+                // With a keyboard it is Ctrl+F.
+                let p8 = pane.clone();
+                let menu = menu.when(touch::touch(), |menu| {
+                    menu.item(touch::item(t("editor.find.placeholder")).on_click(
+                        move |_, w, cx| {
+                            let editor = p8.read(cx).editor.focus_handle(cx);
+                            editor.focus(w, cx);
+                            editor.dispatch_action(&notechest_editor::editor::Find, w, cx);
+                        },
+                    ))
+                });
                 let menu = menu.item(
                     touch::item(t("card.history"))
                         .on_click(move |_, w, cx| p1.update(cx, |p, cx| p.show_history(w, cx))),
@@ -1776,7 +1862,7 @@ impl CardPane {
                 )
             }
             Access::Deleted => Some(
-                h_flex()
+                crate::widgets::side_by_side()
                     .justify_between()
                     .gap(px(8.))
                     .px(px(16.))
@@ -1830,8 +1916,13 @@ impl CardPane {
             .border_color(th.border)
             .text_size(touch::text(12.))
             .text_color(th.muted_foreground)
-            .child(t_args("card.words", &[("n", &words.to_string())]))
-            .child(match card {
+            .gap(px(8.))
+            .child(div().flex_shrink_0().child(if words == 1 {
+                t("card.words_one")
+            } else {
+                t_args("card.words", &[("n", &words.to_string())])
+            }))
+            .child(div().min_w_0().truncate().child(match card {
                 Some(_) if saving => t("card.saving"),
                 Some(c) => match &self.updated_by {
                     Some(by) => t_args(
@@ -1841,7 +1932,7 @@ impl CardPane {
                     None => t_args("card.updated", &[("date", &format_date(c.updated_at))]),
                 },
                 None => String::new(),
-            })
+            }))
             .into_any_element()
     }
 }
@@ -1871,8 +1962,17 @@ impl Render for CardPane {
                 )
                 .into_any_element();
         }
-        let header = self.render_header(cx);
-        let tags = self.render_tags(cx);
+        let insets = window.insets();
+        // The keyboard of a phone leaves little room: what matters then is the text.
+        let typing = insets.ime.bottom > px(0.);
+        let bars = insets.effective();
+        let room = window.viewport_size().height - bars.top - bars.bottom;
+        // On its side there is room for one bar only: the one of what is being written.
+        let one_bar = typing && room < px(ROOM_FOR_BARS);
+        let in_title = self.title.focus_handle(cx).is_focused(window);
+        let header =
+            (!one_bar || in_title || self.access == Access::Locked).then(|| self.render_header(cx));
+        let tags = (!one_bar).then(|| self.render_tags(cx)).flatten();
         let banner = self.render_banner(cx);
         let conflict = self.render_conflict(cx);
         let body = if self.access == Access::Locked {
@@ -1881,20 +1981,18 @@ impl Render for CardPane {
             v_flex()
                 .flex_1()
                 .min_h_0()
-                .when(self.access == Access::Open, |d| {
+                .when(self.access == Access::Open && !(one_bar && in_title), |d| {
                     d.child(self.toolbar.clone())
                 })
                 .child(div().flex_1().min_h_0().child(self.editor.clone()))
                 .into_any_element()
         };
-        // The keyboard of a phone leaves little room: what matters then is the text.
-        let typing = window.insets().ime.bottom > px(0.);
         let status = (!typing).then(|| self.render_status(cx));
         v_flex()
             .id("card-pane")
             .size_full()
             .bg(cx.theme().background)
-            .child(header)
+            .children(header)
             .children(tags)
             .children(conflict)
             .children(banner)

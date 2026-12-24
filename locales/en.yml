@@ -324,6 +324,7 @@ nav:
 
 list:
   count: "%{n} cards"
+  count_one: "1 card"
   empty: No cards here yet.
   empty_favorites: Cards you mark as favorites appear here.
   empty_recycle: Cards you delete wait here until you empty the bin.
@@ -365,6 +366,7 @@ card:
   delete_failed: "Could not move the card to the recycle bin: %{error}"
   restore_failed: "Could not restore the card: %{error}"
   words: "%{n} words"
+  words_one: "1 word"
   unlock:
     private: This card is private
     encrypted: This card is encrypted
@@ -523,6 +525,7 @@ settings:
     markdown_shortcuts_hint: "Typing # , - , [] , **bold** and similar formats text automatically."
     spellcheck: Check spelling
     spellcheck_hint: Misspelled words are underlined. Right-click for suggestions.
+    spellcheck_hint_phone: "Misspelled words are underlined. Press and hold one to see suggestions."
     no_dictionaries: No dictionaries installed.
     spell_language: Dictionary
     search_scope: Search in
@@ -691,6 +694,7 @@ ai:
     get_key: "Get an API key"
     test: "Test connection"
     test_ok: "Connected. The service answered."
+    remove_confirm: "Remove %{name}? Its key is deleted too."
     incomplete: "Fill in the name, URL and model."
     not_ready: "Missing settings (API key, URL or model)"
     active: "In use"
@@ -812,6 +816,7 @@ data_operations:
   daily: Automatic daily backup
   retention: Automatic copies to keep
   choose_restore: Choose a NoteChest database backup
+  not_a_backup: "This file is not a NoteChest backup."
   restore: Restore backup
   restore_confirm: "Replace ALL users, cards, attachments and permissions with this backup? NoteChest will create a safety backup and restart. Sign in using the restored accounts and passwords. This does not merge collections."
   portable: Create portable copy

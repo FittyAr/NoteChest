@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} Karten"
+  count_one: "1 Karte"
   empty: Noch keine Karten vorhanden.
   empty_favorites: "Hier erscheinen Karten, die du als Favoriten markierst."
   empty_recycle: "Gelöschte Karten warten hier, bis du den Papierkorb leerst."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Die Karte konnte nicht in den Papierkorb verschoben werden: %{error}"
   restore_failed: "Die Karte konnte nicht wiederhergestellt werden: %{error}"
   words: "%{n} Wörter"
+  words_one: "1 Wort"
   unlock:
     private: Diese Karte ist privat
     encrypted: Diese Karte ist verschlüsselt
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Eingaben wie # , - , [] , **fett** und Ähnliches formatieren den Text automatisch."
     spellcheck: Rechtschreibung prüfen
     spellcheck_hint: Falsch geschriebene Wörter werden unterstrichen. Rechtsklick für Vorschläge.
+    spellcheck_hint_phone: "Falsch geschriebene Wörter werden unterstrichen. Halte ein Wort gedrückt, um Vorschläge zu sehen."
     no_dictionaries: Keine Wörterbücher installiert.
     spell_language: Wörterbuch
     search_scope: Suchen in
@@ -692,6 +695,7 @@ ai:
     get_key: "API-Schlüssel erhalten"
     test: "Verbindung testen"
     test_ok: "Verbunden. Der Dienst hat geantwortet."
+    remove_confirm: "%{name} entfernen? Der Schlüssel wird ebenfalls gelöscht."
     incomplete: "Gib Name, URL und Modell ein."
     not_ready: "Fehlende Einstellungen (API-Schlüssel, URL oder Modell)"
     active: "In Verwendung"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Automatische tägliche Sicherung"
   retention: "Aufzubewahrende automatische Kopien"
   choose_restore: "Eine NoteChest-Datenbanksicherung auswählen"
+  not_a_backup: "Diese Datei ist keine NoteChest-Sicherung."
   restore: "Sicherung wiederherstellen"
   restore_confirm: "ALLE Benutzer, Karten, Anhänge und Berechtigungen durch diese Sicherung ersetzen? NoteChest erstellt eine Sicherheitskopie und startet neu. Melde dich mit den wiederhergestellten Konten und Passwörtern an. Sammlungen werden nicht zusammengeführt."
   portable: "Portable Kopie erstellen"

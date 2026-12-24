@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} thẻ"
+  count_one: "1 thẻ"
   empty: Chưa có thẻ nào ở đây.
   empty_favorites: "Thẻ bạn đánh dấu yêu thích sẽ hiện ở đây."
   empty_recycle: "Thẻ bạn xóa sẽ chờ ở đây cho đến khi bạn dọn thùng rác."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Không thể chuyển thẻ vào thùng rác: %{error}"
   restore_failed: "Không thể khôi phục thẻ: %{error}"
   words: "%{n} từ"
+  words_one: "1 từ"
   unlock:
     private: Thẻ này là thẻ riêng tư
     encrypted: Thẻ này đã được mã hóa
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Gõ # , - , [] , **in đậm** và các mẫu tương tự sẽ tự động định dạng văn bản."
     spellcheck: Kiểm tra chính tả
     spellcheck_hint: Từ sai chính tả được gạch chân. Nhấp chuột phải để xem gợi ý.
+    spellcheck_hint_phone: "Từ viết sai được gạch chân. Nhấn giữ một từ để xem gợi ý."
     no_dictionaries: Chưa cài từ điển nào.
     spell_language: Từ điển
     search_scope: Tìm trong
@@ -692,6 +695,7 @@ ai:
     get_key: "Lấy khóa API"
     test: "Kiểm tra kết nối"
     test_ok: "Đã kết nối. Dịch vụ đã phản hồi."
+    remove_confirm: "Xóa %{name}? Khóa của dịch vụ này cũng bị xóa."
     incomplete: "Hãy điền tên, URL và mô hình."
     not_ready: "Thiếu cài đặt (khóa API, URL hoặc mô hình)"
     active: "Đang dùng"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Tự động sao lưu hằng ngày"
   retention: "Số bản sao tự động cần giữ"
   choose_restore: "Chọn bản sao lưu cơ sở dữ liệu NoteChest"
+  not_a_backup: "Tệp này không phải là bản sao lưu của NoteChest."
   restore: "Khôi phục bản sao lưu"
   restore_confirm: "Thay thế TẤT CẢ người dùng, thẻ, tệp đính kèm và quyền bằng bản sao lưu này? NoteChest sẽ tạo bản sao an toàn và khởi động lại. Đăng nhập bằng tài khoản và mật khẩu đã khôi phục. Các bộ sưu tập không được hợp nhất."
   portable: "Tạo bản sao di động"

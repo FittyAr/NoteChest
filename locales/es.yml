@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} fichas"
+  count_one: "1 ficha"
   empty: Aún no hay fichas aquí.
   empty_favorites: "Aquí aparecen las fichas que marcas como favoritas."
   empty_recycle: "Las fichas que eliminas esperan aquí hasta que vacíes la papelera."
@@ -366,6 +367,7 @@ card:
   delete_failed: "No se pudo mover la ficha a la papelera: %{error}"
   restore_failed: "No se pudo restaurar la ficha: %{error}"
   words: "%{n} palabras"
+  words_one: "1 palabra"
   unlock:
     private: Esta ficha es privada
     encrypted: Esta ficha está cifrada
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Al escribir # , - , [] , **negrita** y similares, el texto se formatea automáticamente."
     spellcheck: Revisar ortografía
     spellcheck_hint: Las palabras con errores se subrayan. Haz clic derecho para ver sugerencias.
+    spellcheck_hint_phone: "Las palabras con errores se subrayan. Mantén pulsada una para ver sugerencias."
     no_dictionaries: No hay diccionarios instalados.
     spell_language: Diccionario
     search_scope: Buscar en
@@ -692,6 +695,7 @@ ai:
     get_key: "Obtener una clave de API"
     test: "Probar conexión"
     test_ok: "Conectado. El servicio respondió."
+    remove_confirm: "¿Quitar %{name}? También se borra su clave."
     incomplete: "Completa el nombre, la URL y el modelo."
     not_ready: "Faltan ajustes (clave de API, URL o modelo)"
     active: "En uso"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Respaldo diario automático"
   retention: "Copias automáticas que se conservarán"
   choose_restore: "Elegir un respaldo de la base de datos de NoteChest"
+  not_a_backup: "Este archivo no es una copia de seguridad de NoteChest."
   restore: "Restaurar respaldo"
   restore_confirm: "¿Reemplazar TODOS los usuarios, fichas, adjuntos y permisos con este respaldo? NoteChest creará una copia de seguridad y se reiniciará. Inicia sesión con las cuentas y contraseñas restauradas. Las colecciones no se combinan."
   portable: "Crear copia portable"

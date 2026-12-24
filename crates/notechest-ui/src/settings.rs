@@ -137,6 +137,8 @@ fn about(cx: &App) -> AnyElement {
                 .child(img("notechest/icon.png").size(px(72.)))
                 .child(
                     v_flex()
+                        .flex_1()
+                        .min_w_0()
                         .gap(px(2.))
                         .child(
                             div()
@@ -147,7 +149,7 @@ fn about(cx: &App) -> AnyElement {
                         .child(
                             div()
                                 .text_color(th.muted_foreground)
-                                .child(t("about.description")),
+                                .child(crate::widgets::paragraph(t("about.description"))),
                         ),
                 ),
         )
@@ -206,15 +208,16 @@ fn about(cx: &App) -> AnyElement {
                         .on_click(|_, _, cx| open_third_party(cx)),
                 ),
         )
-        .child(
+        // On a phone the store brings the updates.
+        .children((!touch::PHONE).then(|| {
             h_flex().justify_end().child(
                 Button::new("about-update")
                     .fit()
                     .primary()
                     .label(t("menu.check_updates"))
                     .on_click(|_, window, cx| crate::updater::check_now(window, cx)),
-            ),
-        )
+            )
+        }))
         .into_any_element()
 }
 
@@ -659,10 +662,10 @@ impl SettingsView {
                 }),
                 cx,
             ))
-            .child(Self::row(
+            .child(setting_wide(
                 explained(t("settings.general.language"), "language"),
                 Some(t("about.translations")),
-                Self::choice(
+                [Self::choice(
                     "language",
                     current_lang,
                     languages
@@ -678,7 +681,8 @@ impl SettingsView {
                         });
                         window.refresh();
                     },
-                ),
+                )
+                .into_any_element()],
                 cx,
             ))
             .children(self.missing_dictionary(cx));
@@ -816,7 +820,11 @@ impl SettingsView {
                 Some(if no_dictionaries {
                     t("settings.editor.no_dictionaries")
                 } else {
-                    t("settings.editor.spellcheck_hint")
+                    t(if touch::PHONE {
+                        "settings.editor.spellcheck_hint_phone"
+                    } else {
+                        "settings.editor.spellcheck_hint"
+                    })
                 }),
                 Switch::new("spellcheck")
                     .checked(s.spellcheck)

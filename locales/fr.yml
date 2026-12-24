@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} fiches"
+  count_one: "1 fiche"
   empty: Aucune fiche pour le moment.
   empty_favorites: "Les fiches que vous marquez comme favorites apparaissent ici."
   empty_recycle: "Les fiches supprimées attendent ici jusqu'à ce que vous vidiez la corbeille."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Impossible de déplacer la fiche dans la corbeille : %{error}"
   restore_failed: "Impossible de restaurer la fiche : %{error}"
   words: "%{n} mots"
+  words_one: "1 mot"
   unlock:
     private: Cette fiche est privée
     encrypted: Cette fiche est chiffrée
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "Saisir # , - , [] , **gras** et autres met automatiquement le texte en forme."
     spellcheck: Vérifier l'orthographe
     spellcheck_hint: Les mots mal orthographiés sont soulignés. Clic droit pour voir les suggestions.
+    spellcheck_hint_phone: "Les mots mal orthographiés sont soulignés. Touchez longuement un mot pour voir des suggestions."
     no_dictionaries: Aucun dictionnaire installé.
     spell_language: Dictionnaire
     search_scope: Rechercher dans
@@ -692,6 +695,7 @@ ai:
     get_key: "Obtenir une clé d'API"
     test: "Tester la connexion"
     test_ok: "Connecté. Le service a répondu."
+    remove_confirm: "Supprimer %{name} ? Sa clé est aussi effacée."
     incomplete: "Renseignez le nom, l'URL et le modèle."
     not_ready: "Paramètres manquants (clé d'API, URL ou modèle)"
     active: "Utilisé"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Sauvegarde quotidienne automatique"
   retention: "Copies automatiques à conserver"
   choose_restore: "Choisir une sauvegarde de la base NoteChest"
+  not_a_backup: "Ce fichier n'est pas une sauvegarde NoteChest."
   restore: "Restaurer une sauvegarde"
   restore_confirm: "Remplacer TOUS les utilisateurs, fiches, pièces jointes et autorisations par cette sauvegarde ? NoteChest créera une copie de sécurité puis redémarrera. Connectez-vous avec les comptes et mots de passe restaurés. Les collections ne seront pas fusionnées."
   portable: "Créer une copie portable"

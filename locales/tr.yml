@@ -325,6 +325,7 @@ nav:
 
 list:
   count: "%{n} kart"
+  count_one: "1 kart"
   empty: Henüz burada kart yok.
   empty_favorites: "Sık kullanılan olarak işaretlediğiniz kartlar burada görünür."
   empty_recycle: "Sildiğiniz kartlar, siz kutuyu boşaltana kadar burada bekler."
@@ -366,6 +367,7 @@ card:
   delete_failed: "Kart çöp kutusuna taşınamadı: %{error}"
   restore_failed: "Kart geri yüklenemedi: %{error}"
   words: "%{n} sözcük"
+  words_one: "1 sözcük"
   unlock:
     private: Bu kart özel
     encrypted: Bu kart şifreli
@@ -524,6 +526,7 @@ settings:
     markdown_shortcuts_hint: "# , - , [] , **kalın** gibi ifadeleri yazmak metni otomatik olarak biçimlendirir."
     spellcheck: Yazımı denetle
     spellcheck_hint: Yanlış yazılan sözcüklerin altı çizilir. Öneriler için sağ tıklayın.
+    spellcheck_hint_phone: "Yanlış yazılan sözcüklerin altı çizilir. Önerileri görmek için bir sözcüğe basılı tut."
     no_dictionaries: Yüklü sözlük yok.
     spell_language: Sözlük
     search_scope: Arama kapsamı
@@ -692,6 +695,7 @@ ai:
     get_key: "API anahtarı al"
     test: "Bağlantıyı test et"
     test_ok: "Bağlandı. Hizmet yanıt verdi."
+    remove_confirm: "%{name} kaldırılsın mı? Anahtarı da silinir."
     incomplete: "Adı, URL'yi ve modeli doldurun."
     not_ready: "Eksik ayarlar (API anahtarı, URL veya model)"
     active: "Kullanımda"
@@ -813,6 +817,7 @@ data_operations:
   daily: "Otomatik günlük yedekleme"
   retention: "Saklanacak otomatik kopya sayısı"
   choose_restore: "Bir NoteChest veritabanı yedeği seç"
+  not_a_backup: "Bu dosya bir NoteChest yedeği değil."
   restore: "Yedeği geri yükle"
   restore_confirm: "TÜM kullanıcılar, kartlar, ekler ve izinler bu yedekle değiştirilsin mi? NoteChest bir güvenlik kopyası oluşturup yeniden başlar. Geri yüklenen hesap ve parolalarla giriş yapın. Koleksiyonlar birleştirilmez."
   portable: "Taşınabilir kopya oluştur"
