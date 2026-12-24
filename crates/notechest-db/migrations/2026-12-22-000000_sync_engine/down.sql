@@ -1,0 +1,17 @@
+DROP TRIGGER sync_users_update;
+DROP TRIGGER sync_tags_update;
+DROP TRIGGER sync_tags_insert;
+DROP TRIGGER sync_card_keys_insert;
+DROP TRIGGER sync_card_tags_update;
+DROP TRIGGER sync_card_tags_insert;
+DROP TRIGGER sync_cards_delete;
+DROP TRIGGER sync_cards_update;
+DROP TRIGGER sync_cards_insert;
+DROP TABLE sync_wanted;
+DROP TABLE sync_seen;
+DROP TABLE sync_items;
+DROP TABLE sync_objects;
+DROP TABLE sync_pending;
+DROP TABLE sync_entities;
+DROP TABLE sync_dirty;
+DROP TABLE sync_meta;

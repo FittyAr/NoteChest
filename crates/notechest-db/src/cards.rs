@@ -112,7 +112,7 @@ fn ensure_payload_matches(old: &CardRow, update: &ContentUpdate) -> DbResult<()>
 
 /// Blank the summaries (card titles) of the activity entries of cards being purged,
 /// so a purged card leaves no readable trace in the log.
-fn scrub_activity(conn: &mut SqliteConnection, card_ids: &[String]) -> DbResult<()> {
+pub(crate) fn scrub_activity(conn: &mut SqliteConnection, card_ids: &[String]) -> DbResult<()> {
     for chunk in card_ids.chunks(500) {
         diesel::update(activity::table.filter(activity::card_id.eq_any(chunk)))
             .set(activity::summary.eq(""))
@@ -191,48 +191,7 @@ impl Database {
         keep_revisions: u32,
         snapshot_every_ms: i64,
     ) -> DbResult<Card> {
-        self.tx(|conn| {
-            ensure_can_edit(conn, actor, &id.to_string())?;
-            let old: CardRow = cards::table
-                .find(id.to_string())
-                .select(CardRow::as_select())
-                .first(conn)?;
-            ensure_payload_matches(&old, &update)?;
-            let now = now_millis();
-            if keep_revisions > 0 {
-                let newest: Option<i64> = card_revisions::table
-                    .filter(card_revisions::card_id.eq(id.to_string()))
-                    .select(diesel::dsl::max(card_revisions::created_at))
-                    .first(conn)?;
-                let changed = old.content != update.content
-                    || old.title != update.title
-                    || old.encrypted != payload_json(update.encrypted.as_ref());
-                // A version written by someone else (the AI, an MCP client, another
-                // user) is always kept: the editor may still hold older content and
-                // overwrite it, and the throttle would otherwise drop it unseen.
-                let other_author =
-                    old.updated_by.as_deref() != Some(actor.user.to_string().as_str());
-                if changed && (other_author || newest.is_none_or(|t| now - t >= snapshot_every_ms))
-                {
-                    insert_revision(conn, &old, now)?;
-                    prune_revisions(conn, id, keep_revisions)?;
-                }
-            }
-            diesel::update(cards::table.find(id.to_string()))
-                .set((
-                    cards::title.eq(&update.title),
-                    cards::content.eq(&update.content),
-                    cards::plain_text.eq(&update.plain_text),
-                    cards::encrypted.eq(payload_json(update.encrypted.as_ref())),
-                    cards::updated_at.eq(now),
-                    cards::updated_by.eq(actor.user.to_string()),
-                    cards::rev.eq(cards::rev + 1),
-                ))
-                .execute(conn)?;
-            add_card_blobs(conn, id, &update.blob_ids)?;
-            crate::activity::log(conn, actor, Some(&id.to_string()), "edit", &update.title)?;
-            load_card(conn, id)
-        })
+        self.tx(|conn| write_content(conn, actor, id, update, keep_revisions, snapshot_every_ms))
     }
 
     /// Change the protection level. For [`LockMode::Encrypted`] pass the ciphertext,
@@ -554,7 +513,7 @@ fn prune_revisions(conn: &mut SqliteConnection, id: CardId, keep: u32) -> DbResu
 /// Write any WAL content back into the database file and truncate the WAL, so
 /// pages that held replaced plaintext do not stay readable in it. A no-op for
 /// in-memory databases.
-fn checkpoint_wal(conn: &mut SqliteConnection) -> DbResult<()> {
+pub(crate) fn checkpoint_wal(conn: &mut SqliteConnection) -> DbResult<()> {
     use diesel::connection::SimpleConnection;
     conn.batch_execute("PRAGMA wal_checkpoint(TRUNCATE);")?;
     Ok(())
@@ -648,6 +607,55 @@ pub(crate) fn move_card_in(
     let title = title_of(conn, &id.to_string())?;
     crate::activity::log(conn, actor, Some(&id.to_string()), "move", &title)?;
     Ok(())
+}
+
+/// [`Database::update_card_content`], inside a transaction.
+pub(crate) fn write_content(
+    conn: &mut SqliteConnection,
+    actor: &Actor,
+    id: CardId,
+    update: ContentUpdate,
+    keep_revisions: u32,
+    snapshot_every_ms: i64,
+) -> DbResult<Card> {
+    ensure_can_edit(conn, actor, &id.to_string())?;
+    let old: CardRow = cards::table
+        .find(id.to_string())
+        .select(CardRow::as_select())
+        .first(conn)?;
+    ensure_payload_matches(&old, &update)?;
+    let now = now_millis();
+    if keep_revisions > 0 {
+        let newest: Option<i64> = card_revisions::table
+            .filter(card_revisions::card_id.eq(id.to_string()))
+            .select(diesel::dsl::max(card_revisions::created_at))
+            .first(conn)?;
+        let changed = old.content != update.content
+            || old.title != update.title
+            || old.encrypted != payload_json(update.encrypted.as_ref());
+        // A version written by someone else (the AI, an MCP client, another
+        // user) is always kept: the editor may still hold older content and
+        // overwrite it, and the throttle would otherwise drop it unseen.
+        let other_author = old.updated_by.as_deref() != Some(actor.user.to_string().as_str());
+        if changed && (other_author || newest.is_none_or(|t| now - t >= snapshot_every_ms)) {
+            insert_revision(conn, &old, now)?;
+            prune_revisions(conn, id, keep_revisions)?;
+        }
+    }
+    diesel::update(cards::table.find(id.to_string()))
+        .set((
+            cards::title.eq(&update.title),
+            cards::content.eq(&update.content),
+            cards::plain_text.eq(&update.plain_text),
+            cards::encrypted.eq(payload_json(update.encrypted.as_ref())),
+            cards::updated_at.eq(now),
+            cards::updated_by.eq(actor.user.to_string()),
+            cards::rev.eq(cards::rev + 1),
+        ))
+        .execute(conn)?;
+    add_card_blobs(conn, id, &update.blob_ids)?;
+    crate::activity::log(conn, actor, Some(&id.to_string()), "edit", &update.title)?;
+    load_card(conn, id)
 }
 
 #[cfg(test)]

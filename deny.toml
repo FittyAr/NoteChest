@@ -47,6 +47,10 @@ exceptions = [
     { allow = ["MPL-2.0"], crate = "symphonia-format-ogg" },
     { allow = ["MPL-2.0"], crate = "symphonia-format-riff" },
     { allow = ["MPL-2.0"], crate = "symphonia-metadata" },
+    # Public domain dedication. Only in the browser build of iroh, which is never compiled here.
+    { allow = ["Unlicense"], crate = "async_io_stream" },
+    { allow = ["Unlicense"], crate = "pharos" },
+    { allow = ["Unlicense"], crate = "ws_stream_wasm" },
 ]
 
 [licenses.private]

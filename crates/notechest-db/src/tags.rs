@@ -28,9 +28,9 @@ fn ensure_own_tag(conn: &mut SqliteConnection, owner: UserId, id: TagId) -> DbRe
 }
 
 /// Cards that currently carry tag `id`.
-fn cards_with_tag(conn: &mut SqliteConnection, id: TagId) -> DbResult<Vec<String>> {
+pub(crate) fn cards_with_tag(conn: &mut SqliteConnection, id: &str) -> DbResult<Vec<String>> {
     Ok(card_tags::table
-        .filter(card_tags::tag_id.eq(id.to_string()))
+        .filter(card_tags::tag_id.eq(id))
         .filter(card_tags::deleted_at.is_null())
         .select(card_tags::card_id)
         .load(conn)?)
@@ -87,7 +87,7 @@ impl Database {
                     tags::rev.eq(tags::rev + 1),
                 ))
                 .execute(conn)?;
-            for card in cards_with_tag(conn, id)? {
+            for card in cards_with_tag(conn, &id.to_string())? {
                 refresh_fts_tags(conn, &card)?;
             }
             Ok(())
@@ -98,7 +98,7 @@ impl Database {
     pub fn delete_tag(&self, owner: UserId, id: TagId) -> DbResult<()> {
         self.tx(|conn| {
             ensure_own_tag(conn, owner, id)?;
-            let cards = cards_with_tag(conn, id)?;
+            let cards = cards_with_tag(conn, &id.to_string())?;
             let now = now_millis();
             diesel::update(
                 card_tags::table
@@ -228,7 +228,7 @@ impl Database {
 }
 
 /// Copy a card's tag names into the FTS index.
-fn refresh_fts_tags(conn: &mut SqliteConnection, card_id: &str) -> DbResult<()> {
+pub(crate) fn refresh_fts_tags(conn: &mut SqliteConnection, card_id: &str) -> DbResult<()> {
     diesel::sql_query(
         "UPDATE cards_fts SET tags = COALESCE((
              SELECT group_concat(t.name, ' ') FROM card_tags ct

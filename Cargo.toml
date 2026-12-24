@@ -20,12 +20,15 @@ notechest-ai = { path = "crates/notechest-ai" }
 notechest-core = { path = "crates/notechest-core" }
 notechest-crypto = { path = "crates/notechest-crypto" }
 notechest-db = { path = "crates/notechest-db" }
+notechest-devices = { path = "crates/notechest-devices" }
 notechest-doc = { path = "crates/notechest-doc" }
 notechest-editor = { path = "crates/notechest-editor" }
 notechest-i18n = { path = "crates/notechest-i18n" }
 notechest-media = { path = "crates/notechest-media" }
 notechest-mcp = { path = "crates/notechest-mcp" }
+notechest-sync = { path = "crates/notechest-sync" }
 notechest-telemetry = { path = "crates/notechest-telemetry" }
+notechest-transport = { path = "crates/notechest-transport" }
 notechest-ui = { path = "crates/notechest-ui" }
 notechest-updater = { path = "crates/notechest-updater" }
 
@@ -56,6 +59,8 @@ uuid = { version = "1.29.0", features = ["v7", "serde"] }
 
 # Crypto
 argon2 = "0.6.0"
+# Recovery phrase of a sync vault (24 words).
+bip39 = { version = "3.0.0", features = ["zeroize"] }
 blake3 = "1.8.7"
 chacha20poly1305 = "0.11.0"
 getrandom = "0.4.3"
@@ -74,13 +79,30 @@ spellbook = "0.4.2"
 rodio = { version = "0.23.0", default-features = false, features = ["playback", "tracing"] }
 symphonia = { version = "0.6.1", default-features = false, features = ["flac", "mp3", "ogg", "pcm", "vorbis", "wav", "id3v2"] }
 
+# Connections between a user's devices. No relay, port mapping, metrics or n0 services: only the
+# features listed here.
+iroh = { version = "1.7.0", default-features = false, features = ["platform-verifier", "portmapper", "tls-ring"] }
+swarm-discovery = "0.6.6"
+n0-future = "0.3.2"
+tokio = { version = "1.55.0", default-features = false, features = ["io-util", "net", "rt-multi-thread", "time"] }
+
 # Platform
+gethostname = "1.1.0"
 open = "5.4.5"
 keyring = "4.2.0"
+# What `keyring` is made of. Its own `Entry` leaves Android out.
+keyring-core = "1.1.0"
+# Unlocking with a fingerprint: `fprintd` on Linux, Windows Hello on Windows.
+zbus = "6.8.0"
+futures-lite = "2.7.0"
+windows = { version = "0.101.0", features = ["Security_Credentials", "Security_Cryptography", "Storage_Streams"] }
 rust-i18n = "4.2.4"
 sys-locale = "0.3.2"
 tiny_http = "0.12.0"
 ureq = "3.5.1"
+# Sync over WebDAV: addresses and the answers of the servers.
+url = "2.5.9"
+roxmltree = "0.21.3"
 minisign-verify = "0.3.0"
 # Self-updater: checksums and release archives (pure Rust, decoders only).
 sha2 = { version = "0.11.1", default-features = false }
